@@ -52,7 +52,7 @@
 - v2 pack replaces v1 (same 53 names); v1 backup in /workspace/stamp-the-barra/art-v1-backup/. Home colours are blue+yellow (club name still CELESTE).
 - Doc cards now carry ghost handwriting: papers.ts `wipe()` patches it with the card's paper colour (PAPER) before the real text; FIELDS are the tap rects (captions use the top CAP_H=11 px). Member card is dark blue so its text is white.
 - Newspaper masthead/headline are drawn in End.ts; Ledger title sits in the green banner (y 90-150) and the stats start at y 178.
-- Desk: turnstile block on the left; desk papers clamp to x >= DESK_LEFT-10+w/2.
+- Desk E, "Boletería de barrio" (game/desk/layout.ts): a rustic desk, no turnstile and no door plaque. The info slate (SLATE) shows RIVAL/VS + the opponent's name, FECHA/MATCH DAY + the day, then the stadium and its city; every label is an i18n text object, nothing is baked into the art. The three stamp plates (PLATES) are 3-frame strips: normal / pressed (stamp or book held; the stamp dips 3 px) / disabled (nobody to judge). Papers clamp to the pad: x >= DESK_LEFT-10+w/2, y <= DESK_BOTTOM-h/2+8.
 - pad-cursor hotspot is the fingertip (mark offset +10,+16).
 
 

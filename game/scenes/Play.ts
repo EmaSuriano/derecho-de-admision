@@ -15,8 +15,8 @@ import { briefOpen, closeBrief, confirmBrief, refreshBrief, setBriefVisible, sho
 import { CONFESS_DENY_BONUS } from '../upgrades-data.js';
 import { spawnPerks, type Perks } from '../perkProps.js';
 import { hasConfessed, logShiftStart, noteConfessedDenial, rollConfession, rollWink, shiftBonus } from '../upgrades.js';
-import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PRINTER_POS, QUEUE_Y, RADIO_POS,
-    SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW, W, H } from '../desk/layout.js';
+import { BANNER, BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_BOTTOM, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PASSES_TAB, PLATE_LABEL_Y, PLATES, PRINTER_POS, QUEUE_Y, RADIO_POS,
+    SLATE, SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW, W, H } from '../desk/layout.js';
 
 /**
  * The Ticket Booth Screen: one match day's shift. Fans come to the window one at a time; their papers land in the
@@ -74,7 +74,7 @@ export const booth = {
 const TUTORIAL = (): string[] => [1, 2, 3, 4, 5, 6].map(i => t(`tut.${i}` as 'tut.1'));
 const TUTORIAL_STEPS = 6;
 const TUT_TARGET = [{ x: 360, y: 440 }, { x: BOOK_POS.x, y: BOOK_POS.y - 80 }, { x: STAMP_POS.approve.x, y: STAMP_POS.approve.y - 90 },
-    { x: 360, y: 440 }, { x: 250, y: 650 }, { x: STAMP_POS.deny.x, y: STAMP_POS.deny.y - 90 }];
+    { x: 360, y: 440 }, { x: 250, y: 780 }, { x: STAMP_POS.deny.x, y: STAMP_POS.deny.y - 90 }];
 
 let stopCrowd = (): void => {};
 let stopRoar = (): void => {};
@@ -109,9 +109,19 @@ export const Play = {
             rain.play('fall');
         }
         game.spawn({ id: 'window-frame', texture: 'window-frame', x: VIEW.x, y: VIEW.y, layer: 'back', z: 8 });
-        game.spawn({ id: 'desk', texture: 'desk', x: 360, y: 873, layer: 'back', z: 10 });
-        if (has('desk-lamp')) {
-            game.spawn({ id: 'lamp-glow', texture: 'lamp-glow', x: 260, y: 820, layer: 'back', z: 11, scale: 1.5 });
+        // Desk E "Boletería de barrio" (Artist): the desk with its props baked in, the info slate, the passes tab, the prompt banner and the button tray with three plates
+        game.spawn({ id: 'desk', texture: 'desk', x: 360, y: 876, layer: 'back', z: 10 });
+        game.spawn({ id: 'info-slate', texture: 'info-slate', x: SLATE.x + SLATE.w / 2, y: SLATE.y + SLATE.h / 2, layer: 'back', z: 11 });
+        game.spawn({ id: 'passes-tab', texture: 'passes-tab', x: PASSES_TAB.x + PASSES_TAB.w / 2, y: PASSES_TAB.y + PASSES_TAB.h / 2, layer: 'back', z: 11 });
+        game.spawn({ id: 'prompt-banner', texture: 'prompt-banner', x: BANNER.x, y: BANNER.y, layer: 'back', z: 11 });
+        game.spawn({ id: 'button-tray', texture: 'button-tray', x: 360, y: 1203, layer: 'back', z: 11 });
+        const plates = {
+            approve: game.spawn({ id: 'plate-approve', texture: 'plate-approve', frame: 0, x: PLATES.approve.x, y: PLATES.approve.y, layer: 'back', z: 11.5 }),
+            book: game.spawn({ id: 'plate-wood', texture: 'plate-wood', frame: 0, x: PLATES.book.x, y: PLATES.book.y, layer: 'back', z: 11.5 }),
+            deny: game.spawn({ id: 'plate-deny', texture: 'plate-deny', frame: 0, x: PLATES.deny.x, y: PLATES.deny.y, layer: 'back', z: 11.5 }),
+        };
+        if (has('desk-lamp')) {   // the lamp stands at the right edge of the pad; its glow falls across the leather
+            game.spawn({ id: 'lamp-glow', texture: 'lamp-glow', x: LAMP_POS.x - 130, y: LAMP_POS.y + 100, layer: 'back', z: 11, scale: 1.5 });
             game.spawn({ id: 'lamp', texture: 'lamp', x: LAMP_POS.x, y: LAMP_POS.y, layer: 'back', z: 12 });
         }
         game.spawn({ id: 'printer', texture: 'printer', x: PRINTER_POS.x, y: PRINTER_POS.y, layer: 'back', z: 12 });
@@ -162,16 +172,51 @@ export const Play = {
         game.spawn({ id: 'clock-icon', texture: 'clock', x: 266, y: 63, layer: 'front', z: 1 });
         const savedText = game.text(t('hud.saved', { n: run.savings }), 496, 46, { size: 16, font: 'mono-bold', align: 'left', color: '#c8d8b0' });
         const chatter = game.text('', 26, 448, { size: 15, font: 'mono-bold', align: 'left', color: '#ffe8a0', stroke: { color: '#000000', width: 3 } });
-        const promptLines = [0, 1].map(i => game.text('', 360, 1066 + i * 26, { size: 19, font: 'mono-bold', color: '#ffffff', stroke: { color: '#000000', width: 4 } }));
+        // the prompt banner (702x60): two lines of cream text with a dark red shadow, 19 px, smaller when the sentence needs it
+        const promptLines = [0, 1].map(i => game.text('', 360, 1066 + i * 26, { size: 19, font: 'mono-bold', color: '#f6ecc8', shadow: { color: '#962822', x: 2, y: 2 } }));
         let promptNow = '';
         const setPrompt = (t: string): void => {
             promptNow = t;
-            const lines = wrap(t, 660, 19);
-            promptLines.forEach((pl, i) => { pl.text = lines[i] ?? ''; });
+            let size = 19, lines = wrap(t, 504, size);
+            while (lines.length > 2 && size > 15) { size -= 1; lines = wrap(t, 504, size); }
+            promptLines.forEach((pl, i) => { pl.text = lines[i] ?? ''; pl.scale = size / 19; pl.y = 1066 + i * (size + 7) + (lines.length < 2 ? 13 : 0); });
         };
-        const banner = game.text('', 360, 620, { size: 34, font: 'mono-bold', color: '#ffd34d', stroke: { color: '#000000', width: 5 } });
-        const venueText = game.text('', 360, 668, { size: 20, font: 'mono-bold', color: '#f0d28a', stroke: { color: '#000000', width: 4 } });   // the stadium, under the day's banner
-        let venueLeft = 0;
+        const banner = game.text('', 360, 700, { size: 34, font: 'mono-bold', color: '#ffd34d', stroke: { color: '#000000', width: 5 } });   // the day's events (rush, closed...), over the pad
+        // the info slate (chalk): the rival, the match day, the stadium and its province; set once, again on a language switch
+        const chalk = '#ecece0', gold = '#ffe078', dust = '#bec8bc';
+        const slateTop = (cell: { x: number; w: number }) => ({
+            label: game.text('', cell.x, 510, { size: 16, font: 'mono-bold', align: 'left', color: chalk }),
+            value: game.text('', cell.x, 510, { size: 24, font: 'mono-bold', align: 'left', color: gold }),
+        });
+        const GATE_CELL = { x: 150, w: 210 }, DAY_CELL = { x: 372, w: 198 };
+        const rivalCell = slateTop(GATE_CELL), dayCell = slateTop(DAY_CELL);
+        const stadiumText = game.text('', 360, 536, { size: 19, font: 'mono-bold', color: chalk });
+        const cityText = game.text('', 360, 556, { size: 16, font: 'mono-bold', color: dust });
+        const fitCell = (c: { label: ReturnType<typeof game.text>; value: ReturnType<typeof game.text> }, cell: { x: number; w: number }, label: string, value: string): void => {
+            c.label.text = label; c.value.text = value; c.label.scale = 1; c.value.scale = 1;
+            const gap = 10, lw = c.label.width, vw = c.value.width, k = Math.min(1, (cell.w - gap) / (lw + vw));   // a long name shrinks both words, never the gap
+            const x0 = cell.x + (cell.w - ((lw + vw) * k + gap)) / 2;
+            c.label.scale = k; c.value.scale = k;
+            c.label.x = x0; c.value.x = x0 + lw * k + gap;
+        };
+        const setSlate = (): void => {
+            fitCell(rivalCell, GATE_CELL, t('slate.rival'), day.opponent.name);
+            fitCell(dayCell, DAY_CELL, t('slate.day'), String(day.n));
+            const st = stadiumName();
+            stadiumText.text = st; stadiumText.scale = fitSize(st, 420, 19, 11) / 19;
+            cityText.text = REAL_CLUBS ? (stadiumLine().split(' · ')[1] ?? '') : '';
+        };
+        game.text(t('slate.passes'), PASSES_TAB.x + PASSES_TAB.w / 2, PASSES_TAB.y + 14, { size: 16, font: 'mono-bold', color: '#f0e6c4' });
+        const plateText = (key: Parameters<typeof t>[0], x: number, shadow: string) => game.text(t(key), x, PLATE_LABEL_Y, { size: 16, font: 'mono-bold', color: '#faf4e0', shadow: { color: shadow, x: 2, y: 2 } });
+        const plateLabels = {
+            approve: plateText('stamp.approved', PLATES.approve.x, '#144628'),
+            book: plateText('plate.book', PLATES.book.x, '#6e481e'),
+            deny: plateText('stamp.denied', PLATES.deny.x, '#641410'),
+        };
+        const setPlateLabels = (): void => {
+            plateLabels.approve.text = t('stamp.approved'); plateLabels.book.text = t('plate.book'); plateLabels.deny.text = t('stamp.denied');
+        };
+        setSlate();
         const arrow = game.spawn({ id: 'arrow', texture: 'arrow', x: 0, y: 0, layer: 'front', z: 9, visible: false });
         game.tween.to(arrow, { sy: 0.8 }, { duration: 0.35, yoyo: true, loop: true });
         game.ui.pauseButton();
@@ -253,10 +298,10 @@ export const Play = {
         };
         const clampPos = (d: Doc, x: number, y: number): { x: number; y: number } => {
             const { w, h } = DOC_SIZE[d.kind];
-            // the whole visible table: full width, from just under the pass tray to the bottom of the desk, never off-screen or under the HUD
+            // the whole leather pad: full width, from just under the pass tray to the prompt banner, never off the pad
             return {
                 x: Math.max(w / 2, Math.min(W - w / 2, x)),
-                y: Math.max(DESK_TOP + h / 2 - 20, Math.min(H - h / 2, y)),
+                y: Math.max(DESK_TOP + h / 2 - 20, Math.min(DESK_BOTTOM - h / 2 + 8, y)),
             };
         };
         const clampDesk = (d: Doc): void => {
@@ -328,7 +373,7 @@ export const Play = {
             game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: 'easeOutBack' });
             for (const kind of fan.docs) paintDoc(kind, fan, look());
             s.docs = fan.docs.map((kind, i) => {
-                const sp = game.spawn({ id: `doc-${kind}`, texture: `paper-${kind}`, x: 180 + i * 100, y: TRAY_Y - 60, layer: 'world', z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
+                const sp = game.spawn({ id: `doc-${kind}`, texture: `paper-${kind}`, x: 180 + i * 100, y: TRAY_Y - 30, layer: 'world', z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
                 game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay: 0.35 + i * 0.08, ease: 'easeOutQuad' });
                 return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0 };
             });
@@ -340,7 +385,7 @@ export const Play = {
                 if (wink) { fan.hello = wink; game.after(0.9, () => { if (shift === s && s.fan === fan) flagWink(); }); }
             }
             if (fan.bribe) {
-                s.bribe = game.spawn({ id: 'banknote', texture: 'banknote', x: 540, y: TRAY_Y + 14, layer: 'world', z: 18, scale: 0.7, alpha: 0 });
+                s.bribe = game.spawn({ id: 'banknote', texture: 'banknote', x: 556, y: TRAY_Y + 14, layer: 'world', z: 18, scale: 0.7, alpha: 0 });
                 game.tween.to(s.bribe, { alpha: 1 }, { duration: 0.3, delay: 0.5 });
             }
             game.sound.play('paper');
@@ -645,7 +690,7 @@ export const Play = {
             return notes;
         };
         let noteIcon: Sprite | null = null;
-        if (capoToday && ct.plan.length) noteIcon = game.spawn({ id: 'capo-note', texture: paintNoteIcon(), x: 70, y: 624, layer: 'back', z: 13 });
+        if (capoToday && ct.plan.length) noteIcon = game.spawn({ id: 'capo-note', texture: paintNoteIcon(), x: 440, y: 606, layer: 'back', z: 13 });
         const reopenNote = (): void => {   // the folded note on the desk: today's word again (on the derby, the morning's written request)
             if (noteOpen()) return;
             showNotes([{ ...requestNote(), title: t('capo.title.note') }]);
@@ -659,8 +704,6 @@ export const Play = {
             s.queue = START_QUEUE;
             s.nextArrive = 1.6;
             if (s.tut >= 0) setPrompt(TUTORIAL()[0]);
-            showBanner(t('banner.day', { n: day.n }), 2.4);
-            if (REAL_CLUBS) { venueText.text = stadiumLine(); venueText.scale = fitSize(venueText.text, 660, 20, 11) / 20; venueText.alpha = 1; venueLeft = 3.2; }
             if (day.n > 1) game.after(1.2, () => shift === s && radioSay(t('radio.newtab', { tab: tabTitle(TABS[day.n - 1]) })));
             game.after(5.2, () => shift === s && radioSay(t(day.derby ? 'radio.fixtureDerby' : day.n >= BAN_FROM_DAY ? 'radio.fixture' : 'radio.fixtureOpen',
                 { opp: day.opponent.name, stadium: stadiumName(), tag: day.derbyKind ? t(day.derbyKind === 'clasico' ? 'tag.clasico' : 'tag.caliente') : '' })));
@@ -707,7 +750,7 @@ export const Play = {
 
         // the Pause menu's language switch: everything already on screen is said again in the new language
         booth.relang = () => {
-            setDayLabel(); setDayName(); refreshHud();
+            setDayLabel(); setDayName(); refreshHud(); setSlate(); setPlateLabels();
             if (s.tut >= 0 && s.started) setPrompt(TUTORIAL()[Math.min(s.tut, TUTORIAL_STEPS - 1)]);
             paintPage();
             if (briefOpen()) refreshBrief();
@@ -727,9 +770,9 @@ export const Play = {
                 if (Math.abs(x - sp.x) < 55 && Math.abs(y - sp.y) < 62) return { kind: 'stamp', which: w, sx: x, sy: y, moved: false };
             }
             if (Math.abs(x - bookClosed.x) < 75 && Math.abs(y - bookClosed.y) < 55) return { kind: 'tap', sx: x, sy: y, moved: false, tap: toggleBook };
-            if (noteIcon && Math.abs(x - noteIcon.x) < 48 && Math.abs(y - noteIcon.y) < 32) return { kind: 'tap', sx: x, sy: y, moved: false, tap: reopenNote };
             const b = s.bribe;
             if (b?.alive && !s.bribeTaken && Math.abs(x - b.x) < 45 && Math.abs(y - b.y) < 25) return { kind: 'bribe', sx: x, sy: y, ox: b.x - x, oy: b.y - y, moved: false };
+            if (noteIcon && Math.abs(x - noteIcon.x) < 48 && Math.abs(y - noteIcon.y) < 32) return { kind: 'tap', sx: x, sy: y, moved: false, tap: reopenNote };
             if (s.fan && s.phase === 'inspect' && inside(fanMark().at(), x, y)) return { kind: 'tap', sx: x, sy: y, moved: false, tap: () => pick(fanMark()) };
             if (inside(TRAY, x, y) && s.stamp) return { kind: 'tap', sx: x, sy: y, moved: false, tap: slideBack };
             return null;
@@ -753,7 +796,7 @@ export const Play = {
                     game.tween.to(b, { x: -80, alpha: 0 }, { duration: 0.4, onComplete: () => b.destroy() });
                     refreshHud();
                 } else {
-                    game.tween.to(b, { x: 540, y: TRAY_Y + 14 }, { duration: 0.15 });
+                    game.tween.to(b, { x: 556, y: TRAY_Y + 14 }, { duration: 0.15 });
                     if (!h.moved) hint(t('hint.bribe'));
                 }
                 return;
@@ -871,7 +914,6 @@ export const Play = {
                 if (nextChatter <= 0) radioSay(game.rng.chance(0.28) ? radioTerrace(day.derby) : game.rng.pick(tl('chatter')));
             }
             if (hintLeft > 0) { hintLeft -= dt; if (hintLeft <= 0 && s.tut < 0) setPrompt(''); }
-            if (venueLeft > 0) { venueLeft -= dt; if (venueLeft < 0.5) venueText.alpha = Math.max(0, venueLeft / 0.5); if (venueLeft <= 0) venueText.text = ''; }
             if (bannerLeft > 0) { bannerLeft -= dt; if (bannerLeft < 0.5) banner.alpha = Math.max(0, bannerLeft / 0.5); if (bannerLeft <= 0) banner.text = ''; }
             if (slipLeft > 0) { slipLeft -= dt; if (slipLeft < 0.6) slip.alpha = Math.max(0, slipLeft / 0.6); if (slipLeft <= 0) slip.visible = false; }
             if (s.pairLeft > 0) { s.pairLeft -= dt; if (s.pairLeft <= 0) s.pair = []; }
@@ -880,10 +922,22 @@ export const Play = {
                 arrow.visible = s.phase !== 'waiting'; arrow.x = tg.x; arrow.y = tg.y;
             } else arrow.visible = false;
 
+            // the plates: pressed while a stamp (or the rulebook) is held, faded while there is nothing to stamp; the stamp dips with its plate
+            const held = s.held;
+            const down = { approve: false, deny: false, book: false };
+            if (held?.kind === 'stamp') { down[held.which] = true; if (!held.moved) stamps[held.which].y = STAMP_POS[held.which].y + 3; }
+            else if (held?.kind === 'tap' && held.tap === toggleBook) down.book = true;
+            const stampable = s.phase === 'inspect' && !!s.fan && !s.stamp;
+            for (const w of ['approve', 'deny'] as const) {
+                plates[w].setFrame(down[w] ? 1 : stampable ? 0 : 2);
+                plateLabels[w].color = stampable || down[w] ? '#faf4e0' : '#b0aaa0';
+                plateLabels[w].shadow = { color: stampable || down[w] ? (w === 'approve' ? '#144628' : '#641410') : '#00000000', x: 2, y: 2 };
+            }
+            plates.book.setFrame(down.book ? 1 : 0);
+
             // the marks, the clock and the radio's waves
             marks.clear();
             marks.draw(ctx => {
-                if (promptNow) { ctx.fillStyle = '#000000a0'; ctx.fillRect(20, 1048, 680, promptNow.length > 66 ? 58 : 34); }
                 const frame = (r: Rect, color: string): void => { ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4); };
                 if (s.selected) { ctx.shadowColor = '#ffe040'; ctx.shadowBlur = 12; frame(s.selected.at(), '#ffe040'); ctx.shadowBlur = 0; }
                 for (const m of s.pair) frame(m.at(), pairCaught ? '#ff4040' : '#60c0ff');

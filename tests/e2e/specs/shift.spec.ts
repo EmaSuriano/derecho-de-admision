@@ -16,7 +16,7 @@ test.describe('a shift at the booth', () => {
     expect(s.savings).toBe(5);
     expect(s.today).toMatchObject({ pay: 0, fans: 0, citations: 0, correct: 0, wrong: 0 });
     expect(s.shift).toMatchObject({ phase: 'waiting', queue: 4, bookOpen: false, tutorialStep: -1 });
-    expect(await game.hasText(lang === 'es' ? /FECHA 1/ : /DAY 1/)).toBe(true);
+    expect(await game.hasText(lang === 'es' ? /^FECHA$/ : /^MATCH DAY$/), 'the slate names the match day').toBe(true);   // desk E: the info slate, not a banner
     expect(await game.hasText(/BOMBONERA/)).toBe(true);
   });
 
@@ -84,14 +84,14 @@ test.describe('a shift at the booth', () => {
   test('a stamp cannot land until the paper is on the desk, and a fan cannot leave unstamped', async ({ game }) => {
     await game.fanAtWindow('home', 'valid');
     // tap the tray without stamping: nothing is judged
-    await game.tap(340, 555);
+    await game.tap(340, 612);   // the pass tray (desk E)
     await game.advance(1);
     let s = await game.state();
     expect(s.shift!.stamp).toBeNull();
     expect(s.shift!.phase).toBe('inspect');
     expect(s.today.fans).toBe(0);
     // the approve pad on its own does not stamp a paper that is still on the tray
-    await game.tap(110, 1190);
+    await game.tap(110, 1182);   // the approve stamp on its plate
     await game.advance(1);
     s = await game.state();
     expect(s.shift!.stamp).toBeNull();
