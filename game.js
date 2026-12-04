@@ -38735,6 +38735,50 @@ var assets_default = {
         url: "assets/art/desk.png"
       },
       {
+        kind: "image",
+        key: "info-slate",
+        url: "assets/art/info-slate.png"
+      },
+      {
+        kind: "image",
+        key: "passes-tab",
+        url: "assets/art/passes-tab.png"
+      },
+      {
+        kind: "image",
+        key: "prompt-banner",
+        url: "assets/art/prompt-banner.png"
+      },
+      {
+        kind: "image",
+        key: "button-tray",
+        url: "assets/art/button-tray.png"
+      },
+      {
+        kind: "image",
+        key: "plate-approve",
+        url: "assets/art/plate-approve.png",
+        w: 204,
+        h: 138,
+        cols: 3
+      },
+      {
+        kind: "image",
+        key: "plate-wood",
+        url: "assets/art/plate-wood.png",
+        w: 240,
+        h: 138,
+        cols: 3
+      },
+      {
+        kind: "image",
+        key: "plate-deny",
+        url: "assets/art/plate-deny.png",
+        w: 204,
+        h: 138,
+        cols: 3
+      },
+      {
         kind: "binary",
         key: "src-doc-id",
         url: "assets/art/doc-id.png"
@@ -40957,6 +41001,11 @@ var T2 = {
   // booth hud
   "hud.date": ["{d} {month} {year}", "{d} de {month} de {year}"],
   "hud.saved": ["SAVED {n}", "AHORRO {n}"],
+  // the desk's info slate and plates
+  "slate.rival": ["VS", "RIVAL"],
+  "slate.day": ["MATCH DAY", "FECHA"],
+  "slate.passes": ["PASSES", "PASES"],
+  "plate.book": ["RULEBOOK", "REGLAMENTO"],
   "day.1": ["Opening Fixture", "Fecha inaugural"],
   "day.2": ["Midweek Qualifier", "Clasificatorio de media semana"],
   "day.3": ["Away Ban Begins", "Arranca la veda visitante"],
@@ -43740,7 +43789,7 @@ var ART_SIZES = {
   "rain": [600, 360, 3],
   "window-frame": [640, 380],
   "queue-fan": [60, 110, 4],
-  "desk": [720, 814],
+  "desk": [720, 810],
   "hud-bar": [720, 96],
   "stamp-approve": [110, 120],
   "stamp-deny": [110, 120],
@@ -44847,22 +44896,27 @@ function ledgerSaveFx(line, endX, greyOut, stampIn) {
 
 // game/desk/layout.ts
 var W = 720;
-var H = 1280;
 var VIEW = { x: 360, y: 281 };
 var FAN_POS = { x: 360, y: 322 };
 var BUBBLE_POS = { x: 360, y: 150 };
 var QUEUE_Y = 330;
-var TRAY = { x: 120, y: 500, w: 460, h: 110 };
-var TRAY_Y = 560;
-var TRAY_SCALE = 0.36;
-var DESK_TOP = 584;
-var DESK_SLOTS = [{ x: 305, y: 700 }, { x: 305, y: 930 }, { x: 560, y: 790 }, { x: 560, y: 1010 }, { x: 430, y: 870 }];
-var STAMP_POS = { approve: { x: 110, y: 1190 }, deny: { x: 610, y: 1190 } };
-var BOOK_POS = { x: 360, y: 1200 };
+var SLATE = { x: 129, y: 489, w: 462, h: 87 };
+var TRAY = { x: 132, y: 579, w: 462, h: 66 };
+var TRAY_Y = 609;
+var TRAY_SCALE = 0.3;
+var DESK_TOP = 650;
+var DESK_BOTTOM = 1044;
+var DESK_SLOTS = [{ x: 200, y: 775 }, { x: 200, y: 935 }, { x: 520, y: 790 }, { x: 520, y: 950 }, { x: 360, y: 865 }];
+var PASSES_TAB = { x: 486, y: 627, w: 108, h: 27 };
+var BANNER = { x: 360, y: 1083 };
+var PLATES = { approve: { x: 114, y: 1203 }, book: { x: 360, y: 1203 }, deny: { x: 606, y: 1203 } };
+var PLATE_LABEL_Y = 1265;
+var STAMP_POS = { approve: { x: 110, y: 1182 }, deny: { x: 610, y: 1182 } };
+var BOOK_POS = { x: 360, y: 1190 };
 var BOOK_OPEN = { x: 530, y: 842 };
 var PRINTER_POS = { x: 652, y: 516 };
 var RADIO_POS = { x: 60, y: 516 };
-var LAMP_POS = { x: 650, y: 1060 };
+var LAMP_POS = { x: 664, y: 715 };
 var SLIP_FROM = { x: 600, y: 520 };
 var SLIP_TO = { x: 600, y: 690 };
 
@@ -44916,7 +44970,7 @@ var TUT_TARGET = [
   { x: BOOK_POS.x, y: BOOK_POS.y - 80 },
   { x: STAMP_POS.approve.x, y: STAMP_POS.approve.y - 90 },
   { x: 360, y: 440 },
-  { x: 250, y: 650 },
+  { x: 250, y: 780 },
   { x: STAMP_POS.deny.x, y: STAMP_POS.deny.y - 90 }
 ];
 var stopCrowd = () => {
@@ -44980,9 +45034,18 @@ var Play = {
       rain.play("fall");
     }
     game.spawn({ id: "window-frame", texture: "window-frame", x: VIEW.x, y: VIEW.y, layer: "back", z: 8 });
-    game.spawn({ id: "desk", texture: "desk", x: 360, y: 873, layer: "back", z: 10 });
+    game.spawn({ id: "desk", texture: "desk", x: 360, y: 876, layer: "back", z: 10 });
+    game.spawn({ id: "info-slate", texture: "info-slate", x: SLATE.x + SLATE.w / 2, y: SLATE.y + SLATE.h / 2, layer: "back", z: 11 });
+    game.spawn({ id: "passes-tab", texture: "passes-tab", x: PASSES_TAB.x + PASSES_TAB.w / 2, y: PASSES_TAB.y + PASSES_TAB.h / 2, layer: "back", z: 11 });
+    game.spawn({ id: "prompt-banner", texture: "prompt-banner", x: BANNER.x, y: BANNER.y, layer: "back", z: 11 });
+    game.spawn({ id: "button-tray", texture: "button-tray", x: 360, y: 1203, layer: "back", z: 11 });
+    const plates = {
+      approve: game.spawn({ id: "plate-approve", texture: "plate-approve", frame: 0, x: PLATES.approve.x, y: PLATES.approve.y, layer: "back", z: 11.5 }),
+      book: game.spawn({ id: "plate-wood", texture: "plate-wood", frame: 0, x: PLATES.book.x, y: PLATES.book.y, layer: "back", z: 11.5 }),
+      deny: game.spawn({ id: "plate-deny", texture: "plate-deny", frame: 0, x: PLATES.deny.x, y: PLATES.deny.y, layer: "back", z: 11.5 })
+    };
     if (has("desk-lamp")) {
-      game.spawn({ id: "lamp-glow", texture: "lamp-glow", x: 260, y: 820, layer: "back", z: 11, scale: 1.5 });
+      game.spawn({ id: "lamp-glow", texture: "lamp-glow", x: LAMP_POS.x - 130, y: LAMP_POS.y + 100, layer: "back", z: 11, scale: 1.5 });
       game.spawn({ id: "lamp", texture: "lamp", x: LAMP_POS.x, y: LAMP_POS.y, layer: "back", z: 12 });
     }
     game.spawn({ id: "printer", texture: "printer", x: PRINTER_POS.x, y: PRINTER_POS.y, layer: "back", z: 12 });
@@ -45044,18 +45107,64 @@ var Play = {
     game.spawn({ id: "clock-icon", texture: "clock", x: 266, y: 63, layer: "front", z: 1 });
     const savedText = game.text(t("hud.saved", { n: run.savings }), 496, 46, { size: 16, font: "mono-bold", align: "left", color: "#c8d8b0" });
     const chatter = game.text("", 26, 448, { size: 15, font: "mono-bold", align: "left", color: "#ffe8a0", stroke: { color: "#000000", width: 3 } });
-    const promptLines = [0, 1].map((i) => game.text("", 360, 1066 + i * 26, { size: 19, font: "mono-bold", color: "#ffffff", stroke: { color: "#000000", width: 4 } }));
+    const promptLines = [0, 1].map((i) => game.text("", 360, 1066 + i * 26, { size: 19, font: "mono-bold", color: "#f6ecc8", shadow: { color: "#962822", x: 2, y: 2 } }));
     let promptNow = "";
     const setPrompt = (t2) => {
       promptNow = t2;
-      const lines = wrap(t2, 660, 19);
+      let size = 19, lines = wrap(t2, 504, size);
+      while (lines.length > 2 && size > 15) {
+        size -= 1;
+        lines = wrap(t2, 504, size);
+      }
       promptLines.forEach((pl, i) => {
         pl.text = lines[i] ?? "";
+        pl.scale = size / 19;
+        pl.y = 1066 + i * (size + 7) + (lines.length < 2 ? 13 : 0);
       });
     };
-    const banner = game.text("", 360, 620, { size: 34, font: "mono-bold", color: "#ffd34d", stroke: { color: "#000000", width: 5 } });
-    const venueText = game.text("", 360, 668, { size: 20, font: "mono-bold", color: "#f0d28a", stroke: { color: "#000000", width: 4 } });
-    let venueLeft = 0;
+    const banner = game.text("", 360, 700, { size: 34, font: "mono-bold", color: "#ffd34d", stroke: { color: "#000000", width: 5 } });
+    const chalk = "#ecece0", gold = "#ffe078", dust = "#bec8bc";
+    const slateTop = (cell) => ({
+      label: game.text("", cell.x, 510, { size: 16, font: "mono-bold", align: "left", color: chalk }),
+      value: game.text("", cell.x, 510, { size: 24, font: "mono-bold", align: "left", color: gold })
+    });
+    const GATE_CELL = { x: 150, w: 210 }, DAY_CELL = { x: 372, w: 198 };
+    const rivalCell = slateTop(GATE_CELL), dayCell = slateTop(DAY_CELL);
+    const stadiumText = game.text("", 360, 536, { size: 19, font: "mono-bold", color: chalk });
+    const cityText = game.text("", 360, 556, { size: 16, font: "mono-bold", color: dust });
+    const fitCell = (c, cell, label, value) => {
+      c.label.text = label;
+      c.value.text = value;
+      c.label.scale = 1;
+      c.value.scale = 1;
+      const gap = 10, lw = c.label.width, vw = c.value.width, k = deterministicMath.min(1, (cell.w - gap) / (lw + vw));
+      const x0 = cell.x + (cell.w - ((lw + vw) * k + gap)) / 2;
+      c.label.scale = k;
+      c.value.scale = k;
+      c.label.x = x0;
+      c.value.x = x0 + lw * k + gap;
+    };
+    const setSlate = () => {
+      fitCell(rivalCell, GATE_CELL, t("slate.rival"), day.opponent.name);
+      fitCell(dayCell, DAY_CELL, t("slate.day"), String(day.n));
+      const st = stadiumName();
+      stadiumText.text = st;
+      stadiumText.scale = fitSize(st, 420, 19, 11) / 19;
+      cityText.text = REAL_CLUBS ? stadiumLine().split(" \xB7 ")[1] ?? "" : "";
+    };
+    game.text(t("slate.passes"), PASSES_TAB.x + PASSES_TAB.w / 2, PASSES_TAB.y + 14, { size: 16, font: "mono-bold", color: "#f0e6c4" });
+    const plateText = (key, x, shadow) => game.text(t(key), x, PLATE_LABEL_Y, { size: 16, font: "mono-bold", color: "#faf4e0", shadow: { color: shadow, x: 2, y: 2 } });
+    const plateLabels = {
+      approve: plateText("stamp.approved", PLATES.approve.x, "#144628"),
+      book: plateText("plate.book", PLATES.book.x, "#6e481e"),
+      deny: plateText("stamp.denied", PLATES.deny.x, "#641410")
+    };
+    const setPlateLabels = () => {
+      plateLabels.approve.text = t("stamp.approved");
+      plateLabels.book.text = t("plate.book");
+      plateLabels.deny.text = t("stamp.denied");
+    };
+    setSlate();
     const arrow = game.spawn({ id: "arrow", texture: "arrow", x: 0, y: 0, layer: "front", z: 9, visible: false });
     game.tween.to(arrow, { sy: 0.8 }, { duration: 0.35, yoyo: true, loop: true });
     game.ui.pauseButton();
@@ -45160,7 +45269,7 @@ var Play = {
       const { w, h } = DOC_SIZE[d.kind];
       return {
         x: deterministicMath.max(w / 2, deterministicMath.min(W - w / 2, x)),
-        y: deterministicMath.max(DESK_TOP + h / 2 - 20, deterministicMath.min(H - h / 2, y))
+        y: deterministicMath.max(DESK_TOP + h / 2 - 20, deterministicMath.min(DESK_BOTTOM - h / 2 + 8, y))
       };
     };
     const clampDesk = (d) => {
@@ -45254,7 +45363,7 @@ var Play = {
       game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: "easeOutBack" });
       for (const kind2 of fan.docs) paintDoc(kind2, fan, look());
       s.docs = fan.docs.map((kind2, i) => {
-        const sp = game.spawn({ id: `doc-${kind2}`, texture: `paper-${kind2}`, x: 180 + i * 100, y: TRAY_Y - 60, layer: "world", z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
+        const sp = game.spawn({ id: `doc-${kind2}`, texture: `paper-${kind2}`, x: 180 + i * 100, y: TRAY_Y - 30, layer: "world", z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
         game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay: 0.35 + i * 0.08, ease: "easeOutQuad" });
         return { kind: kind2, sprite: sp, onDesk: false, tx: 0, ty: 0 };
       });
@@ -45277,7 +45386,7 @@ var Play = {
         }
       }
       if (fan.bribe) {
-        s.bribe = game.spawn({ id: "banknote", texture: "banknote", x: 540, y: TRAY_Y + 14, layer: "world", z: 18, scale: 0.7, alpha: 0 });
+        s.bribe = game.spawn({ id: "banknote", texture: "banknote", x: 556, y: TRAY_Y + 14, layer: "world", z: 18, scale: 0.7, alpha: 0 });
         game.tween.to(s.bribe, { alpha: 1 }, { duration: 0.3, delay: 0.5 });
       }
       game.sound.play("paper");
@@ -45654,7 +45763,7 @@ var Play = {
       return notes;
     };
     let noteIcon = null;
-    if (capoToday && ct.plan.length) noteIcon = game.spawn({ id: "capo-note", texture: paintNoteIcon(), x: 70, y: 624, layer: "back", z: 13 });
+    if (capoToday && ct.plan.length) noteIcon = game.spawn({ id: "capo-note", texture: paintNoteIcon(), x: 440, y: 606, layer: "back", z: 13 });
     const reopenNote = () => {
       if (noteOpen()) return;
       showNotes([{ ...requestNote(), title: t("capo.title.note") }]);
@@ -45668,13 +45777,6 @@ var Play = {
       s.queue = START_QUEUE;
       s.nextArrive = 1.6;
       if (s.tut >= 0) setPrompt(TUTORIAL()[0]);
-      showBanner(t("banner.day", { n: day.n }), 2.4);
-      if (REAL_CLUBS) {
-        venueText.text = stadiumLine();
-        venueText.scale = fitSize(venueText.text, 660, 20, 11) / 20;
-        venueText.alpha = 1;
-        venueLeft = 3.2;
-      }
       if (day.n > 1) game.after(1.2, () => shift3 === s && radioSay(t("radio.newtab", { tab: tabTitle(TABS[day.n - 1]) })));
       game.after(5.2, () => shift3 === s && radioSay(t(
         day.derby ? "radio.fixtureDerby" : day.n >= BAN_FROM_DAY ? "radio.fixture" : "radio.fixtureOpen",
@@ -45745,6 +45847,8 @@ var Play = {
       setDayLabel();
       setDayName();
       refreshHud();
+      setSlate();
+      setPlateLabels();
       if (s.tut >= 0 && s.started) setPrompt(TUTORIAL()[deterministicMath.min(s.tut, TUTORIAL_STEPS - 1)]);
       paintPage();
       if (briefOpen()) refreshBrief();
@@ -45761,9 +45865,9 @@ var Play = {
         if (deterministicMath.abs(x - sp.x) < 55 && deterministicMath.abs(y - sp.y) < 62) return { kind: "stamp", which: w, sx: x, sy: y, moved: false };
       }
       if (deterministicMath.abs(x - bookClosed.x) < 75 && deterministicMath.abs(y - bookClosed.y) < 55) return { kind: "tap", sx: x, sy: y, moved: false, tap: toggleBook };
-      if (noteIcon && deterministicMath.abs(x - noteIcon.x) < 48 && deterministicMath.abs(y - noteIcon.y) < 32) return { kind: "tap", sx: x, sy: y, moved: false, tap: reopenNote };
       const b = s.bribe;
       if (b?.alive && !s.bribeTaken && deterministicMath.abs(x - b.x) < 45 && deterministicMath.abs(y - b.y) < 25) return { kind: "bribe", sx: x, sy: y, ox: b.x - x, oy: b.y - y, moved: false };
+      if (noteIcon && deterministicMath.abs(x - noteIcon.x) < 48 && deterministicMath.abs(y - noteIcon.y) < 32) return { kind: "tap", sx: x, sy: y, moved: false, tap: reopenNote };
       if (s.fan && s.phase === "inspect" && inside(fanMark().at(), x, y)) return { kind: "tap", sx: x, sy: y, moved: false, tap: () => pick2(fanMark()) };
       if (inside(TRAY, x, y) && s.stamp) return { kind: "tap", sx: x, sy: y, moved: false, tap: slideBack };
       return null;
@@ -45790,7 +45894,7 @@ var Play = {
           game.tween.to(b, { x: -80, alpha: 0 }, { duration: 0.4, onComplete: () => b.destroy() });
           refreshHud();
         } else {
-          game.tween.to(b, { x: 540, y: TRAY_Y + 14 }, { duration: 0.15 });
+          game.tween.to(b, { x: 556, y: TRAY_Y + 14 }, { duration: 0.15 });
           if (!h.moved) hint(t("hint.bribe"));
         }
         return;
@@ -45957,11 +46061,6 @@ var Play = {
         hintLeft -= dt;
         if (hintLeft <= 0 && s.tut < 0) setPrompt("");
       }
-      if (venueLeft > 0) {
-        venueLeft -= dt;
-        if (venueLeft < 0.5) venueText.alpha = deterministicMath.max(0, venueLeft / 0.5);
-        if (venueLeft <= 0) venueText.text = "";
-      }
       if (bannerLeft > 0) {
         bannerLeft -= dt;
         if (bannerLeft < 0.5) banner.alpha = deterministicMath.max(0, bannerLeft / 0.5);
@@ -45982,12 +46081,21 @@ var Play = {
         arrow.x = tg.x;
         arrow.y = tg.y;
       } else arrow.visible = false;
+      const held = s.held;
+      const down = { approve: false, deny: false, book: false };
+      if (held?.kind === "stamp") {
+        down[held.which] = true;
+        if (!held.moved) stamps[held.which].y = STAMP_POS[held.which].y + 3;
+      } else if (held?.kind === "tap" && held.tap === toggleBook) down.book = true;
+      const stampable = s.phase === "inspect" && !!s.fan && !s.stamp;
+      for (const w of ["approve", "deny"]) {
+        plates[w].setFrame(down[w] ? 1 : stampable ? 0 : 2);
+        plateLabels[w].color = stampable || down[w] ? "#faf4e0" : "#b0aaa0";
+        plateLabels[w].shadow = { color: stampable || down[w] ? w === "approve" ? "#144628" : "#641410" : "#00000000", x: 2, y: 2 };
+      }
+      plates.book.setFrame(down.book ? 1 : 0);
       marks.clear();
       marks.draw((ctx) => {
-        if (promptNow) {
-          ctx.fillStyle = "#000000a0";
-          ctx.fillRect(20, 1048, 680, promptNow.length > 66 ? 58 : 34);
-        }
         const frame = (r, color2) => {
           ctx.strokeStyle = color2;
           ctx.lineWidth = 4;
