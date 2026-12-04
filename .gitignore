@@ -17,7 +17,7 @@ phaser/
 !.env.example
 
 # Scratch, backups, archives
-work*/
+/work*/
 *backup*/
 *.tar
 shots-tmp.png
