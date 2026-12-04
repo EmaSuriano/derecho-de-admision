@@ -39580,7 +39580,7 @@ var CLUB_DATA = [
     b: "#ffffff",
     words: ["white-and-blue", "blanco y azul"],
     stadium: S("Jos\xE9 Amalfitani", "JOS\xC9 AMALFITANI", 49540, "CABA"),
-    rival: { slug: "argentinos", kind: "caliente" }
+    rival: { slug: "ferro", kind: "clasico" }
   },
   {
     slug: "huracan",
@@ -39665,9 +39665,9 @@ var CLUB_DATA = [
     b: "#ffffff",
     words: ["red-and-white", "rojo y blanco"],
     stadium: S("Diego Armando Maradona (La Paternal)", "DIEGO A. MARADONA", 24380, "CABA"),
-    rival: { slug: "velez", kind: "caliente" }
+    rival: { slug: "godoy-cruz", kind: "caliente" }
   },
-  // Clásico del Oeste is Vélez (already in the game). Vélez's day-8 fixture stays Argentinos, so that club's existing derby and taunts are unchanged.
+  // Clásico del Oeste: Vélez and Ferro.
   {
     slug: "ferro",
     name: "FERRO",
@@ -39760,9 +39760,9 @@ var CLUB_DATA = [
     rival: { slug: "atletico-tucuman", kind: "caliente" }
   },
   // crest clubs that are not on Ema's stadium list: opponents only
-  { slug: "arsenal", name: "ARSENAL", proper: "Arsenal", a: "#7ab0e0", b: "#d02828", words: ["sky-blue-and-red", "celeste y rojo"], stadium: null },
-  { slug: "godoy-cruz", name: "GODOY CRUZ", proper: "Godoy Cruz", a: "#1a46a0", b: "#ffffff", words: ["blue-and-white", "azul y blanco"], stadium: null },
-  { slug: "patronato", name: "PATRONATO", proper: "Patronato", a: "#d02828", b: "#141414", words: ["red-and-black", "rojo y negro"], stadium: null }
+  { slug: "arsenal", name: "ARSENAL", proper: "Arsenal", a: "#7ab0e0", b: "#d02828", words: ["sky-blue-and-red", "celeste y rojo"], stadium: null, rival: { slug: "patronato", kind: "caliente" } },
+  { slug: "godoy-cruz", name: "GODOY CRUZ", proper: "Godoy Cruz", a: "#1a46a0", b: "#ffffff", words: ["blue-and-white", "azul y blanco"], stadium: null, rival: { slug: "argentinos", kind: "caliente" } },
+  { slug: "patronato", name: "PATRONATO", proper: "Patronato", a: "#d02828", b: "#141414", words: ["red-and-black", "rojo y negro"], stadium: null, rival: { slug: "arsenal", kind: "caliente" } }
 ];
 var CREST_SLUGS = CLUB_DATA.map((c) => c.slug);
 var clubData = (slug2) => CLUB_DATA.find((c) => c.slug === slug2) ?? CLUB_DATA[1];
@@ -40622,10 +40622,24 @@ var CLUB_CHANTS = {
       ["el Fort\xEDn", "el Veedett", "el Fort\xEDn de Liniers"]
     ],
     taunts: [
-      ["The Bicho came to sting and it's leaving without a stinger.", "The La Paternal lot came as visitors and they're leaving quiet.", "Today the Fort\xEDn isn't falling, and the Bicho isn't getting in."],
-      ["El Bicho vino a picar y se queda sin aguij\xF3n.", "Los de La Paternal vinieron de visita y se van calladitos.", "Hoy el Fort\xEDn no se cae, y el Bicho no entra."]
+      ["Ferro came off the rails, off the rails, off the rails...", "The Caballito lot came to Liniers and they're leaving without a whistle.", "Today the Fort\xEDn stands firm, and Ferro isn't getting in."],
+      ["El Ferro se descarril\xF3, se descarril\xF3, se descarril\xF3...", "Los de Caballito vinieron a Liniers y se van sin silbato.", "Hoy el Fort\xEDn aguanta y Ferro no entra."]
     ],
-    rival: "argentinos",
+    rival: "ferro",
+    pickable: true
+  },
+  "ferro": {
+    chantTag: ["the Railwaymen", "el Verdolaga"],
+    chant: ["And there they are, and there they are, it's the team of the Railwaymen...", "Y ya lo ve, y ya lo ve, es el equipo del Verdolaga..."],
+    nicknames: [
+      ["the Railwaymen", "the Green of Caballito", "the Carril Oeste"],
+      ["el Verdolaga", "el Verde de Caballito", "el Carril Oeste"]
+    ],
+    taunts: [
+      ["The Fort\xEDn's lost its stronghold, lost its stronghold, lost its stronghold...", "The Liniers lot came by train and they're leaving without a ticket.", "Today the Verdolaga's on track, and V\xE9lez can't stop the train."],
+      ["El Fort\xEDn se qued\xF3 sin fortaleza, sin fortaleza, sin fortaleza...", "Los de Liniers vinieron en tren y se vuelven sin boleto.", "Hoy el Verdolaga va sobre rieles y V\xE9lez no frena el tren."]
+    ],
+    rival: "velez",
     pickable: true
   },
   "huracan": {
@@ -40734,10 +40748,10 @@ var CLUB_CHANTS = {
       ["el Bicho", "el Semillero", "el Bicho de La Paternal"]
     ],
     taunts: [
-      ["The Fort\xEDn is falling down, falling down, falling down...", "The Liniers lot came to play the big side and they're leaving quiet.", "Today the Bicho stings and the Fort\xEDn hasn't got a wall."],
-      ["El Fort\xEDn se cae, se cae, se cae...", "Los de Liniers vinieron a hacerse los grandes y se van callados.", "Hoy pica el Bicho y el Fort\xEDn no tiene muralla."]
+      ["The Tomba's going back to the cellar, back to the cellar, back to the cellar...", "The Mendoza lot came to La Paternal and they're leaving without a vintage.", "Today the Bicho bites, and the Tomba can't keep up."],
+      ["El Tomba vuelve a la bodega, vuelve a la bodega, vuelve a la bodega...", "Los mendocinos vinieron a La Paternal y se van sin cosecha.", "Hoy pica el Bicho y el Tomba no lo alcanza."]
     ],
-    rival: "velez",
+    rival: "godoy-cruz",
     pickable: true
   },
   "platense": {
@@ -40849,7 +40863,7 @@ var CLUB_CHANTS = {
       [],
       []
     ],
-    rival: null,
+    rival: "patronato",
     pickable: false
   },
   "colon": {
@@ -40877,7 +40891,7 @@ var CLUB_CHANTS = {
       [],
       []
     ],
-    rival: null,
+    rival: "argentinos",
     pickable: false
   },
   "patronato": {
@@ -40891,7 +40905,7 @@ var CLUB_CHANTS = {
       [],
       []
     ],
-    rival: null,
+    rival: "arsenal",
     pickable: false
   }
 };

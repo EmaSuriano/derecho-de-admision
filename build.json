@@ -1,6 +1,6 @@
 {
   "name": "Derecho de Admisión",
-  "sourceIdentity": "4e44c615e627df1efd7018033f62c97e975c1b4ea7a43442eb655214886a5907",
+  "sourceIdentity": "aad84235acd1189cb402fef9dd5c3430fea15c976650a8cdf20b8b12e72ff60e",
   "sources": {
     "game/art.ts": "5136e272d29559eafdc4c07b98ad2652585b31218f8debe93254e30afb8c38a4",
     "game/artsrc.ts": "ac48e0afb21136dae49db7ab151cd1673a81bbd9a87b456cb608c9dd3b647a06",
@@ -11,7 +11,7 @@
     "game/capoDebug.ts": "1d76136c2eb829fda5bea2cbec9367907a674375cb0beadd8ca063e87e5ce94b",
     "game/capoLines.ts": "ce824954ddb9f0175d60fbf0c7bb5c63ddaccb09c4b165454445a6953f08fcce",
     "game/capoNote.ts": "2c90adbf895aed1030cd10beb65b8e3d13c3be521329a8cdcb857e70b0e10263",
-    "game/clubs.ts": "6c7304f3cacd13a96cc9834b8ddd94228b0df3297900c07c91fa8f174392189a",
+    "game/clubs.ts": "996d8e2c33ecaad5eccc065f8fed338b930c6917f8c5835f33814c68d18dbe72",
     "game/config.ts": "40083f2c7e8610f0e7357fc99fac6de9db3225843d03d890f14c2781690309e7",
     "game/dayBrief.ts": "56f148b9c195ccf8c9e9dee398199790efd80c8f2ae111de0a35a82320e0de8a",
     "game/days.ts": "32759439fc2332a0c3d6b0081a3a9fc42e930efb66587569fc73d239566f6de0",
@@ -19,7 +19,7 @@
     "game/desk/cursor.ts": "50dd40568685d6176e24ae4d5fc29db81b191197ef42db06e7655d8a7af06400",
     "game/desk/layout.ts": "a3e400ab2307e5bbd6271b61beb8bc4c1d6dbf91c0f241e8637bce6a7dab84cd",
     "game/engine.ts": "b4fe0c47b51d478596f6748b559fe37f8fb2ace11744a48629d236c24897b62d",
-    "game/fanLines.ts": "daab2725679e1b94626c95a913cc756f8e6f03fddd3b56652f789e5a76f6545f",
+    "game/fanLines.ts": "d51dc1ca4924d299f103ce4bebf0b2b749bb77d8bd830a384dcad550dde1b999",
     "game/fanParts.ts": "b73d463235441349f2658339de3360369bc26ae84f072d686a9e687d10d4891e",
     "game/fans.ts": "9f9fc62cb53d3b96ea323afc4ee933538785157c74b2bd9f022d633c75dc6d93",
     "game/i18n.ts": "fb067debf46491f4ccc3f5a825f839767a8ce8995c5faff0e5210f38095cf27d",
@@ -345,7 +345,7 @@
     "assets/audio/thud.m4a": "ea73bb30b9e03bce07746705141563a306ca41c3bc05f16d1cf6c222e9606087",
     "assets/audio/tick.m4a": "68099b263ad138eae46dc89b5957f16e454207ef9c75b752ba0eeac4ad4f2279",
     "assets/audio/whistle.m4a": "394638797a1e4a916e342887b88136b121776438180b943ed7f4aafe4992bfd7",
-    "game.js": "0e7710a11bf83e7a93c6de194539d2f2f0113c2ecc056acd86cadd2a90fe65f6",
+    "game.js": "468e499a4bc3d8c9b13f5c83a992568e22ad9f0ff08ed4ce17a785dcf1525453",
     "index.html": "de2f55c7d7415a0e80820ce75f4e51d586f5caa46c3ea65bf269e9eb4a9074fa",
     "text-shaper.wasm": "67cf5be0116894e5b38038ddbd4fc9b0bf979317b3ecdbd0ece2d67edc960f7d"
   },
