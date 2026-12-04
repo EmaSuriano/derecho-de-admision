@@ -129,10 +129,28 @@ Run these from the repository root.
 | `npm run -s smoke` | Build, then play the game headless for a short run and report PASS or FAIL. |
 | `npm run -s play -- "<steps>"` | Open the game in a browser with a held clock, for screenshots and scripted checks. `npm run -s play -- stop` closes it. |
 | `npm run -s typecheck` | TypeScript only, no bundle. |
+| `npm run -s test:e2e:install` | One time: install the end-to-end test tooling and the Playwright WebKit browser (see [End-to-end tests](#end-to-end-tests)). |
+| `npm run -s test:e2e` | Run the end-to-end regression tests against the built game in `dist/` (builds it first if `dist/` is missing). |
 | `npm run -s bake` | Regenerate the engine bindings after editing `game/manifest.json` by hand. |
 | `node art-sets/switch.mjs on\|off` | Flip between real clubs (`on`, the default) and the fictional CELESTE set (`off`). Copies art and rewrites `REAL_CLUBS` in `game/config.ts`. |
 
 Do not run `npm run publish` unless you have been asked to put a build on phaser.io.
+
+### End-to-end tests
+
+`tests/e2e/` holds a [Playwright](https://playwright.dev) suite that plays the built game in **WebKit** (the Safari engine) and checks that today's behaviour keeps working: boot with no console errors, the title and the language switch, team select, a shift at the booth (papers, approve and deny stamps, the correct-denial bonus, citations), the end-of-day ledger and bills, the eight match days, the pause menu, Unión and Colón as rivals, and membership passes in their holder's club colours. Every test runs in four projects: `iphone-es`, `iphone-en` (iPhone 16 Pro profile), `desktop-es` and `desktop-en` (1280×800), es-AR and English.
+
+```sh
+npm run -s test:e2e:install        # once: npm ci in tests/e2e + playwright install webkit
+npm run -s build                   # the tests play whatever is in dist/ (the runner builds it if it is missing)
+npm run -s test:e2e                # all four projects
+npm run -s test:e2e -- --project=desktop-es            # one project
+npm run -s test:e2e -- specs/pause.spec.ts -g "Restart"  # one file / one test
+```
+
+On Linux CI use `npm --prefix tests/e2e run install-browsers:ci`, which also installs WebKit's system libraries. A failed test leaves a screenshot and a trace under `tests/e2e/test-results/`; open a trace with `npx playwright show-trace <trace.zip>` from `tests/e2e/`.
+
+The tests never sleep. After boot the game clock is held, so game time only moves when a test calls `advance()`; they send fans with the `spawn-fan` debug control and assert on `game.inspect().state` (the run) instead of on pixels, with one exception, the membership-pass colour check, which counts blue and red pixels. The only on-screen words the tests depend on are listed in `tests/e2e/support/strings.ts`: if you change that copy, update it there. A pull request that adds a mechanic should add its own `tests/e2e/specs/<feature>.spec.ts` on top of these (see `tests/e2e/README.md`).
 
 ### Project structure
 
@@ -195,6 +213,8 @@ Production is **GitHub Pages**, from the `gh-pages` branch, at [https://emasuria
 
 A push to `main` (or a manual run of the workflow) triggers `.github/workflows/deploy.yml`: Node 20, `npm install --no-save @phaser-ae/cli@0.8.1`, `node scripts/ci-setup.mjs` with the `PHASER_AE_TOKEN` repository secret, `npm run -s build`, then [JamesIves/github-pages-deploy-action](https://github.com/JamesIves/github-pages-deploy-action) publishes `dist/` to `gh-pages`. The deploy leaves the existing `pr-preview/` folder in place (`clean-exclude`).
 
+Each pull request also runs the end-to-end tests, via `.github/workflows/e2e.yml`: one job builds the game (it needs `PHASER_AE_TOKEN`), then four jobs, one per project, download that build and run the Playwright suite with WebKit. On pull requests from forks, which do not get the secret, the workflow is skipped.
+
 Each pull request also gets a preview, via `.github/workflows/preview.yml` and [rossjrw/pr-preview-action](https://github.com/rossjrw/pr-preview-action). After the workflow has run, the preview is at:
 
 `https://emasuriano.github.io/stamp-the-barra/pr-preview/pr-N/`
@@ -216,6 +236,8 @@ git add <only the files for this change>
 git commit -m "<a short description of this change>"
 git push -u origin feature/<topic>
 ```
+
+If your change alters how the game behaves, run `npm run -s test:e2e` before opening the PR and add or update a spec in `tests/e2e/specs/`.
 
 Do not force-push, and do not commit `phaser/`, `node_modules/` or `.env` files. A preview of the PR will appear at the URL above once CI has built it.
 

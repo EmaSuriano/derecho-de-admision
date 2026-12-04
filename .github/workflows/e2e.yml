@@ -1,0 +1,90 @@
+name: e2e
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # The engine and packs are not in the repo and are downloaded with PHASER_AE_TOKEN. Pull requests from forks
+    # do not get that secret, so the whole workflow is skipped for them instead of failing.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Phaser AE engine and packs
+        env:
+          PHASER_AE_TOKEN: ${{ secrets.PHASER_AE_TOKEN }}
+        run: |
+          npm install --no-save @phaser-ae/cli@0.8.1
+          node scripts/ci-setup.mjs
+
+      - name: Build
+        run: npm run -s build
+
+      - name: Share the build with the test jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 1
+          if-no-files-found: error
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [iphone-es, iphone-en, desktop-es, desktop-en]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+
+      - name: Download the build
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Install the test tooling
+        run: npm --prefix tests/e2e ci
+
+      # Only WebKit, with the system libraries it needs; Chromium and Firefox are not used.
+      - name: Install Playwright WebKit
+        run: npm --prefix tests/e2e run install-browsers:ci
+
+      - name: Run the end-to-end tests (${{ matrix.project }})
+        run: npm --prefix tests/e2e test -- --project=${{ matrix.project }}
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-${{ matrix.project }}
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          retention-days: 7
