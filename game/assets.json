@@ -392,6 +392,16 @@
       },
       {
         "kind": "binary",
+        "key": "src-crest-ferro",
+        "url": "assets/art/crests/ferro.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-ferro",
+        "url": "assets/art/crests/small/ferro.png"
+      },
+      {
+        "kind": "binary",
         "key": "src-crest-gimnasia",
         "url": "assets/art/crests/gimnasia.png"
       },
