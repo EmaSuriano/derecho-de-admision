@@ -4910,7 +4910,7 @@ var KernelAssets = class {
         return (Date.now() - t0) / 1e3;
       },
       done: donePromise,
-      then: (ok, err) => donePromise.then(ok, err),
+      then: (ok2, err) => donePromise.then(ok2, err),
       abort: () => {
         if (finished) return;
         aborted = true;
@@ -5733,8 +5733,8 @@ var Game = class {
     const explicit = composed2.find((b) => b.id === "render-webgpu" || b.id === "render-webgl2")?.id.slice(7);
     for (const b of composed2) if (explicit && b.backends && !b.backends.includes(explicit)) throw new Error(`compose: ${b.id} requires ${b.backends.join(" or ")}; ${explicit} is incompatible`);
     for (const req of pack3.requires ?? []) {
-      const ok = req.startsWith("world:") ? this.worlds.some((w) => w.info.kind === req.slice(6)) : this.packs.some((b) => b.pack.id === req);
-      if (!ok) throw new Error(`compose: "${pack3.id}" requires "${req}", which is not composed before it`);
+      const ok2 = req.startsWith("world:") ? this.worlds.some((w) => w.info.kind === req.slice(6)) : this.packs.some((b) => b.pack.id === req);
+      if (!ok2) throw new Error(`compose: "${pack3.id}" requires "${req}", which is not composed before it`);
     }
     if (this.packs.some((b) => b.pack.id === pack3.id)) throw new Error(`compose: "${pack3.id}" composed twice`);
     this.commands.setClaimer(pack3.id);
@@ -6364,12 +6364,12 @@ function sizeToHost(o) {
   } else o.width = deterministicMath.max(1, deterministicMath.round(o.height * (hw / hh)));
 }
 var wallNow = () => (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1e3;
-var sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-var turn = () => typeof MessageChannel === "undefined" ? new Promise((ok) => setTimeout(ok, 0)) : new Promise((ok) => {
+var sleep = (ms) => new Promise((ok2) => setTimeout(ok2, ms));
+var turn = () => typeof MessageChannel === "undefined" ? new Promise((ok2) => setTimeout(ok2, 0)) : new Promise((ok2) => {
   const c = new MessageChannel();
   c.port1.onmessage = () => {
     c.port1.close();
-    ok();
+    ok2();
   };
   c.port2.postMessage(0);
 });
@@ -31816,9 +31816,9 @@ function readUiField(key, v) {
       return n === null ? void 0 : clampN(n, spec.min, spec.max);
     }
     case "corner": {
-      const ok = (c) => typeof c === "string" && UI_CORNERS.includes(c);
-      if (Array.isArray(v) && v.length === 4) return v.every(ok) ? [...v] : void 0;
-      return ok(v) ? v : void 0;
+      const ok2 = (c) => typeof c === "string" && UI_CORNERS.includes(c);
+      if (Array.isArray(v) && v.length === 4) return v.every(ok2) ? [...v] : void 0;
+      return ok2(v) ? v : void 0;
     }
   }
 }
@@ -34575,7 +34575,7 @@ function tween() {
         get isDone() {
           return list2().every((h) => h.isDone);
         },
-        then: (ok, err) => done.then(ok, err)
+        then: (ok2, err) => done.then(ok2, err)
       });
       const api = {
         to: (t2, props, o = {}) => make(t2, null, props, o, !!o.delay),
@@ -37646,8 +37646,8 @@ function particles2d(opts = {}) {
 // game/node_modules/@phaser-ae/feel/dist/index.js
 var DECAYS = ["linear", "quadratic", "none"];
 var strength = (decay, f2) => decay === "none" ? f2 > 0 ? 1 : 0 : decay === "quadratic" ? f2 * f2 : f2;
-var check = (ok, what) => {
-  if (!ok) throw new Error(`feel: ${what}`);
+var check = (ok2, what) => {
+  if (!ok2) throw new Error(`feel: ${what}`);
 };
 function feel(options = {}) {
   const shakeDecay = options.shakeDecay ?? "linear", traumaPower = options.traumaPower ?? 18;
@@ -39243,6 +39243,126 @@ var assets_default = {
         kind: "binary",
         key: "src-queue-fan",
         url: "assets/art/queue-fan.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f1",
+        url: "assets/art/fan/fan-face-f1.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f2",
+        url: "assets/art/fan/fan-face-f2.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f3",
+        url: "assets/art/fan/fan-face-f3.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f4",
+        url: "assets/art/fan/fan-face-f4.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f5",
+        url: "assets/art/fan/fan-face-f5.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f6",
+        url: "assets/art/fan/fan-face-f6.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f7",
+        url: "assets/art/fan/fan-face-f7.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f8",
+        url: "assets/art/fan/fan-face-f8.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-f1",
+        url: "assets/art/fan/fan-hair-f1.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-f2",
+        url: "assets/art/fan/fan-hair-f2.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-f3",
+        url: "assets/art/fan/fan-hair-f3.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-f4",
+        url: "assets/art/fan/fan-hair-f4.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-f5",
+        url: "assets/art/fan/fan-hair-f5.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-f6",
+        url: "assets/art/fan/fan-hair-f6.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-f7",
+        url: "assets/art/fan/fan-hair-f7.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-f8",
+        url: "assets/art/fan/fan-hair-f8.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m1",
+        url: "assets/art/fan/fan-face-m1.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m2",
+        url: "assets/art/fan/fan-face-m2.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m3",
+        url: "assets/art/fan/fan-face-m3.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m4",
+        url: "assets/art/fan/fan-face-m4.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-m1",
+        url: "assets/art/fan/fan-hair-m1.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-m2",
+        url: "assets/art/fan/fan-hair-m2.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-m3",
+        url: "assets/art/fan/fan-hair-m3.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-m4",
+        url: "assets/art/fan/fan-hair-m4.png"
       }
     ]
   }
@@ -41088,6 +41208,53 @@ function ruleText(key, day, lists) {
 }
 var ruleShort = (key) => tk(`short.${key}`);
 
+// game/fanParts.ts
+var FACE_PARTS = [
+  { id: "1", sex: "M", skinIdx: 0, facialHair: false },
+  { id: "2", sex: "M", skinIdx: 1, facialHair: true },
+  { id: "3", sex: "M", skinIdx: 3, facialHair: true },
+  { id: "4", sex: "F", skinIdx: 1, facialHair: false },
+  { id: "f1", sex: "F", skinIdx: 0, facialHair: false },
+  { id: "f2", sex: "F", skinIdx: 1, facialHair: false },
+  { id: "f3", sex: "F", skinIdx: 3, facialHair: false },
+  { id: "f4", sex: "F", skinIdx: 1, facialHair: false },
+  { id: "f5", sex: "F", skinIdx: 2, facialHair: false },
+  { id: "f6", sex: "F", skinIdx: 0, facialHair: false },
+  { id: "f7", sex: "F", skinIdx: 1, facialHair: false },
+  { id: "f8", sex: "F", skinIdx: 3, facialHair: false },
+  { id: "m1", sex: "M", skinIdx: 1, facialHair: true },
+  { id: "m2", sex: "M", skinIdx: 2, facialHair: false },
+  { id: "m3", sex: "M", skinIdx: 0, facialHair: true },
+  { id: "m4", sex: "M", skinIdx: 0, facialHair: false }
+];
+var HAIR_PARTS = [
+  { id: "1", sex: "any", styleIdx: 0, bald: false, cap: false, long: false },
+  { id: "2", sex: "any", styleIdx: 1, bald: false, cap: false, long: true },
+  { id: "3", sex: "M", styleIdx: 3, bald: true, cap: false, long: false },
+  { id: "4", sex: "any", styleIdx: 2, bald: false, cap: false, long: false },
+  { id: "f1", sex: "F", styleIdx: 1, bald: false, cap: false, long: true },
+  { id: "f2", sex: "F", styleIdx: 0, bald: false, cap: false, long: false },
+  { id: "f3", sex: "F", styleIdx: 0, bald: false, cap: false, long: false },
+  { id: "f4", sex: "F", styleIdx: 0, bald: false, cap: false, long: false },
+  { id: "f5", sex: "F", styleIdx: 1, bald: false, cap: false, long: true },
+  { id: "f6", sex: "F", styleIdx: 2, bald: false, cap: false, long: true },
+  { id: "f7", sex: "F", styleIdx: 1, bald: false, cap: true, long: true },
+  { id: "f8", sex: "F", styleIdx: 0, bald: false, cap: false, long: false },
+  { id: "m1", sex: "M", styleIdx: 0, bald: false, cap: false, long: false },
+  { id: "m2", sex: "M", styleIdx: 0, bald: false, cap: false, long: false },
+  { id: "m3", sex: "any", styleIdx: 0, bald: false, cap: true, long: false },
+  { id: "m4", sex: "M", styleIdx: 0, bald: false, cap: false, long: false }
+];
+var ok = (p, sex) => p.sex === sex || p.sex === "any";
+var facesFor = (sex) => FACE_PARTS.filter((p) => ok(p, sex));
+var hairsFor = (sex) => HAIR_PARTS.filter((p) => ok(p, sex));
+var faceArt = (id2) => `fan-face-${id2}`;
+var hairArt = (id2) => `fan-hair-${id2}`;
+var facePart = (id2) => FACE_PARTS.find((p) => p.id === id2) ?? FACE_PARTS[0];
+var hairPart = (id2) => HAIR_PARTS.find((p) => p.id === id2) ?? HAIR_PARTS[0];
+var partsOk = (sex, head, hairdo) => ok(facePart(head), sex) && ok(hairPart(hairdo), sex);
+var NEW_PART_SOURCES = [...FACE_PARTS.filter((p) => !/^[1-4]$/.test(p.id)).map((p) => `fan/fan-face-${p.id}`), ...HAIR_PARTS.filter((p) => !/^[1-4]$/.test(p.id)).map((p) => `fan/fan-hair-${p.id}`)];
+
 // game/artsrc.ts
 var SOURCES = [
   "doc-id",
@@ -41111,6 +41278,7 @@ var SOURCES = [
   "fan/fan-hair-2",
   "fan/fan-hair-3",
   "fan/fan-hair-4",
+  ...NEW_PART_SOURCES,
   // the stadium through the window, again as a source: the booth repaints it with the home club's crest on the stand and its name on a banner
   "view-sunny",
   "view-dusk",
@@ -41454,47 +41622,40 @@ function sexOfName(name) {
   return vip ? vip[1] : null;
 }
 function sexOfFace(face) {
+  if (face.sex === "M" || face.sex === "F") return face.sex;
   if (face.mustache) return "M";
   const skin = (face.skin % 4 + 4) % 4;
   if (skin === 1 || skin === 2) return "M";
   if (skin === 3) return "F";
   return (face.style % 4 + 4) % 4 === 1 ? "F" : "M";
 }
-var MALE_SKINS = [0, 1, 2];
-var FEMALE_SKINS = [0, 3];
-var stylesFor = (sex, skin) => sex === "M" ? [0, 2, 3] : skin === 0 ? [1] : [0, 1, 2, 3];
+var pickOther = (pool, id2) => {
+  const options = id2 != null ? pool.filter((x) => x.id !== id2) : [...pool];
+  return pick(options.length ? options : pool);
+};
 var fullName = (sex) => `${pick(sex === "F" ? FIRST_F : FIRST_M)} ${pick(LAST)}`;
 var randomFace = (sex = "M") => {
-  const skin = pick(sex === "F" ? FEMALE_SKINS : MALE_SKINS);
-  const style = pick(stylesFor(sex, skin));
-  const skinFixed = sex === "F" && style !== 1 && skin === 0 ? 3 : sex === "M" && style === 1 ? pick([1, 2]) : skin;
+  const head = pick(facesFor(sex)), hairdo = pick(hairsFor(sex));
   return {
-    skin: skinFixed,
+    sex,
+    head: head.id,
+    hairdo: hairdo.id,
+    skin: head.skinIdx,
+    style: hairdo.styleIdx,
     hair: rng().int(0, HAIRS.length - 1),
-    style,
-    mustache: sex === "M" && rng().chance(0.25),
+    mustache: head.facialHair,
     glasses: rng().chance(0.2)
   };
 };
 function otherFace(f2, subtle) {
   const sex = sexOfFace(f2);
-  const styles = stylesFor(sex, f2.skin);
   if (subtle) {
-    const options = styles.filter((s) => s !== f2.style);
-    if (options.length) return { ...f2, style: pick(options), mustache: sex === "M" && f2.mustache };
-    const skins2 = (sex === "F" ? FEMALE_SKINS : MALE_SKINS).filter((s) => s !== f2.skin);
-    if (skins2.length) {
-      const skin2 = pick(skins2);
-      return { ...f2, skin: skin2, style: pick(stylesFor(sex, skin2)), mustache: sex === "M" && f2.mustache };
-    }
-    return { ...f2, glasses: !f2.glasses, hair: (f2.hair + 1) % HAIRS.length };
+    const h2 = pickOther(hairsFor(sex), f2.hairdo);
+    return { ...f2, sex, hairdo: h2.id, style: h2.styleIdx };
   }
-  const skins = (sex === "F" ? FEMALE_SKINS : MALE_SKINS).filter((s) => s !== f2.skin);
-  const skin = skins.length ? pick(skins) : f2.skin;
-  const newStyles = stylesFor(sex, skin);
-  let style = pick(newStyles);
-  if (skin === f2.skin && style === f2.style && newStyles.length > 1) style = pick(newStyles.filter((s) => s !== f2.style));
-  return { ...f2, skin, style, mustache: sex === "M" && rng().chance(0.25) };
+  const head = pickOther(facesFor(sex), f2.head);
+  const h = pickOther(hairsFor(sex), f2.hairdo);
+  return { ...f2, sex, head: head.id, hairdo: h.id, skin: head.skinIdx, style: h.styleIdx, mustache: head.facialHair };
 }
 function misspell(name) {
   const [first, last] = name.split(" ");
@@ -41687,18 +41848,30 @@ function answer(fan, a, b) {
 }
 function genderMismatch(fan) {
   const sex = fan.sex;
-  const check2 = (label, got) => got !== sex ? `${fan.name} (${label}=${got ?? "?"}, want ${sex}, skin=${fan.face.skin} style=${fan.face.style})` : null;
+  const check2 = (label, got, face) => got !== sex ? `${fan.name} (${label}=${got ?? "?"}, want ${sex}, head=${(face ?? fan.face).head} hair=${(face ?? fan.face).hairdo})` : null;
+  const parts = (label, face) => {
+    const faceSex = sexOfFace(face);
+    if (!face.head || !face.hairdo) return `${fan.name} (${label} missing part ids)`;
+    if (!partsOk(faceSex, face.head, face.hairdo)) return `${fan.name} (${label} parts ${face.head}/${face.hairdo} not ok for ${faceSex})`;
+    if (faceSex === "F" && (face.head === "2" || face.head === "3" || face.hairdo === "3")) {
+      return `${fan.name} (${label} woman got forbidden part head=${face.head} hair=${face.hairdo})`;
+    }
+    return null;
+  };
   const hits = [
-    check2("face", sexOfFace(fan.face)),
+    check2("face", sexOfFace(fan.face), fan.face),
+    parts("face", fan.face),
     check2("id.sex", fan.papers.id.sex),
-    check2("id.photo", sexOfFace(fan.papers.id.photo)),
+    check2("id.photo", sexOfFace(fan.papers.id.photo), fan.papers.id.photo),
+    parts("id.photo", fan.papers.id.photo),
     check2("name", sexOfName(fan.name)),
     check2("id.name", sexOfName(fan.papers.id.name)),
     check2("ticket", sexOfName(fan.papers.ticket.name)),
     check2("member", sexOfName(fan.papers.member.name)),
     check2("vip", sexOfName(fan.papers.vip.name)),
     check2("press", sexOfName(fan.papers.press.name)),
-    check2("press.photo", sexOfFace(fan.papers.press.photo)),
+    check2("press.photo", sexOfFace(fan.papers.press.photo), fan.papers.press.photo),
+    parts("press.photo", fan.papers.press.photo),
     check2("vax", sexOfName(fan.papers.vax.name))
   ].filter((x) => x !== null);
   return hits[0] ?? null;
@@ -41711,6 +41884,42 @@ function auditFanGenders(count = 200) {
     if (err) bad.push(err);
   }
   return bad.length ? `${bad.length}/${count} mismatches: ${bad.slice(0, 8).join(" | ")}` : `${count} fans, 0 mismatches`;
+}
+var FORBIDDEN_WOMEN = { heads: /* @__PURE__ */ new Set(["2", "3"]), hair: "3" };
+function partRollError(label, face, want) {
+  const sex = sexOfFace(face);
+  if (sex !== want) return `${label} sex=${sex} want=${want} head=${face.head} hair=${face.hairdo}`;
+  if (!face.head || !face.hairdo) return `${label} missing part ids`;
+  if (!partsOk(sex, face.head, face.hairdo)) return `${label} parts ${face.head}/${face.hairdo} not ok for ${sex}`;
+  if (sex === "F" && (FORBIDDEN_WOMEN.heads.has(face.head) || face.hairdo === FORBIDDEN_WOMEN.hair)) {
+    return `${label} woman got forbidden part head=${face.head} hair=${face.hairdo}`;
+  }
+  return null;
+}
+function auditFanParts(count = 2e4) {
+  const bad = [];
+  let women = 0, men = 0;
+  for (let i = 0; i < count; i++) {
+    const sex = i % 2 === 0 ? "F" : "M";
+    if (sex === "F") women++;
+    else men++;
+    const face = randomFace(sex);
+    for (const [label, f2] of [["random", face], ["subtle", otherFace(face, true)], ["stranger", otherFace(face, false)]]) {
+      const err = partRollError(label, f2, sex);
+      if (err) bad.push(err);
+    }
+  }
+  const fans = deterministicMath.min(2e3, count);
+  for (let i = 0; i < fans; i++) {
+    const fan = makeFan(dayInfo(i % 8 + 1), void 0, true, "photo");
+    const err = genderMismatch(fan) ?? partRollError("makeFan", fan.face, fan.sex) ?? partRollError("makeFan.photo", fan.papers.id.photo, fan.sex);
+    if (err) bad.push(err);
+    if (fan.flaw?.kind === "photo" && fan.face.head === fan.papers.id.photo.head && fan.face.hairdo === fan.papers.id.photo.hairdo) {
+      bad.push(`${fan.name} photo flaw reused head=${fan.face.head} hair=${fan.face.hairdo}`);
+    }
+  }
+  const head = `${count} randomFace rolls (${women} women, ${men} men) + subtle/stranger photos + ${fans} photo-flaw fans`;
+  return bad.length ? `${bad.length} violations: ${bad.slice(0, 8).join(" | ")} (${head})` : `${head}, 0 violations`;
 }
 
 // game/kits.ts
@@ -42084,7 +42293,10 @@ function drawBadge(ctx, x, y, w, h, clubId, alpha) {
   ctx.stroke();
   ctx.restore();
 }
-var headOf = (face) => ({ head: `fan-face-${face.skin % 4 + 1}`, hair: `fan-hair-${face.style % 4 + 1}` });
+var headOf = (face) => ({
+  head: faceArt(face.head ?? String(face.skin % 4 + 1)),
+  hair: hairArt(face.hairdo ?? String(face.style % 4 + 1))
+});
 function photo(ctx, face, x, y, w, h) {
   ctx.save();
   ctx.beginPath();
@@ -42100,9 +42312,9 @@ function photo(ctx, face, x, y, w, h) {
     sh = 180;
     sw = 180 * w / h;
   }
-  const sx = 150 - sw / 2, sy = 24;
-  const ok = blitCrop(ctx, head, sx, sy, sw, sh, x, y, w, h);
-  if (ok) blitCrop(ctx, hair, sx, sy, sw, sh, x, y, w, h);
+  const sx = 150 - sw / 2, sy = 14;
+  const ok2 = blitCrop(ctx, head, sx, sy, sw, sh, x, y, w, h);
+  if (ok2) blitCrop(ctx, hair, sx, sy, sw, sh, x, y, w, h);
   else drawFace(ctx, face, x + w / 2, y + h * 0.5, deterministicMath.min(w, h) / 17);
   ctx.restore();
 }
@@ -44101,6 +44313,7 @@ function addDebugControls() {
     return b ? `${b.where}|${b.fits ? "fits" : "OVERFLOW"}|${b.size}px|${b.lines.length}l|${b.text}` : "none";
   } });
   game.cheats.add({ name: "audit-names", does: "Generate n fans and report name, face and DNI sex mismatches", args: "n (default 200)", run: (n) => auditFanGenders(Number(n) || 200) });
+  game.cheats.add({ name: "audit-parts", does: "Roll n faces and report women with bald or facial-hair parts, plus photo-mismatch checks", args: "n (default 20000)", run: (n) => auditFanParts(Number(n) || 2e4) });
   game.cheats.add({ name: "kickoff-rush", does: "Start the Kickoff Rush now", run: () => {
     toPlay();
     booth.rush();
@@ -44165,7 +44378,7 @@ function addDebugControls() {
       rush: shift3.rush,
       queue: shift3.queue,
       stamp: shift3.stamp,
-      fan: shift3.fan ? { type: shift3.fan.type, name: shift3.fan.name, flaw: shift3.fan.flaw?.kind ?? null, docs: shift3.fan.docs } : null,
+      fan: shift3.fan ? { type: shift3.fan.type, name: shift3.fan.name, sex: shift3.fan.sex, head: shift3.fan.face.head, hairdo: shift3.fan.face.hairdo, flaw: shift3.fan.flaw?.kind ?? null, docs: shift3.fan.docs } : null,
       docs: shift3.docs.map((d) => ({ kind: d.kind, onDesk: d.onDesk, x: deterministicMath.round(d.sprite.x), y: deterministicMath.round(d.sprite.y) })),
       bookOpen: shift3.bookOpen,
       tutorialStep: shift3.tut,
