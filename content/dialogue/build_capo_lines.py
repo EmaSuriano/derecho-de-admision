@@ -1,4 +1,4 @@
-# Builds game/capoLines.ts from Hooligan's /workspace/sella-la-barra/capo-lines.json.
+# Builds game/capoLines.ts from Hooligan's content/dialogue/capo-lines.json.
 # Every beat becomes CAPO_LINES[key] = [en[], es[]] (index-aligned, same shape as i18n L).
 import json, sys
 src = sys.argv[1]; out = sys.argv[2]
@@ -35,7 +35,7 @@ for eid, e in d['epilogues'].items():
 j = lambda v: json.dumps(v, ensure_ascii=False)
 total = sum(len(v) for v in beats.values())
 with open(out, 'w') as f:
-    f.write('// El capo de la barra: dialogue from Hooligan, generated from /workspace/sella-la-barra/capo-lines.json\n')
+    f.write('// El capo de la barra: dialogue from Hooligan, generated from content/dialogue/capo-lines.json\n')
     f.write('// by build_capo_lines.py. Each beat is [en[], es[]], index-aligned like i18n L. Do not edit by hand: change the JSON and regenerate.\n')
     f.write(f'// {total} lines in {len(beats)} beats.\n')
     f.write('// Muchacho visual tells (for the Artist agent):\n')

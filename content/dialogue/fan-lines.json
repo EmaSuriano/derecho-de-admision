@@ -1,7 +1,7 @@
 {
   "meta": {
-    "game": "Stamp the Barra",
-    "title_es": "Sellá la Barra",
+    "game": "Derecho de Admisión",
+    "title_es": "Derecho de Admisión",
     "voice": "Argentine barra brava, rioplatense voseo and lunfardo, rude and funny football banter. English is localized terrace talk, not a literal translation. Never call the clerk 'portero' / 'goalkeeper' / 'porter': it is el de la boletería / the ticket booth guy.",
     "i18n_format": "i18n.ts stores UI strings as T[key] = [en, es] and list pools as L[key] = [en[], es[]], index-aligned so a pick by index is the same in both languages. This file uses {es, en} per line for readability. To drop a list into L, build [ [line.en for line in lines], [line.es for line in lines] ].",
     "brand_tokens": "In i18n.ts, brand() rewrites CELESTE / Celeste / ESTADIO CELESTE to the player's chosen club. Leave those tokens in place if the line is dropped into t()/tl().",

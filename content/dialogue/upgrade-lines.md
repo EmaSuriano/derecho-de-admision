@@ -1,4 +1,4 @@
-# Upgrade lines — Sellá la Barra / Stamp the Barra
+# Upgrade lines — Derecho de Admisión
 
 Shop text and dialogue for the **booth upgrades** (mejoras de la boletería). Voice: Argentine rioplatense with voseo and lunfardo, rude and funny. English is **localized**, not literal: the same attitude should land for a speaker who doesn't know lunfardo. Keep `mate`, `termo`, `yerba`, `Gauchito Gil`, `estampita`, `el León`, `el León Santafesino`, `Leo`, `Mattioli`, `DNI`, `muchachos`, and `boletería`.
 

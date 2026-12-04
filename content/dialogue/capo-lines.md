@@ -1,4 +1,4 @@
-# Capo lines — Sellá la Barra / Stamp the Barra
+# Capo lines — Derecho de Admisión
 
 Dialogue for the **El capo de la barra** mechanic. Voice: Argentine barra brava, rioplatense with voseo and lunfardo, rude and funny. The capo, **El Turco**, is menacing but darkly comic: mafioso-polite, threats implied, never graphic gore. English is **localized**, not literal: the same attitude should land for a speaker who doesn't know lunfardo. Keep `choripán`, `barra`, `DNI`, `muchachos`, and the nicknames.
 

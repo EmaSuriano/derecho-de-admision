@@ -1,5 +1,5 @@
 // Fan dialogue from Hooligan: pools are [en[], es[]], index-aligned, same shape as i18n L.
-// Source: /workspace/sella-la-barra/fan-lines.json (chamuyos, arrivals, reactions, queue, chants).
+// Source: content/dialogue/fan-lines.json (chamuyos, arrivals, reactions, queue, chants).
 // The two Ema-approved unmapped lines (no pyro or drunkenness rule yet) live in `flavor`.
 // Line counts:
 //     8  excuse.expired-id

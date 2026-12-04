@@ -1,4 +1,4 @@
-// El capo de la barra: dialogue from Hooligan, generated from /workspace/sella-la-barra/capo-lines.json
+// El capo de la barra: dialogue from Hooligan, generated from content/dialogue/capo-lines.json
 // by build_capo_lines.py. Each beat is [en[], es[]], index-aligned like i18n L. Do not edit by hand: change the JSON and regenerate.
 // 58 lines in 49 beats.
 // Muchacho visual tells (for the Artist agent):

@@ -1,5 +1,6 @@
 // The game starts here. Files from assets.json load first, so any real art or sound there wins over the painted and
 // synthesized placeholders by the same names; then the placeholders are made, the scenes registered and the title begins.
+import './saveMigration.js';   // first: moves old save keys to the derecho-de-admision: prefix before anything reads them
 import { game } from './engine.js';
 import assets from './assets.json';
 import { paintArt } from './art.js';

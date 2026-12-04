@@ -1,6 +1,6 @@
 // El capo de la barra: every number the mechanic uses, in one place, so the Game designer can retune from the
 // playtest logs (?debug prints the meters, the rolls and the coins per night) without touching the rules in capo.ts.
-// Spec: /workspace/sella-la-barra/capo-design.md (Game designer, 4 Dec 2026). The existing economy is untouched:
+// Spec: docs/design/capo.md (Game designer, 4 Dec 2026). The existing economy is untouched:
 // rent 22/25/28 (clubs.ts), BRIBE_PAY 15 (run.ts), the +5 correct-denial bonus (config.ts DENY_BONUS).
 
 export type MuchachoId = 'el-tano' | 'chueco' | 'la-pulga' | 'gordo-mario';

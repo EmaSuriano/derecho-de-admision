@@ -1,6 +1,6 @@
 // Booth upgrades: every price, unlock night and odds the shop and the window use, in one place, so the Game designer
 // can retune from the playtest logs (?debug prints purchases, confessions, winks and blocked cards per night)
-// without touching the rules in upgrades.ts. Spec: /workspace/sella-la-barra/upgrades-design.md (Game designer, 4 Dec 2026).
+// without touching the rules in upgrades.ts. Spec: docs/design/upgrades.md (Game designer, 4 Dec 2026).
 // The texts shown for each item (names, detail panels, barks) are Hooligan's, in upgradeLines.ts: if a number changes
 // here the matching `detail` text must change too (the `shop-audit` debug control checks that they agree).
 // No import from run.ts or capo.ts, so both can read the table.

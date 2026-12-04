@@ -1,6 +1,6 @@
-# Stamp the Barra — design documentation
+# Derecho de Admisión — design documentation
 
-Working design docs for [EmaSuriano/stamp-the-barra](https://github.com/EmaSuriano/stamp-the-barra). If you clone the repo to keep working, this set is meant to go in the repository so the rules, numbers, clubs, capo, upgrades and content conventions sit next to the code.
+Working design docs for [EmaSuriano/derecho-de-admision](https://github.com/EmaSuriano/derecho-de-admision). If you clone the repo to keep working, this set is meant to go in the repository so the rules, numbers, clubs, capo, upgrades and content conventions sit next to the code.
 
 **Source of truth for what is shipped:** the code on `main`. These pages quote real constants and file paths from commit `50f165c` (4 Dec 2026), which includes PRs #18 (El capo de la barra) and #19 (booth upgrades shop). Where an earlier design call differs from the code, the code value is documented in place and the design value is listed in [tuning-notes.md](tuning-notes.md).
 
@@ -11,10 +11,8 @@ The older brief, archived at [`archive/gdd-v1.md`](archive/gdd-v1.md), is the or
 | Name | Where it appears |
 | --- | --- |
 | **Derecho de Admisión** (Right of Admission) | Current title on the title screen and in `package.json` |
-| **Stamp the Barra** | Original project id. The GitHub repo, GitHub Pages URL, and save keys still use `stamp-the-barra` |
-| **Sella la Barra** | Spanish working title used in design and dialogue sources |
 
-Live build: [https://emasuriano.github.io/stamp-the-barra/](https://emasuriano.github.io/stamp-the-barra/)
+Live build: [https://emasuriano.github.io/derecho-de-admision/](https://emasuriano.github.io/derecho-de-admision/)
 
 ## Feature status (as of `main`)
 
@@ -82,13 +80,13 @@ Do not run `npm run publish` unless you have been asked to put a build on phaser
 
 ### Deployment
 
-Production is **GitHub Pages**, from the `gh-pages` branch, at https://emasuriano.github.io/stamp-the-barra/.
+Production is **GitHub Pages**, from the `gh-pages` branch, at https://emasuriano.github.io/derecho-de-admision/.
 
 A push to `main` (or a manual workflow run) triggers `.github/workflows/deploy.yml`: Node 20, CLI install, `scripts/ci-setup.mjs` with the `PHASER_AE_TOKEN` repository secret, `npm run -s build`, then `dist/` is published to `gh-pages` (the existing `pr-preview/` folder is kept).
 
 Each pull request also gets a preview, via `.github/workflows/preview.yml`, at:
 
-`https://emasuriano.github.io/stamp-the-barra/pr-preview/pr-N/`
+`https://emasuriano.github.io/derecho-de-admision/pr-preview/pr-N/`
 
 Closing the PR removes that preview. Pull requests from forks do not receive `PHASER_AE_TOKEN`, so their preview build is expected to fail.
 
