@@ -1,6 +1,6 @@
 {
   "name": "Derecho de Admisión",
-  "sourceIdentity": "f43579115fed4e67aa3dab3d07b644cc9bc68e341515c5ea333ad2398f4fad73",
+  "sourceIdentity": "f49918740cce3281cc74a4df56984f33bbdf937a6c59793549e5c588f526e341",
   "sources": {
     "game/art.ts": "aa3fa8e65e5c568d2f742baa8e7fe2d97a47042980fa7adbd28cdaa48f785bac",
     "game/artsrc.ts": "ac48e0afb21136dae49db7ab151cd1673a81bbd9a87b456cb608c9dd3b647a06",
@@ -11,7 +11,7 @@
     "game/capoDebug.ts": "1d76136c2eb829fda5bea2cbec9367907a674375cb0beadd8ca063e87e5ce94b",
     "game/capoLines.ts": "eaccb477a33361e8f8bdad09735d335f410b10b11f0ba251007ba61030912d36",
     "game/capoNote.ts": "2c90adbf895aed1030cd10beb65b8e3d13c3be521329a8cdcb857e70b0e10263",
-    "game/chants.ts": "f4bf4a145b71a5477b3b7d45c33c449a7036a55a3a5e0f465d76ce11bf6de1fa",
+    "game/chants.ts": "e65bfddb36107d306d60da0d9a21823791f497ca7e2e0625315701ba7c44fe1d",
     "game/clubs.ts": "996d8e2c33ecaad5eccc065f8fed338b930c6917f8c5835f33814c68d18dbe72",
     "game/config.ts": "40083f2c7e8610f0e7357fc99fac6de9db3225843d03d890f14c2781690309e7",
     "game/dayBrief.ts": "56f148b9c195ccf8c9e9dee398199790efd80c8f2ae111de0a35a82320e0de8a",
@@ -339,6 +339,11 @@
     "assets/art/window-frame.png": "2c238611edef3e0028aa8e651a6d20ae3fb7aabf8a3499a1022c7e06f7ad6b1f",
     "assets/audio/buzz.m4a": "cc199e2fc667b670d361a2a5afa1bc9622002fa15800d31632c9b90682b11b58",
     "assets/audio/chants/chant-01.mp3": "aaaa261dd467fe911d3feae277a2b79f61cfff1cc4633b2b9164cb3411b7cddf",
+    "assets/audio/chants/chant-02.mp3": "9eb12d9c3bad68e9ada39031cadc0e4a41ebb4e4efb1ccd0b953045008b2bf47",
+    "assets/audio/chants/chant-03.mp3": "b3503a87c9402e499347730ff52d59e2351e516b25ba8129ffeb8ea0489b6f6e",
+    "assets/audio/chants/chant-04.mp3": "070ebd21b08a0bf741477e8cb3e62795c004c6621ce70325e686258c2dc5c1c1",
+    "assets/audio/chants/chant-05.mp3": "c2a9d9128fc76b593afd481d173df41c3e77d8f1cb39f35f3c7b5280cf8f6b9e",
+    "assets/audio/chants/chant-06.mp3": "ac44d2a274d42d8cd4ceefdb239672f3295da54f8aece0d0a410138bae2be674",
     "assets/audio/coin.m4a": "1b4bcadcbc354871e65b49da14eba7b1c928b4250c020a6afe8bda10ce5950ad",
     "assets/audio/correct.m4a": "3b856eaec90eedac289b4cd44d83b4f066778d2cd32187103e5ef06151053dc2",
     "assets/audio/crowd.m4a": "8de2eccbe69e94aa3b521a2d76b6b1db2e23998d81eb1aaab00452dfd702cf7e",
@@ -355,7 +360,7 @@
     "assets/audio/thud.m4a": "ea73bb30b9e03bce07746705141563a306ca41c3bc05f16d1cf6c222e9606087",
     "assets/audio/tick.m4a": "68099b263ad138eae46dc89b5957f16e454207ef9c75b752ba0eeac4ad4f2279",
     "assets/audio/whistle.m4a": "394638797a1e4a916e342887b88136b121776438180b943ed7f4aafe4992bfd7",
-    "game.js": "e331026da33f18c9cd78299de75dc8c4fd09d89f82331004efa9da591aba57cb",
+    "game.js": "eb75a37f141225843e5f4e4a7945a7de52be36655b308d8d65d9e3e2c0b9777a",
     "index.html": "de2f55c7d7415a0e80820ce75f4e51d586f5caa46c3ea65bf269e9eb4a9074fa",
     "text-shaper.wasm": "67cf5be0116894e5b38038ddbd4fc9b0bf979317b3ecdbd0ece2d67edc960f7d"
   },
@@ -670,7 +675,12 @@
     "assets/art/perks/fx-star.png",
     "assets/art/perks/fx-ledger-flash.png",
     "assets/art/perks/fx-estampita-fly.png",
-    "assets/audio/chants/chant-01.mp3"
+    "assets/audio/chants/chant-01.mp3",
+    "assets/audio/chants/chant-02.mp3",
+    "assets/audio/chants/chant-03.mp3",
+    "assets/audio/chants/chant-04.mp3",
+    "assets/audio/chants/chant-05.mp3",
+    "assets/audio/chants/chant-06.mp3"
   ],
   "inputs": [
     "game/art.ts",

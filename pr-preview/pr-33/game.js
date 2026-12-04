@@ -41533,7 +41533,12 @@ var ruleShort = (key) => tk(`short.${key}`);
 
 // game/chants.ts
 var CROWD_CHANTS = [
-  "chant-01.mp3"
+  "chant-01.mp3",
+  "chant-02.mp3",
+  "chant-03.mp3",
+  "chant-04.mp3",
+  "chant-05.mp3",
+  "chant-06.mp3"
 ];
 function chantKey(file) {
   const id2 = file.replace(/\.(m4a|ogg|mp3)$/i, "");

@@ -160,6 +160,11 @@
     "assets/art/window-frame.png": "2c238611edef3e0028aa8e651a6d20ae3fb7aabf8a3499a1022c7e06f7ad6b1f",
     "assets/audio/buzz.m4a": "cc199e2fc667b670d361a2a5afa1bc9622002fa15800d31632c9b90682b11b58",
     "assets/audio/chants/chant-01.mp3": "aaaa261dd467fe911d3feae277a2b79f61cfff1cc4633b2b9164cb3411b7cddf",
+    "assets/audio/chants/chant-02.mp3": "9eb12d9c3bad68e9ada39031cadc0e4a41ebb4e4efb1ccd0b953045008b2bf47",
+    "assets/audio/chants/chant-03.mp3": "b3503a87c9402e499347730ff52d59e2351e516b25ba8129ffeb8ea0489b6f6e",
+    "assets/audio/chants/chant-04.mp3": "070ebd21b08a0bf741477e8cb3e62795c004c6621ce70325e686258c2dc5c1c1",
+    "assets/audio/chants/chant-05.mp3": "c2a9d9128fc76b593afd481d173df41c3e77d8f1cb39f35f3c7b5280cf8f6b9e",
+    "assets/audio/chants/chant-06.mp3": "ac44d2a274d42d8cd4ceefdb239672f3295da54f8aece0d0a410138bae2be674",
     "assets/audio/coin.m4a": "1b4bcadcbc354871e65b49da14eba7b1c928b4250c020a6afe8bda10ce5950ad",
     "assets/audio/correct.m4a": "3b856eaec90eedac289b4cd44d83b4f066778d2cd32187103e5ef06151053dc2",
     "assets/audio/crowd.m4a": "8de2eccbe69e94aa3b521a2d76b6b1db2e23998d81eb1aaab00452dfd702cf7e",
@@ -176,8 +181,8 @@
     "assets/audio/thud.m4a": "ea73bb30b9e03bce07746705141563a306ca41c3bc05f16d1cf6c222e9606087",
     "assets/audio/tick.m4a": "68099b263ad138eae46dc89b5957f16e454207ef9c75b752ba0eeac4ad4f2279",
     "assets/audio/whistle.m4a": "394638797a1e4a916e342887b88136b121776438180b943ed7f4aafe4992bfd7",
-    "build.json": "bb595ebba7d523e88a411f92e174749984c9d6e74e486e760332aa3f31e65c55",
-    "game.js": "e331026da33f18c9cd78299de75dc8c4fd09d89f82331004efa9da591aba57cb",
+    "build.json": "232ade00d9a7b86044d213e160d7e665684c4263cfbb58a149d68a69f912db5c",
+    "game.js": "eb75a37f141225843e5f4e4a7945a7de52be36655b308d8d65d9e3e2c0b9777a",
     "index.html": "de2f55c7d7415a0e80820ce75f4e51d586f5caa46c3ea65bf269e9eb4a9074fa",
     "text-shaper.wasm": "67cf5be0116894e5b38038ddbd4fc9b0bf979317b3ecdbd0ece2d67edc960f7d"
   }
