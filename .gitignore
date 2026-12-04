@@ -9,7 +9,7 @@ phaser/examples/
 !game/node_modules/@phaser-ae/**
 
 # Local build output and Phaser AE state
-dist/
+/dist/
 game/shots/
 game/play/
 .phaser/
