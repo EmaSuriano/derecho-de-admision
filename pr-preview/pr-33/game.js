@@ -41538,7 +41538,8 @@ var CROWD_CHANTS = [
   "chant-03.mp3",
   "chant-04.mp3",
   "chant-05.mp3",
-  "chant-06.mp3"
+  "chant-06.mp3",
+  "chant-07.mp3"
 ];
 function chantKey(file) {
   const id2 = file.replace(/\.(m4a|ogg|mp3)$/i, "");
