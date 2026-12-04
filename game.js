@@ -39518,6 +39518,1103 @@ var stadiumLine = () => REAL_CLUBS ? `${stadiumName()} \xB7 ${homeClub().stadium
 var brand = (s) => REAL_CLUBS ? s.replace(/ESTADIO CELESTE/g, stadiumName()).replace(/CELESTE/g, homeName()).replace(/Celeste/g, homeProper()) : s;
 var DENY_BONUS = 5;
 
+// game/fanLines.ts
+var EXCUSE_KINDS = [
+  "expired-id",
+  "ticket-date",
+  "name",
+  "photo",
+  "no-ticket",
+  "gate",
+  "ticket-crest",
+  "vax-old",
+  "no-vax",
+  "member-old",
+  "member-crest",
+  "no-member",
+  "unlisted",
+  "press-outlet",
+  "press-date",
+  "city",
+  "section",
+  "rival",
+  "rival-hidden"
+];
+var FAN_LISTS = {
+  "excuse.expired-id": [
+    [
+      "What do you mean the ID's expired? It's the same face, mate, look at me.",
+      "Expired? I never look at that date, boss \u2014 look, it's me.",
+      "I was gonna renew it next week, I swear. Don't be a stickler.",
+      "The ID's a tad out of date, but this face hasn't expired, has it?",
+      "The registry office is on strike, pal, that's why I didn't renew.",
+      "Look at the photo, then look at me. The date's a technicality, c'mon.",
+      "It's been expired two days. You're not bouncing me for that.",
+      "Mum's got the renewal receipt, but she left it on the bus."
+    ],
+    [
+      "\xBFC\xF3mo que el DNI est\xE1 vencido? Si la cara es la misma, boludo, mirame.",
+      "\xBFVencido? Nunca me fijo en esa fecha, jefe, mir\xE1 que soy yo.",
+      "Lo iba a renovar la semana que viene, te lo juro, no seas ortiva.",
+      "El DNI est\xE1 un toque vencido, pero la cara no venci\xF3, \xBFo s\xED?",
+      "En el Registro est\xE1n de paro, flaco, por eso no lo renov\xE9.",
+      "Mir\xE1 la foto y mirame a m\xED. El papel es un detalle, dale.",
+      "Est\xE1 vencido de hace dos d\xEDas, no me vas a rebotar por eso.",
+      "Mi vieja tiene el recibo de la renovaci\xF3n, pero se qued\xF3 en el bondi."
+    ]
+  ],
+  "excuse.ticket-date": [
+    [
+      "Wrong match? My cousin sold it to me \u2014 he swore it was for today.",
+      "It's last fixture's ticket, but it's the same opponent, mate.",
+      "The date's misprinted. The guy outside handed it to me like this.",
+      "Today, tomorrow, it's the same tournament. Don't start.",
+      "I bought it for Wednesday and they moved the match to today. Not my fault.",
+      "Look closer \u2014 the 7 and the 1 look alike. Don't be a nitpicker.",
+      "This one's for next week, but I'm already here. Just let me through.",
+      "I got the day wrong, boss, but it's the same seat. C'mon."
+    ],
+    [
+      "\xBFOtro partido? Me la vendi\xF3 un primo, \xE9l dijo que era para hoy.",
+      "Es la entrada de la fecha pasada, pero el rival es el mismo, boludo.",
+      "La fecha est\xE1 mal impresa, el muchacho de afuera me la dio as\xED.",
+      "Hoy, ma\xF1ana, es el mismo campeonato, no jod\xE1s.",
+      "La compr\xE9 para el mi\xE9rcoles y lo pasaron a hoy, no es mi culpa.",
+      "Mir\xE1 bien, que el 7 y el 1 se parecen, no seas tramposo.",
+      "Esta es de la semana que viene, pero ya estoy ac\xE1, dejame pasar.",
+      "Me equivoqu\xE9 de d\xEDa, jefe, pero el asiento es el mismo, dale."
+    ]
+  ],
+  "excuse.name": [
+    [
+      "A stadium ban, me? That's some other bloke with the same name \u2014 there's a thousand G\xF3mezes.",
+      "The surname on the ticket's misspelled. That's the booth's typo, not mine.",
+      "It's my brother's ID, but we look the same. You won't even notice.",
+      "One paper says Fern\xE1ndez, the other says Fernandes. Same person, pal.",
+      "I got married and didn't update everything, that's why they don't match, okay?",
+      "The middle name wouldn't fit on the ticket, that's why it looks like someone else.",
+      "There's a typo on the ticket. The guy at the window had sausage fingers.",
+      "It's not some other guy \u2014 it's me with the name back to front. Look properly."
+    ],
+    [
+      "\xBFDerecho de admisi\xF3n yo? Ese es otro con el mismo nombre, hay mil G\xF3mez.",
+      "El apellido en la entrada est\xE1 mal escrito, es un error de la boleter\xEDa, no m\xEDo.",
+      "Es el DNI de mi hermano, pero somos casi iguales, no vas a notar la diferencia.",
+      "En un papel soy Fern\xE1ndez y en el otro Fernandes, es la misma persona, flaco.",
+      "Me cas\xE9 y no actualic\xE9 todo, por eso no coinciden, \xBFokey?",
+      "Lo del segundo nombre no entra en la entrada, por eso parece otro.",
+      "Hay un typo en el ticket, el muchacho del puesto lo carg\xF3 con los dedos gordos.",
+      "No es otro tipo, soy yo con el nombre dado vuelta, mir\xE1 bien."
+    ]
+  ],
+  "excuse.photo": [
+    [
+      "It's an old photo, pal. I cut my hair and grew the moustache. It's me.",
+      "Fine, I don't look like that. They took the ID photo when I was sixteen.",
+      "A mate lent me the ID, but look at me \u2014 I've got an honest face.",
+      "I only wear the glasses for the ID. I'm not some other guy.",
+      "I got a tan over the summer, that's why the photo looks paler. C'mon.",
+      "That's not me? Check the ear, boss. The ear never lies.",
+      "My face is puffy from all the shouting. Doesn't mean I'm somebody else.",
+      "The photo's my cousin's. He looks just like me, don't be so suspicious."
+    ],
+    [
+      "La foto es vieja, flaco, me cort\xE9 el pelo y me dej\xE9 el bigote, soy yo.",
+      "Est\xE1 bien que no me parezco, la del DNI me la sacaron a los diecis\xE9is.",
+      "Me prest\xF3 el documento un amigo, pero mirame que tengo cara de honesto.",
+      "Los lentes los uso nom\xE1s para el documento, no soy otro tipo.",
+      "Me puse moreno en el verano, por eso la foto est\xE1 m\xE1s clara, dale.",
+      "\xBFEsa no soy yo? Cotej\xE1 la oreja, jefe, la oreja no miente.",
+      "Me hinch\xE9 la cara de tanto gritar, no es que sea otro.",
+      "La foto es de mi primo, se parece un mont\xF3n, no seas desconfiado."
+    ]
+  ],
+  "excuse.no-ticket": [
+    [
+      "Boss, my cousin's already inside with the ticket, I swear on my mum.",
+      "A ticket? I thought the ID was enough. Nobody told me.",
+      "I left it in the car, I swear. Let me go grab it and I'll be right back.",
+      "I borrowed it off a kid in the queue, and now he's vanished. For fuck's sake.",
+      "The turnstile at the other gate ate it. Why would I lie about that?",
+      "I paid by transfer and the PDF never arrived. Check the system.",
+      "It's in the pocket of my other trousers \u2014 the ones still in the wash.",
+      "Today it's open house, no ticket needed. A regular from the terrace told me."
+    ],
+    [
+      "Maestro, la entrada la tiene mi primo que ya est\xE1 adentro, te lo juro por mi vieja.",
+      "\xBFUna entrada? Pens\xE9 que con el DNI alcanzaba, nadie me avis\xF3.",
+      "La dej\xE9 en el auto, te lo juro, dejame ir a buscarla y vuelvo.",
+      "Se la ped\xED prestada a un pibe de la fila, ahora no aparece, la concha de la lora.",
+      "Me la comi\xF3 el molinete de la otra puerta, mir\xE1 si te voy a mentir.",
+      "Pagu\xE9 por transferencia y no me lleg\xF3 el PDF, fijate en el sistema.",
+      "Est\xE1 en el bolsillo del otro pantal\xF3n, el que se qued\xF3 en el lavarropas.",
+      "Hoy entran de arriba, no hace falta entrada, me dijo un soberano de la popular."
+    ]
+  ],
+  "excuse.gate": [
+    [
+      "This gate's closed? Nobody told me, for fuck's sake!",
+      "I've always come in this gate, since '98. Don't change it on me now.",
+      "The ticket says Gate C, but C is on the other side of the planet. Work with me.",
+      "They sold me this gate because the others were sold out. Not my problem.",
+      "A and B look the same on the paper. Don't bounce me over one letter.",
+      "The gate letter's misprinted. Check the rest, it's spotless.",
+      "Let me walk over to the gate that's actually open. I'm not trying it on.",
+      "They opened this one too today. The security guy outside told me."
+    ],
+    [
+      "\xBFEsta puerta est\xE1 cerrada? \xA1Nadie me avis\xF3, la puta madre!",
+      "Siempre entro por esta puerta, desde el noventa y ocho, no me vengas ahora.",
+      "El ticket dice Puerta C, pero C queda del otro lado del mundo, bancame.",
+      "Me vendieron esta puerta porque las otras estaban agotadas, no es mi problema.",
+      "La A y la B se parecen en el papel, no me rebotes por una letra.",
+      "Est\xE1 mal impresa la puerta, fijate que el resto est\xE1 impecable.",
+      "Dejame cruzar a la puerta que s\xED est\xE1 abierta, no soy un vivo.",
+      "Hoy abrieron esta tambi\xE9n, me dijo el de seguridad de afuera."
+    ]
+  ],
+  "excuse.ticket-crest": [
+    [
+      "A crest is a crest... it was cheaper off the guy outside!",
+      "The guy on the corner sold it to me with this crest on it. How would I know?",
+      "The crest's a bit blurry, but it's CELESTE's, I swear.",
+      "It's a reprint, that's why the crest looks off. It's not a fake.",
+      "Someone got it off a reseller. The crest came like that, don't look at me like that.",
+      "The printer used the wrong plate. I'm not a forger, mate.",
+      "Look at the code, the code is fine. The little picture's a detail.",
+      "If the paper's official, who cares about the little badge? Let me in."
+    ],
+    [
+      "Un escudo es un escudo... \xA1me sali\xF3 m\xE1s barato afuera!",
+      "El muchacho de la esquina me la vendi\xF3 con este escudo, yo qu\xE9 s\xE9.",
+      "Est\xE1 medio borroso el escudo, pero es de CELESTE, te lo juro.",
+      "Es una reimpresi\xF3n, por eso el escudo parece de otro, no es trucha.",
+      "Me la consiguieron de una reventa, el escudo vino as\xED, no me mires mal.",
+      "El de la imprenta se equivoc\xF3 de clich\xE9, no soy un falsificador, boludo.",
+      "Mir\xE1 el c\xF3digo, el c\xF3digo est\xE1 bien, el dibujito es un detalle.",
+      "Si el papel es oficial, el escudito qu\xE9 m\xE1s da, dejame entrar."
+    ]
+  ],
+  "excuse.vax-old": [
+    [
+      "I was going to get the new dose next week, I swear.",
+      "The date's a little behind, but it's the same vaccine, pal.",
+      "The hospital had no appointments, that's why it's from a year ago. Don't be a stickler.",
+      "The dose is out of date? Nobody told me, boss.",
+      "I had it last year and I never got sick. That's good enough, right?",
+      "They never updated the card. The new dose is on another slip I didn't bring.",
+      "It's from the last campaign, but the sticker's genuine. Look.",
+      "Two months out is not worth bouncing me. C'mon, the match is starting."
+    ],
+    [
+      "Me iba a dar la dosis nueva la semana que viene, lo juro.",
+      "La fecha est\xE1 atrasada un toque, pero la vacuna es la misma, flaco.",
+      "El hospital no ten\xEDa turnos, por eso es de hace un a\xF1o, no seas ortiva.",
+      "\xBFEst\xE1 vencida la dosis? A m\xED no me avis\xF3 nadie, jefe.",
+      "Me la puse el a\xF1o pasado y no me enferm\xE9 nunca, alcanza, \xBFno?",
+      "El carnet no lo actualizaron, la dosis nueva est\xE1 en otro papel que no traje.",
+      "Es de la campa\xF1a anterior, pero el sticker es aut\xE9ntico, mir\xE1.",
+      "Dos meses de diferencia no es para rebotarme, dale, empieza el partido."
+    ]
+  ],
+  "excuse.no-vax": [
+    [
+      "The vaccination card? I left it at home, I swear on my mum.",
+      "I didn't know they were asking for it today. Last week you didn't need it.",
+      "My wife's got it in her bag, and she's already in through the other gate.",
+      "I got chorip\xE1n grease on it and it turned to mush. I couldn't bring it.",
+      "I'm exempt, I've got a certificate, but I left it at work.",
+      "I've got it on my phone. A screenshot won't do, boss?",
+      "A guy in the other queue borrowed it and never gave it back, the bastard.",
+      "They're not checking the card today, a kid in the line told me. Don't start."
+    ],
+    [
+      "\xBFEl carnet de vacunaci\xF3n? Me lo olvid\xE9 en casa, te lo juro por mam\xE1.",
+      "No sab\xEDa que lo ped\xEDan hoy, la semana pasada no hac\xEDa falta.",
+      "Lo tiene mi se\xF1ora en la cartera, ella ya entr\xF3 por la otra puerta.",
+      "Se me moj\xF3 en el chorip\xE1n y se hizo un chicle, no lo pude traer.",
+      "Estoy exento, tengo un certificado, pero lo dej\xE9 en el trabajo.",
+      "En el celular lo tengo, \xBFno te sirve una captura, jefe?",
+      "Me lo pidi\xF3 el de la otra cola y no me lo devolvi\xF3, ese hijo de puta.",
+      "Hoy no controlan el carnet, me dijo un pibe de la fila, no me jod\xE1s."
+    ]
+  ],
+  "excuse.member-old": [
+    [
+      "I was going to renew. Everything's so expensive. Cover me for this match.",
+      "The dues lapsed yesterday. I'll pay tomorrow, don't leave me outside.",
+      "The bank bounced the direct debit. The card's up to date in spirit.",
+      "I renewed online and the email never came. Check the members' system.",
+      "I've been a member since I was born. You're not bouncing me over a date, mate.",
+      "My old man pays the dues and he forgot this month. Not my fault.",
+      "The pass is expired but the membership number is the same. C'mon.",
+      "I got unsigned by mistake and I already called the club. It's being sorted."
+    ],
+    [
+      "Lo iba a renovar. Est\xE1 todo muy caro, bancame esta fecha.",
+      "La cuota se me venci\xF3 ayer, ma\xF1ana pago, no me dejes afuera.",
+      "El d\xE9bito no me lo tom\xF3 el banco, el carnet est\xE1 al d\xEDa en esp\xEDritu.",
+      "Renov\xE9 online y no me lleg\xF3 el mail, fijate en el sistema de socios.",
+      "Soy socio desde que nac\xED, no me vas a rebotar por una fecha, boludo.",
+      "Mi viejo paga la cuota y se olvid\xF3 este mes, no es mi culpa.",
+      "Est\xE1 vencido el carnet pero el n\xFAmero de socio es el mismo, dale.",
+      "Me di de baja por error y ya llam\xE9 al club, estoy en tr\xE1mite."
+    ]
+  ],
+  "excuse.member-crest": [
+    [
+      "A member is a member, no? The crest is a detail.",
+      "Someone lent me the pass, but I'm CELESTE too, all my life.",
+      "The crest's faded, it looks like another club's, but it's ours.",
+      "They printed it wrong at the club office. It's not a fake pass, boss.",
+      "It's from when I was a member of the other club. I'm with this lot now, I swear.",
+      "The plastic's old, they stuck the previous crest on it. Don't look at me like that.",
+      "I bought the pass off a guy outside. The crest came like that.",
+      "If the name's mine, who cares about the little badge? Don't be a nitpicker."
+    ],
+    [
+      "\xBFUn socio es un socio, no? El escudo es un detalle.",
+      "Me prestaron el carnet, pero yo tambi\xE9n soy de CELESTE, de toda la vida.",
+      "El escudo est\xE1 descolorido, parece de otro, pero es el nuestro.",
+      "Lo imprimieron mal en la sede, no es un carnet trucho, jefe.",
+      "Es el carnet de cuando era socio del otro club, ahora soy de ac\xE1, te lo juro.",
+      "El pl\xE1stico es viejo, le pusieron el escudo anterior, no me mires as\xED.",
+      "Compr\xE9 el carnet a un muchacho de afuera, el escudo vino as\xED.",
+      "Si el nombre soy yo, el escudito qu\xE9 m\xE1s da, no seas tramposo."
+    ]
+  ],
+  "excuse.no-member": [
+    [
+      "A membership pass? I've been coming for years and they never asked!",
+      "I left it at the corner bar, with my drink. I'll be back in a second.",
+      "I am a member, I just didn't bring the plastic. I've got the number on my phone.",
+      "They're letting non-members in today, it's a special fixture. That's what I was told.",
+      "I applied and they still haven't issued it. I've got the receipt... at home.",
+      "My brother the member already went in with both passes. Let me go fetch it.",
+      "On the terrace they weren't asking for a pass. Why here, for fuck's sake?",
+      "I left it in my other jacket, the match-day one. I'm not a gatecrasher."
+    ],
+    [
+      "\xBFCarnet de socio? \xA1Hace a\xF1os que vengo y nunca me lo pidieron!",
+      "Lo dej\xE9 en el bar de la esquina, con el vasito, vuelvo en un toque.",
+      "Soy socio, no traje el pl\xE1stico, tengo el n\xFAmero ac\xE1 en el celular.",
+      "Hoy dejan pasar a los no socios, es fecha especial, me dijeron.",
+      "Lo tramit\xE9 y todav\xEDa no me lo entregaron, tengo el comprobante... en casa.",
+      "Mi hermano el socio ya entr\xF3 con los dos carnets, dejame que te lo traiga.",
+      "En la popular no ped\xEDan carnet, \xBFpor qu\xE9 ac\xE1 s\xED, la puta madre?",
+      "Se me qued\xF3 en el otro saco, el de los partidos, no soy un colado."
+    ]
+  ],
+  "excuse.unlisted": [
+    [
+      "Not on the list? Do you know who I am, kid?",
+      "The president invited me personally. Look at the surname properly.",
+      "I'm the plus-one of a gold-tier guest. He's already in the box, call him.",
+      "My name's got a typo. Search something close, don't make me look bad.",
+      "They added me last night on WhatsApp. Protocol forgot to print the new list.",
+      "I'm standing in for the name on the list, he got sick. The pass is still good.",
+      "Don't keep me waiting, they're filming me for TV. Come on.",
+      "That list is out of date. Call the box office, right now."
+    ],
+    [
+      "\xBFNo estoy en la lista? \xBFSab\xE9s qui\xE9n soy yo, pibe?",
+      "Me invit\xF3 el presidente en persona, fijate bien el apellido.",
+      "Estoy como acompa\xF1ante del de oro, \xE9l ya est\xE1 en el palco, llamalo.",
+      "Mi nombre est\xE1 con una typo, busc\xE1 parecido, no me hagas quedar mal.",
+      "Me agregaron anoche por WhatsApp, el de protocolo se olvid\xF3 de imprimir.",
+      "Soy el reemplazo del que figura, se enferm\xF3, ac\xE1 est\xE1 el pase igual.",
+      "No me hagas esperar, me est\xE1n filmando para la tele, dale.",
+      "La lista esa est\xE1 desactualizada, llam\xE1 a la oficina de los palcos, ahora."
+    ]
+  ],
+  "excuse.press-outlet": [
+    [
+      "We're a small outlet. Very independent. Very neighbourhood.",
+      "The outlet's not on your little list, but I've got twenty thousand followers, pal.",
+      "I freelance for everybody. Who cares about the logo, yeah?",
+      "We changed our name last week. Before that we were the ones on the list.",
+      "I'm the photographer for the guy who is accredited. He's already in with the small camera.",
+      "It's a paper from the provinces. They didn't load it in. Not my fault.",
+      "I printed the credential myself, but the outlet exists. Google it.",
+      "I'm covering for a mate at the network. The pass is his, I'm the live unit."
+    ],
+    [
+      "Somos un medio chico. Muy independiente. Muy de barrio.",
+      "El medio no est\xE1 en tu listita, pero tengo veinte mil seguidores, flaco.",
+      "Laburo freelance para todos, \xBFqu\xE9 m\xE1s da el logo, no?",
+      "Nos cambiamos de nombre la semana pasada, antes \xE9ramos los de la lista.",
+      "Soy el fot\xF3grafo del que s\xED est\xE1 acreditado, \xE9l ya entr\xF3 con la c\xE1mara chica.",
+      "Es un medio del interior, no los cargaron, no es mi culpa.",
+      "La credencial la imprim\xED yo, pero el medio existe, googlealo.",
+      "Hoy cubro para un amigo del canal, el pase es de \xE9l, yo soy el m\xF3vil."
+    ]
+  ],
+  "excuse.press-date": [
+    [
+      "An old credential... it worked last time. Don't start.",
+      "It's from last matchday, but it's the same tournament, boss.",
+      "Press office never sent the new one. I've got the email chasing it.",
+      "The date's off by a day, printer's error. Look at the rest of it.",
+      "I'm accredited for the whole month. This is the usual laminated one.",
+      "The current one is in the production van. The kid's still driving around.",
+      "They weren't asking for a new date today. A colleague who's already in told me.",
+      "Renewing it costs a fortune and we get paid in chorip\xE1n. Give me a break."
+    ],
+    [
+      "Una credencial vieja... la otra vez me sirvi\xF3, no jod\xE1s.",
+      "Es de la fecha pasada, pero el torneo es el mismo, jefe.",
+      "El de prensa no nos mand\xF3 la nueva, tengo el mail pidi\xE9ndola.",
+      "La fecha est\xE1 corrida un d\xEDa, error de imprenta, mir\xE1 el resto.",
+      "Me acreditaron para todo el mes, esta es la plastificada de siempre.",
+      "La vigente est\xE1 en el auto de producci\xF3n, el pibe est\xE1 dando vueltas.",
+      "Hoy no ped\xEDan fecha nueva, me dijo un colega que ya entr\xF3.",
+      "Renovarla cuesta una fortuna y cobramos en chorip\xE1n, bancame."
+    ]
+  ],
+  "excuse.city": [
+    [
+      "Forged? It cost me a fortune in C\xF3rdoba, don't mess me about!",
+      "I'm from C\xF3rdoba, that's how the ID is. Not all of us were born in Buenos Aires, eh.",
+      "I can't believe the C\xF3rdoba ban. I didn't forge a thing.",
+      "I applied for it in C\xF3rdoba because I work there. It's not a fake document.",
+      "Change the city in the system if you want, but the face is mine.",
+      "There's a new card out, this is the old C\xF3rdoba one. It's still me.",
+      "If everybody from C\xF3rdoba is barred, the stand's going to be empty, mate.",
+      "I moved to Rosario years ago and never updated the issuing city. That's all."
+    ],
+    [
+      "\xBFTrucho? \xA1Me sali\xF3 un mont\xF3n de plata en C\xF3rdoba, no me jod\xE1s!",
+      "Soy de C\xF3rdoba, el DNI es as\xED, no todos nacimos en Buenos Aires, eh.",
+      "La veda de C\xF3rdoba no me la puedo creer, yo no falsifiqu\xE9 nada.",
+      "Lo tramit\xE9 en C\xF3rdoba porque laburo all\xE1, no es un documento trucho.",
+      "Cambiame la ciudad en el sistema si quer\xE9s, pero la cara es m\xEDa.",
+      "Hay una c\xE9dula nueva, esta es la vieja de C\xF3rdoba, igual soy yo.",
+      "Si todos los de C\xF3rdoba est\xE1n vetados, la tribuna va a quedar vac\xEDa, boludo.",
+      "Me mud\xE9 a Rosario hace a\xF1os, no actualic\xE9 el lugar de emisi\xF3n, es todo."
+    ]
+  ],
+  "excuse.section": [
+    [
+      "ESTE is closed? But my mates are in there, for fuck's sake!",
+      "The ticket says OESTE. I didn't know only North and South were open today.",
+      "They sold me ESTE because NORTE was sold out. What am I supposed to do now, pal.",
+      "I'll switch sections, I'll sit in the South. Let me through and I'll sort myself out.",
+      "They only just shut ESTE and OESTE. I already had the ticket, that's not fair.",
+      "It's a printing error, I asked for the North terrace. Look at the rest of the ticket.",
+      "My lads are already in the West. Don't leave me out here on my own, c'mon.",
+      "It's the final, it's chaos, every section should count. Don't be a nitpicker."
+    ],
+    [
+      "\xBFESTE est\xE1 cerrado? \xA1Pero mis amigos est\xE1n ah\xED, la puta que te pari\xF3!",
+      "El ticket dice OESTE, no sab\xEDa que hoy solo abr\xEDan Norte y Sur.",
+      "Me vendieron ESTE porque NORTE estaba agotado, ahora qu\xE9 hago, flaco.",
+      "Cambio de sector, me siento en el Sur, dejame pasar y me acomodo.",
+      "ESTE y OESTE los cerraron reci\xE9n, yo ya ten\xEDa la entrada, no es justo.",
+      "Es un error de impresi\xF3n, yo ped\xED popular Norte, mir\xE1 el resto del ticket.",
+      "Mis pibes ya est\xE1n en el Oeste, no me dejes solo afuera, dale.",
+      "Hoy la final es un caos, todos los sectores cuentan, no seas tramposo."
+    ]
+  ],
+  "excuse.rival": [
+    [
+      "No, no, this shirt's my brother's \u2014 I've been one of ours my whole life.",
+      "I'm a neutral, I swear, I only came to watch the match.",
+      "The shirt's a knock-off, I bought it because it was cheap. I support CELESTE.",
+      "The badge on the ID is from when I was a kid. I support this lot now, I switched.",
+      "I came with a mate from the other side, but I'm not one of them. Don't lump me in, boss.",
+      "This isn't a rival shirt, it's an old home kit of ours. Have a proper look.",
+      "Yeah, I work near their ground, that's why the papers look like that. I'm not one of them.",
+      "Alright, I support the other lot, but I'm here in peace today. I won't even sing, I swear."
+    ],
+    [
+      "No, no, esta camiseta es de mi hermano, yo soy de los nuestros de toda la vida.",
+      "Soy un hincha neutral, te lo juro, vine a ver el partido nom\xE1s.",
+      "La camiseta es trucha, la compr\xE9 porque era barata, yo soy de CELESTE.",
+      "El escudo del DNI es de cuando era chico, ahora soy de ac\xE1, cambi\xE9.",
+      "Vine con un amigo de la otra, pero yo no, no me juntes, jefe.",
+      "Esto no es una camiseta rival, es un modelo viejo de los nuestros, fijate.",
+      "S\xED, laburo cerca de su cancha, por eso el documento, no soy de ellos.",
+      "Bueno, soy de la otra, pero hoy vengo en paz, no voy a cantar, lo juro."
+    ]
+  ],
+  "excuse.rival-hidden": [
+    [
+      "Look at this CELESTE shirt. I'm one of ours, obviously.",
+      "The ID's a bit faded, it got wet. I'm not hiding anything.",
+      "The ticket says something else? Machine error. I'm home support, pal.",
+      "Can't read the badge on the ID? Even better, then we don't have to argue. Let me in.",
+      "I dressed in the home colours so I wouldn't wind up the buildup. Don't look at me like that.",
+      "I'm from here, all my life. If you can't see it on the paper, it doesn't exist.",
+      "The club line on the ticket is wrong. I asked for a home seat, I swear.",
+      "I'm not one of the banned lot, boss. If I was, I'd have shown up in their shirt, wouldn't I?"
+    ],
+    [
+      "Mir\xE1 qu\xE9 camiseta de CELESTE que tengo, soy de los nuestros, obvio.",
+      "El documento est\xE1 un poco borrado, se me moj\xF3, no es que esconda nada.",
+      "\xBFEn la entrada dice otra cosa? Error de la m\xE1quina, yo soy local, pap\xE1.",
+      "El escudito del DNI no se lee? Mejor, as\xED no discutimos, dejame entrar.",
+      "Hoy me vest\xED de local para no calentar la previa, no me mires mal.",
+      "Soy de ac\xE1, de toda la vida, lo que no se ve en el papel no existe.",
+      "La l\xEDnea del club en el ticket est\xE1 mal, yo ped\xED local, te lo juro.",
+      "No soy de la veda, jefe, si fuera de la otra vendr\xEDa con la camiseta, \xBFno?"
+    ]
+  ],
+  "arrival.valid": [
+    [
+      "C'mon Celeste! Here are my papers, all in order.",
+      "Big match today, eh! C'mon, I want to get in and sing.",
+      "Afternoon, boss. ID and ticket, as it should be.",
+      "I got here early so I wouldn't have to fight it. Look how tidy I came.",
+      "You can already hear the terrace from here. Let me through or I'll miss the welcome.",
+      "All spotless, not a dodgy date in sight. I'm a professional at this queue.",
+      "Good afternoon, here's everything. I won't waste your time.",
+      "I even brought the membership pass, paid up. You won't even have to think, eh.",
+      "Smell of chorip\xE1n, brother. Stamp me through quick, I'm starving.",
+      "I've been CELESTE since the cradle. Papers are textbook, c'mon.",
+      "I'm not going to feed you a line. It's all good, check at your leisure.",
+      "The guy behind me is a sly one, I'm not. Look how lovely my ticket is.",
+      "I came early, flask and papers and all. Do me the courtesy.",
+      "I'm not here to argue today, I'm here to go in. It's all in order, boss."
+    ],
+    [
+      "\xA1Vamos Celeste! Ac\xE1 ten\xE9s mis papeles, todo en regla.",
+      "\xA1Hoy hay partidazo, eh! Dale que quiero entrar a cantar.",
+      "Buenas, jefe, DNI y entrada, como corresponde.",
+      "Llegu\xE9 temprano para no pelearla, mir\xE1 qu\xE9 ordenado que vengo.",
+      "La popular ya se escucha de ac\xE1, dejame pasar que me pierdo el recibimiento.",
+      "Todo impecable, ni una fecha rara, soy un profesional de la fila.",
+      "Buenas tardes, ac\xE1 est\xE1 todo, no te voy a hacer perder tiempo.",
+      "Traje hasta el carnet de socio al d\xEDa, no vas a tener que pensar, eh.",
+      "Qu\xE9 olor a chorip\xE1n, hermano, aprobame r\xE1pido que me muero de hambre.",
+      "Soy de CELESTE desde la cuna, papeles postales, dale.",
+      "No te voy a chamuyar, est\xE1 todo bien, revis\xE1 tranquilo.",
+      "El de atr\xE1s m\xEDo es un vivo, yo no, mir\xE1 qu\xE9 lindo que est\xE1 mi ticket.",
+      "Me vine con tiempo, con el termo y con los papeles, haceme el favor.",
+      "Hoy no vengo a discutir, vengo a entrar, est\xE1 todo en orden, jefe."
+    ]
+  ],
+  "hello.home": [
+    [
+      "C'mon Celeste! Here are my papers.",
+      "Big match today, eh?",
+      "Hurry up, I'm going to miss kick-off!",
+      "Good afternoon, boss."
+    ],
+    [
+      "\xA1Vamos Celeste! Ac\xE1 ten\xE9s mis papeles.",
+      "\xA1Hoy hay partidazo, eh!",
+      "\xA1R\xE1pido, que me pierdo el inicio!",
+      "Buenas tardes, jefe."
+    ]
+  ],
+  "hello.rival": [
+    [
+      "I'm away support, but the ticket's in order. No trouble.",
+      "We're allowed in today, right? Nice papers, shirt out in the open, no spiel.",
+      "I came to back my lot, not to have a row at the gate. Let me through.",
+      "I'm a well-behaved away fan. Look how organised I am.",
+      "The ban isn't today, boss. Relax, here's everything.",
+      "Nice booth. Can I go in? The away ticket's legit."
+    ],
+    [
+      "Soy visita, pero vengo con la entrada en regla, sin bardo.",
+      "Hoy se puede, \xBFno? Papeles lindos, camiseta a la vista, sin chamuyo.",
+      "Vine a alentar a los m\xEDos, no a pelearla en la puerta, dejame pasar.",
+      "Soy un hincha de visita educado, mir\xE1 qu\xE9 orden que traigo.",
+      "La veda no es hoy, jefe, relaj\xE1, ac\xE1 est\xE1 todo.",
+      "Qu\xE9 lindo puesto. \xBFPuedo pasar? Tengo la de visitante en regla."
+    ]
+  ],
+  "hello.vip": [
+    [
+      "They're expecting me. Don't keep me waiting.",
+      "The president invited me personally.",
+      "I'm boxed seats, pal. Don't lump me in with the terrace queue.",
+      "I've got the gold pass. Look at the name and open up, c'mon.",
+      "The reception's starting now. If you hold me up, you'll look bad in front of the whole box.",
+      "Afternoon, here's the pass. No ticket needed, as you already know."
+    ],
+    [
+      "Me esperan. No me hagas esperar.",
+      "Me invit\xF3 el presidente en persona.",
+      "Soy palco, flaco, no me mezcles con la cola de la popular.",
+      "Tengo el pase de oro, mir\xE1 el nombre y abrime, dale.",
+      "El c\xF3ctel empieza ahora, si me atras\xE1s me vas a quedar mal con todo el palco.",
+      "Buenas, ac\xE1 el pase, no hace falta entrada, como ya sab\xE9s."
+    ]
+  ],
+  "hello.press": [
+    [
+      "Press. I need the tunnel before kick-off.",
+      "Two minutes, I've got a live report.",
+      "Today's credential, outlet's on the list. Don't make me miss the anthem.",
+      "I'm heading to the mixed zone, boss. If you stop me, the piece is dead.",
+      "Camera and pass, all in order. Let me through, they're already coming out.",
+      "I'm not here to sing, I'm here to work. Open the press gate."
+    ],
+    [
+      "Prensa. Necesito el t\xFAnel antes del inicio.",
+      "Dos minutos, tengo un m\xF3vil en vivo.",
+      "Credencial de hoy, medio de la lista, no me hagas perder el himno.",
+      "Voy al mixed zone, jefe, si me fren\xE1s se cae la nota.",
+      "C\xE1mara y pase, todo en regla, dejame pasar que ya est\xE1n saliendo.",
+      "No vengo a cantar, vengo a laburar, abrime la puerta de prensa."
+    ]
+  ],
+  "hello.bribe": [
+    [
+      "C'mon, I'll slip you a coin and we'll be mates.",
+      "Psst... maybe you look the other way? Rent's due for you too, right? Take this.",
+      "This isn't a bribe, it's a little gift. For a coffee, boss.",
+      "I'll leave a note under the ID. You didn't see a thing, and neither did I.",
+      "Fifteen coins and this little paper disappears from your memory. Deal?",
+      "I'm not a crook, it's a little nudge. Everybody does it at this gate.",
+      "Here. And maybe look a little less closely at the crest, it's a bit off today, yeah?",
+      "The family still has to eat, mate. Keep this and stamp me through.",
+      "If you let me in, there's as much again when I come out. Fan's honour.",
+      "It's not much, but it's honest... alright, it's not honest, but it is money."
+    ],
+    [
+      "Dale, te tiro una moneda y quedamos como amigos.",
+      "Psst... \xBFy si mir\xE1s para otro lado? El alquiler tambi\xE9n te llega a vos, \xBFno? Tom\xE1.",
+      "Esta no es una coima, es un presente, para el caf\xE9, jefe.",
+      "Te dejo un billete abajo del documento, vos no viste nada, yo tampoco.",
+      "Quince monedas y este papelito desaparece de tu memoria, trato hecho.",
+      "No soy un delincuente, es un empujoncito, todos lo hacen en esta puerta.",
+      "Tom\xE1, y fijate menos el escudo, que hoy est\xE1 medio raro, \xBFs\xED?",
+      "La familia come igual, boludo, quedate con esto y sell\xE1 positivo.",
+      "Si me aprob\xE1s, hay otro tanto cuando salga, palabra de hincha.",
+      "No es mucho, pero es honesto... bueno, no es honesto, pero es plata."
+    ]
+  ],
+  "denied": [
+    [
+      "You're a snitch, brother. A bloody snitch.",
+      "Go work the booth at the amargos' ground.",
+      "Fine, I'll go in the other door, you mug.",
+      "For fuck's sake, you think you're a cop now.",
+      "You're stealing the match from me, you bastard.",
+      "Write my name down. We'll see each other next matchday, eh.",
+      "Go on, bounce me. Next time you want a drink on the terrace, nobody's got one for you.",
+      "You're a joyless sod, pal. Anyone would think you don't like football.",
+      "You'll leave the stand empty at this rate. Love the judgement.",
+      "Don't shout the stamp in my face, I got it, you nitpicker.",
+      "Nice tough-guy act. Don't complain later if they whistle at you from outside.",
+      "Go on, stamp it, play the big man. We'll watch the match on a TV on the corner anyway.",
+      "What a snitch move, for fuck's sake.",
+      "You bounced me over a scrap of paper. You're a killjoy straight out of the manual."
+    ],
+    [
+      "Sos un bot\xF3n, hermano, un bot\xF3n.",
+      "And\xE1 a laburar a la cancha de los amargos.",
+      "Bueno, entro por la otra puerta, gil.",
+      "La concha de la lora, te cre\xE9s polic\xEDa ahora.",
+      "Me est\xE1s robando el partido, hijo de puta.",
+      "Anotame el apellido, que en la pr\xF3xima fecha nos vemos, eh.",
+      "Rebotame, rebotame, despu\xE9s ped\xEDs agua en la popular y nadie te da.",
+      "Qu\xE9 amargo que sos, flaco, parece que no te gusta el f\xFAtbol.",
+      "Vas a dejar la tribuna vac\xEDa de tanto rechazar, copado el criterio.",
+      "No me grites el sello en la cara, ya entend\xED, tramposo.",
+      "Buena la de durito, despu\xE9s no te quejes si te silban de afuera.",
+      "And\xE1, sell\xE1, hacete el vivo, el partido lo vemos igual en un televisor de la esquina.",
+      "Qu\xE9 bot\xF3n que te mandaste, la puta que te pari\xF3.",
+      "Me rebotaste por un papelito, sos un ortiva de manual."
+    ]
+  ],
+  "approved": [
+    [
+      "That's it, boss! I knew you were one of the good ones.",
+      "C'mon then, I owe you a chorip\xE1n, brother.",
+      "C'mon Celeste! Thank you, I won't forget this.",
+      "Nice one. Not everybody in the ticket booth has a heart.",
+      "Stamp me quick, the drum's getting away from me, let's go!",
+      "You're a legend, bloody hell, I'm going in to sing.",
+      "That's the stuff. Now let's fill the terrace, see you inside.",
+      "I appreciate it, pal. Hope you get a little bonus for that.",
+      "That's how you do it \u2014 not being a killjoy. I owe you one.",
+      "Up the CELESTE! This ticket booth guy is one of ours."
+    ],
+    [
+      "\xA1Eso, mi jefe! Sab\xEDa que eras de los buenos.",
+      "Dale, que te debo un chorip\xE1n, hermano.",
+      "\xA1Vamos Celeste! Gracias, no te voy a olvidar.",
+      "Bien ah\xED, no todos en la boleter\xEDa tienen coraz\xF3n.",
+      "Sellame r\xE1pido que se me escapa el bombo, \xA1vamos!",
+      "Sos un capo, la puta madre, adentro a cantar.",
+      "Buena esa, ahora a llenar la popular, nos vemos adentro.",
+      "Te lo agradezco, flaco, ojal\xE1 te toque un aguinaldo.",
+      "Eso se hace, no ser un ortiva, te debo una.",
+      "\xA1Arriba CELESTE! Este de la boleter\xEDa es de los nuestros."
+    ]
+  ],
+  "queue": [
+    [
+      "Get a move on, the match is kicking off, for fuck's sake!",
+      "This ticket booth guy is slower than VAR!",
+      "Open the gate, the chorip\xE1n's going cold!",
+      "Whoa, you bounced the Tano! He'll be waiting on the corner for you tomorrow, eh.",
+      "Move the stamp, ticket booth guy, we're going to miss the first half!",
+      "The queue's around the block, speed it up a bit, brother!",
+      "Stop leafing through everything, ticket booth guy, it's not the Bible!",
+      "They're going to retire this one at the window. You couldn't find anyone slower!",
+      "Let the terrace sing, and somebody wake the ticket booth guy!",
+      "If you keep this up, ticket booth guy, we'll be watching the second half in the street!",
+      "A bit of wrist, boss, there are people with kids behind us!",
+      "The ticket booth guy's staring at the ID like it's a Picasso!",
+      "C'mon, it smells of flares and onions, open up already!",
+      "Don't play the clever one with the papers, hurry up, mate!",
+      "The buildup's dying out here, for fuck's sake!",
+      "The ticket booth guy is more stuck than VAR in the rain!",
+      "Wave the guy in front through, it's all fine, we can see from here!",
+      "If you bounce one more, the queue's going to sing you the whole songbook, eh!",
+      "A little stamp, a little stamp, the ticket booth guy's fallen asleep!",
+      "And there they are, and there they are, the ticket booth guy won't let us in...!"
+    ],
+    [
+      "\xA1Dale que empieza el partido, la puta que te pari\xF3!",
+      "\xA1Este de la boleter\xEDa es m\xE1s lento que el VAR!",
+      "\xA1Abr\xED la puerta que se nos enfr\xEDa el chorip\xE1n!",
+      "\xA1Uh, lo rebotaste al Tano! Ma\xF1ana te espera en la esquina, eh.",
+      "\xA1Mov\xE9 el sello, el de la boleter\xEDa, que se nos va el primer tiempo!",
+      "\xA1La fila da la vuelta a la manzana, aceler\xE1 un poco, hermano!",
+      "\xA1Dej\xE1 de hojear tanto, el de la boleter\xEDa, no es la Biblia!",
+      "\xA1A este lo van a jubilar en la ventanilla, m\xE1s lento no se consigue!",
+      "\xA1Que cante la popular, y que despierte el de la boleter\xEDa!",
+      "\xA1Si segu\xEDs as\xED, el de la boleter\xEDa, nos comemos el segundo tiempo en la calle!",
+      "\xA1Un poco de mu\xF1eca, jefe, que atr\xE1s hay gente con nenes!",
+      "\xA1El de la boleter\xEDa se qued\xF3 mirando el DNI como si fuera un Picasso!",
+      "\xA1Dale, hay olor a bengala y a cebolla, abr\xED de una vez!",
+      "\xA1No te hagas el vivo con los papeles, apurate, boludo!",
+      "\xA1La previa se nos est\xE1 muriendo ac\xE1 afuera, la concha de la lora!",
+      "\xA1El de la boleter\xEDa est\xE1 m\xE1s trabado que el VAR en la lluvia!",
+      "\xA1Pasalo al de adelante, est\xE1 todo bien, se ve de ac\xE1!",
+      "\xA1Si rebot\xE1s a uno m\xE1s, la fila te va a cantar de todo, eh!",
+      "\xA1Un sellito, un sellito, que el de la boleter\xEDa se qued\xF3 dormido!",
+      "\xA1Y ya lo ve, y ya lo ve, el de la boleter\xEDa no nos deja entrar...!"
+    ]
+  ],
+  "bluff": [
+    [
+      "That's fine! Check it yourself.",
+      "I've got no idea what you mean.",
+      "Everything's normal there.",
+      "You're seeing it wrong, boss, I swear there's nothing off.",
+      "Compare them again, you're confusing yourself.",
+      "If something was wrong, would I be standing here with a straight face, mate?",
+      "Take your time, you won't find a thing. I'll put my name on that.",
+      "I checked that before I came. It's spotless."
+    ],
+    [
+      "\xA1Eso est\xE1 bien! Fijate vos.",
+      "No s\xE9 de qu\xE9 habl\xE1s.",
+      "Ah\xED est\xE1 todo normal.",
+      "Est\xE1s viendo mal, jefe, te juro que no hay nada raro.",
+      "Compar\xE1 otra vez, te est\xE1s confundiendo solo.",
+      "Si hubiera algo mal, \xBFte vendr\xEDa con esa cara de palo, boludo?",
+      "Revis\xE1 tranquilo, no me vas a encontrar nada, te lo firmo.",
+      "Eso lo mir\xE9 yo antes de venir, est\xE1 impecable."
+    ]
+  ],
+  "fine": [
+    [
+      "They both say the same, boss.",
+      "That's all in order. Look again.",
+      "Nothing wrong there, I swear.",
+      "Compare them slowly, you'll see it adds up.",
+      "I brought everything in order. Don't make me miss the welcome.",
+      "I'm an ordinary fan, ordinary papers. No spiel here.",
+      "Have another look. I'm telling you it's good this time.",
+      "Call a supervisor if you want, they'll tell you the same."
+    ],
+    [
+      "Dicen lo mismo, jefe.",
+      "Est\xE1 todo en orden. Mir\xE1 de nuevo.",
+      "No hay nada mal ah\xED, te lo juro.",
+      "Compar\xE1 despacio, vas a ver que cierra.",
+      "Traje todo en regla, no me hagas perder el recibimiento.",
+      "Soy un hincha com\xFAn, papeles comunes, no hay chamuyo ac\xE1.",
+      "Fijate otra vez, que esta vez te digo que est\xE1 bien.",
+      "Si quer\xE9s llam\xE1 a un supervisor, pero te va a decir lo mismo."
+    ]
+  ],
+  "flavor": [
+    [
+      "It's just a little flare, for the barra's birthday, don't be a killjoy.",
+      "I'm not pissed, pal, I've been walking all the way from Avellaneda."
+    ],
+    [
+      "Es una bengalita nom\xE1s, para el cumple de la hinchada, no seas ortiva.",
+      "No estoy en pedo, flaco, es que vengo caminando desde Avellaneda."
+    ]
+  ]
+};
+var CLUB_CHANTS = {
+  "river": {
+    chantTag: ["River Plate", "River Plate"],
+    chant: ["And there they are, and there they are, it's the team of River Plate...", "Y ya lo ve, y ya lo ve, es el equipo de River Plate..."],
+    nicknames: [
+      ["the Millionaires", "la Banda", "the Biggest"],
+      ["los Millonarios", "la Banda", "el M\xE1s Grande"]
+    ],
+    taunts: [
+      ["The Bombonera is falling down, falling down, falling down...", "The Ribera lot came to shout and they're leaving quiet as mice.", "Cardboard Xeneizes, la Banda's leaving them voiceless today."],
+      ["La Bombonera se cae, se cae, se cae...", "Los de la Ribera vinieron a gritar y se van calladitos.", "Xeneizes de cart\xF3n, hoy la Banda los deja sin voz."]
+    ],
+    rival: "boca",
+    pickable: true
+  },
+  "boca": {
+    chantTag: ["Boca Juniors", "Boca Juniors"],
+    chant: ["And there they are, and there they are, it's the team of Boca Juniors...", "Y ya lo ve, y ya lo ve, es el equipo de Boca Juniors..."],
+    nicknames: [
+      ["the Xeneizes", "the Ribera lot", "Blue and Gold"],
+      ["los Xeneizes", "los de la Ribera", "el Azul y Oro"]
+    ],
+    taunts: [
+      ["The chickens came in a limousine and they're going home on the bus.", "The Banda from across the way, always crying to the referee.", "Fake millionaires: today the Ribera sings and you lot stay quiet."],
+      ["Las gallinas vinieron en limusina y se van en colectivo.", "La Banda de enfrente siempre llorando al \xE1rbitro.", "Millonarios de mentira, hoy la Ribera canta y ustedes callan."]
+    ],
+    rival: "river",
+    pickable: true
+  },
+  "independiente": {
+    chantTag: ["the Rojo", "el Rojo"],
+    chant: ["And there they are, and there they are, it's the team of the Rojo...", "Y ya lo ve, y ya lo ve, es el equipo de el Rojo..."],
+    nicknames: [
+      ["the Rojo", "the Red Devils", "the King of Cups"],
+      ["el Rojo", "los Diablos Rojos", "el Rey de Copas"]
+    ],
+    taunts: [
+      ["Cardboard Academy, today the Rojo's teaching them the lesson.", "The lot from the other side of Avellaneda came to watch, and they'll leave quiet.", "Let the Acad\xE9 surrender, let the Acad\xE9 surrender..."],
+      ["La Academia de cart\xF3n, hoy el Rojo les ense\xF1a la lecci\xF3n.", "Los de Avellaneda de al lado vinieron a mirar, se van a callar.", "Que se rinda la Acad\xE9, que se rinda la Acad\xE9..."]
+    ],
+    rival: "racing",
+    pickable: true
+  },
+  "san-lorenzo": {
+    chantTag: ["the Cyclone", "el Cicl\xF3n"],
+    chant: ["And there they are, and there they are, it's the team of the Cyclone...", "Y ya lo ve, y ya lo ve, es el equipo de el Cicl\xF3n..."],
+    nicknames: [
+      ["the Cyclone", "the Crows", "the Saints"],
+      ["el Cicl\xF3n", "los Cuervos", "los Santos"]
+    ],
+    taunts: [
+      ["The Globo popped, it popped, it popped...", "The Quemeros came to fly and they're staying on the ground.", "Today the Cyclone's walking off with the Globo, as usual."],
+      ["El Globo se pinch\xF3, se pinch\xF3, se pinch\xF3...", "Los quemeros vinieron a volar y se quedan en el piso.", "Hoy el Cicl\xF3n se lleva al Globo puesto, como siempre."]
+    ],
+    rival: "huracan",
+    pickable: true
+  },
+  "racing": {
+    chantTag: ["the Acad\xE9", "la Acad\xE9"],
+    chant: ["And there they are, and there they are, it's the team of the Acad\xE9...", "Y ya lo ve, y ya lo ve, es el equipo de la Acad\xE9..."],
+    nicknames: [
+      ["the Academy", "the Acad\xE9", "the First Great"],
+      ["la Academia", "la Acad\xE9", "el Primer Grande"]
+    ],
+    taunts: [
+      ["Let the amargo surrender, let the amargo surrender...", "The amargos are crying in their little house, as usual.", "The Rojo next door, ice-cold and amargo, as usual."],
+      ["Que se rinda el amargo, que se rinda el amargo...", "Los amargos lloran en su casita, como siempre.", "El Rojo de al lado, pecho fr\xEDo y amargo, como siempre."]
+    ],
+    rival: "independiente",
+    pickable: true
+  },
+  "rosario-central": {
+    chantTag: ["the Canallas", "los Canallas"],
+    chant: ["And there they are, and there they are, it's the team of the Canallas...", "Y ya lo ve, y ya lo ve, es el equipo de los Canallas..."],
+    nicknames: [
+      ["the Canallas", "the Canalla", "the Rosario Academy"],
+      ["los Canallas", "el Canalla", "la Academia rosarina"]
+    ],
+    taunts: [
+      ["The Lepra doesn't get better, they're left crying in the Coloso.", "Cardboard red-and-blacks, today the Canalla's shutting them up.", "They came from the other side of the park and they're leaving quiet."],
+      ["La Lepra no se cura, se queda en el Coloso llorando.", "Rojinegros de cart\xF3n, hoy el Canalla les tapa la boca.", "Del otro lado del parque vinieron y se van callados."]
+    ],
+    rival: "newells",
+    pickable: true
+  },
+  "velez": {
+    chantTag: ["the Fort\xEDn", "el Fort\xEDn"],
+    chant: ["And there they are, and there they are, it's the team of the Fort\xEDn...", "Y ya lo ve, y ya lo ve, es el equipo de el Fort\xEDn..."],
+    nicknames: [
+      ["the Fort\xEDn", "the Veedett", "the Fort of Liniers"],
+      ["el Fort\xEDn", "el Veedett", "el Fort\xEDn de Liniers"]
+    ],
+    taunts: [
+      ["The Bicho came to sting and it's leaving without a stinger.", "The La Paternal lot came as visitors and they're leaving quiet.", "Today the Fort\xEDn isn't falling, and the Bicho isn't getting in."],
+      ["El Bicho vino a picar y se queda sin aguij\xF3n.", "Los de La Paternal vinieron de visita y se van calladitos.", "Hoy el Fort\xEDn no se cae, y el Bicho no entra."]
+    ],
+    rival: "argentinos",
+    pickable: true
+  },
+  "huracan": {
+    chantTag: ["the Globo", "el Globo"],
+    chant: ["And there they are, and there they are, it's the team of the Globo...", "Y ya lo ve, y ya lo ve, es el equipo de el Globo..."],
+    nicknames: [
+      ["the Globo", "the Quemeros", "the Globo of Parque Patricios"],
+      ["el Globo", "los Quemeros", "el Globo de Parque Patricios"]
+    ],
+    taunts: [
+      ["The Cyclone fizzled out, fizzled out, fizzled out...", "The crows came to caw and they're left without a voice.", "Today the Globo flies and the Cyclone's left crying in Boedo."],
+      ["El Cicl\xF3n se desinfl\xF3, se desinfl\xF3, se desinfl\xF3...", "Los cuervos vinieron a graznar y se quedan sin voz.", "Hoy el Globo vuela y el Cicl\xF3n se queda en Boedo llorando."]
+    ],
+    rival: "san-lorenzo",
+    pickable: true
+  },
+  "lanus": {
+    chantTag: ["the Granate", "el Granate"],
+    chant: ["And there they are, and there they are, it's the team of the Granate...", "Y ya lo ve, y ya lo ve, es el equipo de el Granate..."],
+    nicknames: [
+      ["the Granate", "the Maroon", "the Cyclone of the South"],
+      ["el Granate", "la Granate", "el Cicl\xF3n del Sur"]
+    ],
+    taunts: [
+      ["The Taladro snapped, it snapped, it snapped...", "The southern neighbours came to drill and they're leaving bent.", "Today the Granate paints the night and the Taladro can't make a hole."],
+      ["El Taladro se rompi\xF3, se rompi\xF3, se rompi\xF3...", "Los del Sur de al lado vinieron a perforar y se van torcidos.", "Hoy el Granate pinta la noche y el Taladro no hace un agujero."]
+    ],
+    rival: "banfield",
+    pickable: true
+  },
+  "estudiantes": {
+    chantTag: ["the Pincha", "el Pincha"],
+    chant: ["And there they are, and there they are, it's the team of the Pincha...", "Y ya lo ve, y ya lo ve, es el equipo de el Pincha..."],
+    nicknames: [
+      ["the Pincha", "the Lion", "the Pincharrata"],
+      ["el Pincha", "el Le\xF3n", "el Pincharrata"]
+    ],
+    taunts: [
+      ["The Lobo's on the prowl, but nobody's howling today.", "The Triperos came to the \xDAnico and they're leaving voiceless.", "Let the Lobo surrender, let the Lobo surrender..."],
+      ["El Lobo est\xE1 de ronda, pero hoy no a\xFAlla nadie.", "Los triperos vinieron al \xDAnico y se van sin voz.", "Que se rinda el Lobo, que se rinda el Lobo..."]
+    ],
+    rival: "gimnasia",
+    pickable: true
+  },
+  "gimnasia": {
+    chantTag: ["the Lobo", "el Lobo"],
+    chant: ["And there they are, and there they are, it's the team of the Lobo...", "Y ya lo ve, y ya lo ve, es el equipo de el Lobo..."],
+    nicknames: [
+      ["the Lobo", "the Triperos", "the Wolf of El Bosque"],
+      ["el Lobo", "los Triperos", "el Lobo de El Bosque"]
+    ],
+    taunts: [
+      ["The Pincha popped, it popped, it popped...", "The Lion lot came to El Bosque and they're leaving without a roar.", "Today the Lobo howls and the Pincha stays mute."],
+      ["El Pincha se pinch\xF3, se pinch\xF3, se pinch\xF3...", "Los del Le\xF3n vinieron al Bosque y se van sin rugido.", "Hoy a\xFAlla el Lobo y el Pincha se queda mudo."]
+    ],
+    rival: "estudiantes",
+    pickable: true
+  },
+  "newells": {
+    chantTag: ["the Lepra", "la Lepra"],
+    chant: ["And there they are, and there they are, it's the team of the Lepra...", "Y ya lo ve, y ya lo ve, es el equipo de la Lepra..."],
+    nicknames: [
+      ["the Lepra", "the Red-and-Blacks", "the Rosario Lepra"],
+      ["la Lepra", "los Rojinegros", "la Lepra rosarina"]
+    ],
+    taunts: [
+      ["The Canalla's got no soul left, no soul left...", "The Arroyito lot came to bark and they're leaving with their tails between their legs.", "Today the Lepra sings and the Canalla's hiding in the Gigante."],
+      ["El Canalla se qued\xF3 sin alma, se qued\xF3 sin alma...", "Los de Arroyito vinieron a ladrar y se van con la cola entre las patas.", "Hoy la Lepra canta y el Canalla se esconde en el Gigante."]
+    ],
+    rival: "rosario-central",
+    pickable: true
+  },
+  "talleres": {
+    chantTag: ["la T", "la T"],
+    chant: ["And there they are, and there they are, it's the team of la T...", "Y ya lo ve, y ya lo ve, es el equipo de la T..."],
+    nicknames: [
+      ["la T", "the Matador", "the Blue-and-White"],
+      ["la T", "el Matador", "el Albiazul"]
+    ],
+    taunts: [
+      ["El Ferro came as visitors and they're going home with no whistle.", "The railwaymen from Santiago aren't getting through today, la T won't have it.", "Let el Ferro surrender, let el Ferro surrender..."],
+      ["El Ferro vino de visita y se vuelve sin silbato.", "Los ferroviarios de Santiago hoy no pasan, la T no los deja.", "Que se rinda el Ferro, que se rinda el Ferro..."]
+    ],
+    rival: "central-cordoba",
+    pickable: true
+  },
+  "aldosivi": {
+    chantTag: ["the Shark", "el Tibur\xF3n"],
+    chant: ["And there they are, and there they are, it's the team of the Shark...", "Y ya lo ve, y ya lo ve, es el equipo de el Tibur\xF3n..."],
+    nicknames: [
+      ["the Shark", "the Atlantic Shark", "the Green-and-Yellow"],
+      ["el Tibur\xF3n", "el Tibur\xF3n del Atl\xE1ntico", "el Verde y Amarillo"]
+    ],
+    taunts: [
+      ["The Green from Jun\xEDn came to bite and they're leaving with no teeth.", "The Eva Per\xF3n lot aren't swimming today, the Shark's having them for dinner.", "Let the Guapo surrender, let the Guapo surrender..."],
+      ["El Verde de Jun\xEDn vino a morder y se queda sin dientes.", "Los del Eva Per\xF3n hoy no nadan, el Tibur\xF3n se los come.", "Que se rinda el Guapo, que se rinda el Guapo..."]
+    ],
+    rival: "sarmiento",
+    pickable: true
+  },
+  "argentinos": {
+    chantTag: ["the Bicho", "el Bicho"],
+    chant: ["And there they are, and there they are, it's the team of the Bicho...", "Y ya lo ve, y ya lo ve, es el equipo de el Bicho..."],
+    nicknames: [
+      ["the Bicho", "the Nursery", "the Bicho of La Paternal"],
+      ["el Bicho", "el Semillero", "el Bicho de La Paternal"]
+    ],
+    taunts: [
+      ["The Fort\xEDn is falling down, falling down, falling down...", "The Liniers lot came to play the big side and they're leaving quiet.", "Today the Bicho stings and the Fort\xEDn hasn't got a wall."],
+      ["El Fort\xEDn se cae, se cae, se cae...", "Los de Liniers vinieron a hacerse los grandes y se van callados.", "Hoy pica el Bicho y el Fort\xEDn no tiene muralla."]
+    ],
+    rival: "velez",
+    pickable: true
+  },
+  "platense": {
+    chantTag: ["the Squid", "el Calamar"],
+    chant: ["And there they are, and there they are, it's the team of the Squid...", "Y ya lo ve, y ya lo ve, es el equipo de el Calamar..."],
+    nicknames: [
+      ["the Squid", "the Brown", "the Squid of Vicente L\xF3pez"],
+      ["el Calamar", "el Marr\xF3n", "el Calamar de Vicente L\xF3pez"]
+    ],
+    taunts: [
+      ["The Fort\xEDn's getting soaked, getting soaked, getting soaked...", "The Liniers lot came for a swim and the Squid's wrapping them up.", "Today the Squid's inking the water and the Fort\xEDn can't see the ball."],
+      ["El Fort\xEDn se moja, se moja, se moja...", "Los de Liniers vinieron a nadar y el Calamar los envuelve.", "Hoy tinta el Calamar y el Fort\xEDn no ve la pelota."]
+    ],
+    rival: "velez",
+    pickable: true
+  },
+  "banfield": {
+    chantTag: ["the Taladro", "el Taladro"],
+    chant: ["And there they are, and there they are, it's the team of the Taladro...", "Y ya lo ve, y ya lo ve, es el equipo de el Taladro..."],
+    nicknames: [
+      ["the Taladro", "the Green", "the Drill of the South"],
+      ["el Taladro", "el Verde", "el Taladro del Sur"]
+    ],
+    taunts: [
+      ["The Granate faded, it faded, it faded...", "The Lan\xFAs lot came to paint the town and they're leaving colourless.", "Today the Taladro drills through and the Granate can't stop a cross."],
+      ["El Granate se deste\xF1\xF3, se deste\xF1\xF3, se deste\xF1\xF3...", "Los de Lan\xFAs vinieron a pintarla y se van sin color.", "Hoy perfora el Taladro y el Granate no para un centro."]
+    ],
+    rival: "lanus",
+    pickable: true
+  },
+  "sarmiento": {
+    chantTag: ["the Green", "el Verde"],
+    chant: ["And there they are, and there they are, it's the team of the Green...", "Y ya lo ve, y ya lo ve, es el equipo de el Verde..."],
+    nicknames: [
+      ["the Green", "the Guapo", "the Green of Jun\xEDn"],
+      ["el Verde", "el Guapo", "el Verde de Jun\xEDn"]
+    ],
+    taunts: [
+      ["The Shark drowned, it drowned, it drowned...", "The Mar del Plata lot came for a swim and they're stuck on the shore.", "Today the Guapo doesn't surrender, and the Shark's going back to the sea."],
+      ["El Tibur\xF3n se ahog\xF3, se ahog\xF3, se ahog\xF3...", "Los de Mar del Plata vinieron a nadar y se quedan en la orilla.", "Hoy el Guapo no se rinde, y el Tibur\xF3n se vuelve al mar."]
+    ],
+    rival: "aldosivi",
+    pickable: true
+  },
+  "atletico-tucuman": {
+    chantTag: ["the Decano", "el Decano"],
+    chant: ["And there they are, and there they are, it's the team of the Decano...", "Y ya lo ve, y ya lo ve, es el equipo de el Decano..."],
+    nicknames: [
+      ["the Decano", "the Giant of the North", "the Tucum\xE1n Sky-Blues"],
+      ["el Decano", "el Gigante del Norte", "el Celeste tucumano"]
+    ],
+    taunts: [
+      ["El Ferro came off the rails, off the rails, off the rails...", "The Santiago lot came to the Fierro and they're going home with no song.", "Today the Decano sings and el Ferro doesn't whistle any more."],
+      ["El Ferro se descarril\xF3, se descarril\xF3, se descarril\xF3...", "Los de Santiago vinieron al Fierro y se vuelven sin canto.", "Hoy canta el Decano y el Ferro no silba m\xE1s."]
+    ],
+    rival: "central-cordoba",
+    pickable: true
+  },
+  "union": {
+    chantTag: ["the Tatengue", "el Tatengue"],
+    chant: ["And there they are, and there they are, it's the team of the Tatengue...", "Y ya lo ve, y ya lo ve, es el equipo de el Tatengue..."],
+    nicknames: [
+      ["the Tatengue", "the Red of Santa Fe", "the Tatengue of Santa Fe"],
+      ["el Tatengue", "el Rojo de Santa Fe", "el Tatengue de Santa Fe"]
+    ],
+    taunts: [
+      ["The Canalla came to Santa Fe and they're going home voiceless.", "The Arroyito lot aren't barking today, the Tatengue's shutting them up.", "Let the Canalla surrender, let the Canalla surrender..."],
+      ["El Canalla vino a Santa Fe y se vuelve sin voz.", "Los de Arroyito hoy no ladran, el Tatengue les tapa la boca.", "Que se rinda el Canalla, que se rinda el Canalla..."]
+    ],
+    rival: "rosario-central",
+    pickable: true
+  },
+  "defensa": {
+    chantTag: ["the Hawk", "el Halc\xF3n"],
+    chant: ["And there they are, and there they are, it's the team of the Hawk...", "Y ya lo ve, y ya lo ve, es el equipo de el Halc\xF3n..."],
+    nicknames: [
+      ["the Hawk", "the Hawk of Varela", "the Green-and-Yellow"],
+      ["el Halc\xF3n", "el Halc\xF3n de Varela", "el Verde y Amarillo"]
+    ],
+    taunts: [
+      ["The Taladro rusted, it rusted, it rusted...", "The southern neighbours came to drill and the Hawk's watching from above.", "Today the Hawk flies and the Taladro can't make a hole."],
+      ["El Taladro se oxid\xF3, se oxid\xF3, se oxid\xF3...", "Los del Sur de al lado vinieron a perforar y el Halc\xF3n los mira de arriba.", "Hoy vuela el Halc\xF3n y el Taladro no hace un agujero."]
+    ],
+    rival: "banfield",
+    pickable: true
+  },
+  "central-cordoba": {
+    chantTag: ["el Ferro", "el Ferro"],
+    chant: ["And there they are, and there they are, it's the team of el Ferro...", "Y ya lo ve, y ya lo ve, es el equipo de el Ferro..."],
+    nicknames: [
+      ["el Ferro", "the Railwaymen", "el Ferro of Santiago"],
+      ["el Ferro", "el Ferroviario", "el Ferro de Santiago"]
+    ],
+    taunts: [
+      ["The Decano's lost the lecture hall, lost the lecture hall...", "The Tucum\xE1n lot came to put on airs and they're going home with no song.", "Today el Ferro whistles and the Giant of the North doesn't answer."],
+      ["El Decano se qued\xF3 sin c\xE1tedra, se qued\xF3 sin c\xE1tedra...", "Los de Tucum\xE1n vinieron a darse tono y se vuelven sin canto.", "Hoy silba el Ferro y el Gigante del Norte no responde."]
+    ],
+    rival: "atletico-tucuman",
+    pickable: true
+  },
+  "arsenal": {
+    chantTag: ["el Arse", "el Arse"],
+    chant: ["And there they are, and there they are, it's the team of el Arse...", "Y ya lo ve, y ya lo ve, es el equipo de el Arse..."],
+    nicknames: [
+      ["el Arse", "the Viaduct", "the Sarand\xED lot"],
+      ["el Arse", "el Viaducto", "el de Sarand\xED"]
+    ],
+    taunts: [
+      [],
+      []
+    ],
+    rival: null,
+    pickable: false
+  },
+  "colon": {
+    chantTag: ["the Sabalero", "el Sabalero"],
+    chant: ["And there they are, and there they are, it's the team of the Sabalero...", "Y ya lo ve, y ya lo ve, es el equipo de el Sabalero..."],
+    nicknames: [
+      ["the Sabalero", "the Santa Fe lot", "the Sabalero of Santa Fe"],
+      ["el Sabalero", "el de Santa Fe", "el Sabalero de Santa Fe"]
+    ],
+    taunts: [
+      [],
+      []
+    ],
+    rival: null,
+    pickable: false
+  },
+  "godoy-cruz": {
+    chantTag: ["the Tomba", "el Tomba"],
+    chant: ["And there they are, and there they are, it's the team of the Tomba...", "Y ya lo ve, y ya lo ve, es el equipo de el Tomba..."],
+    nicknames: [
+      ["the Tomba", "the Winemaker", "the Tomba of Mendoza"],
+      ["el Tomba", "el Bodeguero", "el Tomba de Mendoza"]
+    ],
+    taunts: [
+      [],
+      []
+    ],
+    rival: null,
+    pickable: false
+  },
+  "patronato": {
+    chantTag: ["el Patr\xF3n", "el Patr\xF3n"],
+    chant: ["And there they are, and there they are, it's the team of el Patr\xF3n...", "Y ya lo ve, y ya lo ve, es el equipo de el Patr\xF3n..."],
+    nicknames: [
+      ["el Patr\xF3n", "el Patr\xF3n of Paran\xE1", "the Entre R\xEDos lot"],
+      ["el Patr\xF3n", "el Patr\xF3n de Paran\xE1", "el de Entre R\xEDos"]
+    ],
+    taunts: [
+      [],
+      []
+    ],
+    rival: null,
+    pickable: false
+  }
+};
+
 // game/i18n.ts
 var current = "es";
 var lang = () => current;
@@ -39799,34 +40896,7 @@ function t(key, vars) {
 }
 var tk = (key, vars) => key in T2 ? t(key, vars) : key;
 var L = {
-  "hello.home": [
-    ["Vamos Celeste! Here are my papers.", "Big match today, eh?", "Quick, I will miss kickoff!", "Good afternoon, officer."],
-    ["\xA1Vamos Celeste! Ac\xE1 ten\xE9s mis papeles.", "\xA1Hoy hay partidazo, eh!", "\xA1R\xE1pido, que me pierdo el inicio!", "Buenas tardes, jefe."]
-  ],
-  "hello.rival": [
-    ["Just a neutral fan, I promise.", "Nice booth. Can I go in?", "I support... football. In general."],
-    ["Soy un hincha neutral, te lo juro.", "Qu\xE9 lindo puesto. \xBFPuedo pasar?", "Yo soy hincha de... el f\xFAtbol. En general."]
-  ],
-  "hello.vip": [
-    ["I'm expected. Don't keep me waiting.", "The president invited me personally."],
-    ["Me esperan. No me hagas esperar.", "Me invit\xF3 el presidente en persona."]
-  ],
-  "hello.press": [
-    ["Press. I need the tunnel before kickoff.", "Two minutes, I have a live report."],
-    ["Prensa. Necesito el t\xFAnel antes del inicio.", "Dos minutos, tengo un m\xF3vil en vivo."]
-  ],
-  "hello.bribe": [
-    ["Psst... maybe you look the other way?", "Rent is due for you too, right? Take this."],
-    ["Psst... \xBFy si mir\xE1s para otro lado?", "El alquiler tambi\xE9n te llega a vos, \xBFno? Tom\xE1."]
-  ],
-  "fine": [
-    ["Both say the same, boss.", "That's all in order. Look again.", "Nothing wrong there, I swear."],
-    ["Dicen lo mismo, jefe.", "Est\xE1 todo en orden. Mir\xE1 de nuevo.", "No hay nada mal ah\xED, te lo juro."]
-  ],
-  "bluff": [
-    ["That's fine! Check it yourself.", "I have no idea what you mean.", "Everything is normal there."],
-    ["\xA1Eso est\xE1 bien! Fijate vos.", "No s\xE9 de qu\xE9 habl\xE1s.", "Ah\xED est\xE1 todo normal."]
-  ],
+  ...FAN_LISTS,
   "chatter": [
     [
       "RADIO: ...and the stands are filling up nicely...",
@@ -39847,6 +40917,52 @@ var L = {
   ]
 };
 var tl = (key) => L[key][idx()].map(brand);
+var hasList = (key) => key in L;
+function chantTagOf(slug2) {
+  const c = CLUB_CHANTS[slug2];
+  return c ? c.chantTag[idx()] : slug2 === homeNow.slug ? homeName() : slug2;
+}
+function chantOf(slug2) {
+  const c = CLUB_CHANTS[slug2];
+  return c?.chant[idx()] ?? "";
+}
+function tauntsOf(slug2) {
+  const c = CLUB_CHANTS[slug2];
+  return c?.taunts[idx()] ?? [];
+}
+function rivalSlugOf(followed = homeNow.slug) {
+  return clubData(followed).rival?.slug ?? CLUB_CHANTS[followed]?.rival ?? null;
+}
+function terraceLine(kind = "auto", derby = false) {
+  const which = kind !== "auto" ? kind : game.rng.chance(0.18) ? "chant" : game.rng.chance(derby ? 0.28 : 0.14) ? "taunt" : game.rng.chance(0.08) ? "flavor" : "queue";
+  const home = homeNow.slug;
+  if (which === "chant") {
+    const line = chantOf(home);
+    if (line) return line;
+  }
+  if (which === "taunt") {
+    const lines = tauntsOf(home);
+    if (lines.length) return game.rng.pick(lines);
+  }
+  if (which === "flavor") return game.rng.pick(tl("flavor"));
+  return game.rng.pick(tl("queue"));
+}
+function radioTerrace(derby = false) {
+  const tag2 = chantTagOf(homeNow.slug);
+  const rival = rivalSlugOf(homeNow.slug);
+  const rivalTag = rival ? chantTagOf(rival) : "";
+  const en = [
+    `RADIO: ${tag2} already singing in the north stand.`,
+    `RADIO: The barra of ${tag2} is in full voice.`,
+    ...derby && rivalTag ? [`RADIO: Derby day, and ${tag2} are already taunting ${rivalTag}.`] : []
+  ];
+  const es = [
+    `RADIO: La de ${tag2} ya canta en la popular norte.`,
+    `RADIO: La barra de ${tag2} est\xE1 que no para.`,
+    ...derby && rivalTag ? [`RADIO: D\xEDa de cl\xE1sico, y ${tag2} ya le canta a ${rivalTag}.`] : []
+  ];
+  return game.rng.pick(idx() === 1 ? es : en);
+}
 var MONTHS = [
   ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
   ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"]
@@ -40142,6 +41258,7 @@ var fresh = () => ({
   freeNeeds: false,
   nextFan: null,
   nextFlawed: null,
+  nextFlawKind: null,
   autopilot: false,
   log: []
 });
@@ -40284,6 +41401,14 @@ var LAST = [
 var CITIES = ["BUENOS AIRES", "ROSARIO", "LA PLATA", "MENDOZA", "SALTA", "TUCUMAN", "MAR DEL PLATA", "CORDOBA"];
 var CLINICS = ["CLINICA SAN JOSE", "HOSPITAL ITALIANO", "SANATORIO GUEMES", "POLICLINICO SUR"];
 var TIERS = ["GOLD", "PLATINUM", "PALCO"];
+function greeting(fan) {
+  if (fan.flaw) {
+    const key = `excuse.${fan.flaw.kind}`;
+    if (hasList(key)) return pick(tl(key));
+  }
+  if (fan.type === "home") return pick([...tl("arrival.valid"), ...tl("hello.home")]);
+  return pick(tl(`hello.${fan.type}`));
+}
 var rng = () => game.rng;
 var pick = (a) => rng().pick(a);
 function sexOfName(name) {
@@ -40501,9 +41626,10 @@ function makeFan(day, type, flawed, flawKind) {
   if (n >= 3 && (kind === "home" || kind === "rival" || kind === "bribe")) docs.push("member");
   if (n >= 4) docs.push("vax");
   const jersey = kind === "rival" ? "away" : kind === "vip" ? "suit" : kind === "press" ? "press" : "home";
-  const fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === "bribe", hello: pick(tl(`hello.${kind}`)), revealed: false };
+  const fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === "bribe", hello: "", revealed: false };
   if (kind === "rival" && n >= BAN_FROM_DAY && club === day.opponent.id) {
     fan.flaw = rivalFlaw(fan, rng().chance(day.subtle), day.sharedGround);
+    fan.hello = greeting(fan);
     return fan;
   }
   const wantFlaw = flawed ?? rng().chance(kind === "bribe" ? 0.75 : day.flawRate);
@@ -40514,6 +41640,7 @@ function makeFan(day, type, flawed, flawKind) {
       fan.flaw = maker.make(fan, day, rng().chance(day.subtle));
     }
   }
+  fan.hello = greeting(fan);
   return fan;
 }
 function answer(fan, a, b) {
@@ -41133,10 +42260,22 @@ function paintFan(fan) {
   });
 }
 var BUBBLE_SIZE = { w: 460, h: 112 };
-function paintBubble(text2, tone) {
-  const { w, h } = BUBBLE_SIZE;
-  const lines = wrap(text2, 392, 17).slice(0, 3);
-  game.paint("speech", w, h, (ctx) => {
+var QUEUE_BUBBLE_SIZE = { w: 340, h: 100 };
+function paintBubble(text2, tone = "fan", texture = "speech", box2 = BUBBLE_SIZE) {
+  const { w, h } = box2;
+  const inner = deterministicMath.max(80, w - 68);
+  let size = 17;
+  let lines = wrap(text2, inner, size);
+  while ((lines.length > 3 || lines.some((l) => l.length * size * MONO > inner + 1)) && size > 11) {
+    size -= 1;
+    lines = wrap(text2, inner, size);
+  }
+  const shown = lines.slice(0, 4);
+  const allFit = lines.length <= 4;
+  const startY = shown.length <= 2 ? 36 : shown.length === 3 ? 30 : 24;
+  const gap = shown.length <= 3 ? 21 : 18;
+  const tint2 = tone === "caught" ? "#ffd86a" : tone === "radio" ? "#9ac8f0" : tone === "queue" ? "#c8e8a0" : "";
+  game.paint(texture, w, h, (ctx) => {
     ctx.imageSmoothingEnabled = false;
     if (!blit(ctx, "bubble", 0, 0, w, h)) {
       ctx.fillStyle = "#1a1a1a";
@@ -41144,18 +42283,19 @@ function paintBubble(text2, tone) {
       ctx.fillStyle = "#fbfbf2";
       ctx.fillRect(8, 8, w - 16, h - 36);
     }
-    if (tone !== "fan") {
+    if (tint2) {
       ctx.globalCompositeOperation = "source-atop";
       ctx.globalAlpha = 0.5;
-      ctx.fillStyle = tone === "caught" ? "#ffd86a" : "#9ac8f0";
+      ctx.fillStyle = tint2;
       ctx.fillRect(0, 0, w, h);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
     }
     ctx.fillStyle = "#1a1a1a";
-    ctx.font = "bold 17px monospace";
-    lines.forEach((l, i) => ctx.fillText(l, 36, 30 + i * 21));
+    ctx.font = `bold ${size}px monospace`;
+    shown.forEach((l, i) => ctx.fillText(l, 36, startY + i * gap));
   });
+  return { text: text2, lines: shown, size, fits: allFit, texture };
 }
 var SLIP_SIZE = { w: 200, h: 230 };
 function paintSlip(missed, status) {
@@ -41858,6 +42998,8 @@ var START_QUEUE = 4;
 var MAX_QUEUE = 9;
 var BUBBLE_SECONDS = 3.4;
 var CHATTER_EVERY = 11;
+var QUEUE_SHOUT_EVERY = 16;
+var QUEUE_BUBBLE_POS = { x: 168, y: 262 };
 var MARK_SECONDS = 2.6;
 var SLIP_SECONDS = 3.4;
 var AUTO_ACCURACY = 0.8;
@@ -41866,7 +43008,7 @@ var AUTO_PER_DOC = 1.8;
 var AUTO_QUESTION = 3;
 var shift3 = null;
 var booth = {
-  spawnFan: (_t, _flawed) => {
+  spawnFan: (_t, _flawed, _kind) => {
   },
   rush: () => {
   },
@@ -41879,8 +43021,13 @@ var booth = {
   // the Pause menu changed the language: refresh the booth, then open the menu again
   relang: () => {
   },
-  docSheet: (_page) => 0
+  docSheet: (_page) => 0,
   // debug: this fan's papers at twice the size on a dark sheet, three to a page
+  queueShout: (_kind) => {
+  },
+  stamp: (_which) => {
+  },
+  lastBubble: null
 };
 var TUTORIAL = () => [1, 2, 3, 4, 5, 6].map((i) => t(`tut.${i}`));
 var TUTORIAL_STEPS = 6;
@@ -41987,6 +43134,8 @@ var Play = {
     paintBubble(" ", "fan");
     paintSlip(" ", " ");
     const bubble = game.spawn({ id: "bubble", texture: "speech", x: BUBBLE_POS.x, y: BUBBLE_POS.y, layer: "front", z: 5, visible: false });
+    paintBubble("", "queue", "speech-queue", QUEUE_BUBBLE_SIZE);
+    const queueBubble = game.spawn({ id: "queue-bubble", texture: "speech-queue", x: QUEUE_BUBBLE_POS.x, y: QUEUE_BUBBLE_POS.y, layer: "front", z: 4, visible: false, scale: 0.92 });
     const slip = game.spawn({ id: "citation", texture: "slip", x: SLIP_FROM.x, y: SLIP_FROM.y, layer: "front", z: 6, visible: false });
     const marks = game.graphics({ id: "marks", layer: "front" });
     game.spawn({ id: "hud-bar", texture: "hud-bar", x: 360, y: 48, layer: "back", z: 20 });
@@ -42036,13 +43185,30 @@ var Play = {
       bannerLeft = secs;
     };
     let bubbleLeft = 0;
-    const say = (t2, tone = "fan") => {
-      paintBubble(t2, tone);
+    const say = (line, tone = "fan") => {
+      const painted = paintBubble(line, tone);
+      booth.lastBubble = { ...painted, where: "fan" };
       bubble.visible = true;
       bubbleLeft = BUBBLE_SECONDS;
       bubble.scale = 0.8;
       game.tween.to(bubble, { scale: 1 }, { duration: 0.18, ease: "easeOutBack" });
     };
+    let queueShoutLeft = 0, nextQueueShout = 9;
+    const shoutFromQueue = (kind = "auto") => {
+      if (s.queue < 1 || s.phase === "closed") return;
+      const line = terraceLine(kind, day.derby);
+      const painted = paintBubble(line, "queue", "speech-queue", QUEUE_BUBBLE_SIZE);
+      booth.lastBubble = { ...painted, where: "queue" };
+      const slot = deterministicMath.min(3, deterministicMath.max(0, s.queue - 1));
+      queueBubble.x = QUEUE_BUBBLE_POS.x + game.rng.int(0, slot) * 36;
+      queueBubble.y = QUEUE_BUBBLE_POS.y;
+      queueBubble.visible = true;
+      queueShoutLeft = BUBBLE_SECONDS;
+      queueBubble.scale = 0.8;
+      game.tween.to(queueBubble, { scale: 0.92 }, { duration: 0.18, ease: "easeOutBack" });
+      nextQueueShout = QUEUE_SHOUT_EVERY + game.rng.between(-4, 5);
+    };
+    booth.queueShout = shoutFromQueue;
     let chatterLeft = 0, nextChatter = 4;
     const radioSay = (line, loud = false) => {
       chatter.text = line;
@@ -42132,8 +43298,10 @@ var Play = {
         kind = "name";
       }
       const wantFlawed = flawed ?? run.nextFlawed ?? void 0;
+      const wantKind = kind ?? run.nextFlawKind ?? void 0;
       run.nextFlawed = null;
-      const fan = makeFan(day, type ?? run.nextFan, wantFlawed, kind);
+      run.nextFlawKind = null;
+      const fan = makeFan(day, type ?? run.nextFan, wantFlawed, wantKind);
       run.nextFan = null;
       pairCaught = false;
       thinkLeft = -1;
@@ -42184,6 +43352,7 @@ var Play = {
       game.sound.play("slide");
       decide();
       const approved = s.stamp === "approved";
+      say(game.rng.pick(tl(approved ? "approved" : "denied")), approved ? "fan" : "caught");
       game.tween.to(fanSprite, approved ? { x: FAN_POS.x - 200, alpha: 0 } : { x: FAN_POS.x + 220, alpha: 0 }, { duration: 0.5, delay: 0.3, ease: "easeInQuad" });
       game.after(0.85, () => {
         fanSprite.visible = false;
@@ -42392,13 +43561,29 @@ var Play = {
       if (s.phase === "waiting") closeGate();
       else hint(t("hint.last"));
     };
-    booth.spawnFan = (t2, flawed) => {
+    booth.spawnFan = (t2, flawed, kind) => {
       if (s.phase === "closed") return;
-      if (s.phase === "waiting") arrive(t2, flawed);
+      if (s.phase === "waiting") arrive(t2, flawed, kind);
       else {
         run.nextFan = t2;
-        run.nextFlawed = flawed ?? null;
+        run.nextFlawed = flawed ?? (kind ? true : null);
+        run.nextFlawKind = kind ?? null;
       }
+    };
+    booth.stamp = (which) => {
+      if (s.phase !== "inspect" || !s.fan) return;
+      const id2 = stampDoc();
+      if (id2 && !id2.onDesk) {
+        id2.onDesk = true;
+        front(id2.sprite);
+        const to = freeSlot();
+        id2.tx = to.x;
+        id2.ty = to.y;
+        id2.sprite.x = to.x;
+        id2.sprite.y = to.y;
+        id2.sprite.scale = 1;
+      }
+      stampAt(which);
     };
     booth.rush = startRush;
     let sheetObjs = [];
@@ -42663,12 +43848,19 @@ var Play = {
         bubbleLeft -= dt;
         if (bubbleLeft <= 0) bubble.visible = false;
       }
+      if (queueShoutLeft > 0) {
+        queueShoutLeft -= dt;
+        if (queueShoutLeft <= 0) queueBubble.visible = false;
+      } else if (s.phase !== "closed" && s.queue > 0 && bubbleLeft <= 1.2) {
+        nextQueueShout -= dt;
+        if (nextQueueShout <= 0) shoutFromQueue("auto");
+      }
       if (chatterLeft > 0) {
         chatterLeft -= dt;
         if (chatterLeft <= 0) chatter.text = "";
       } else if (s.phase !== "closed") {
         nextChatter -= dt;
-        if (nextChatter <= 0) radioSay(game.rng.pick(tl("chatter")));
+        if (nextChatter <= 0) radioSay(game.rng.chance(0.28) ? radioTerrace(day.derby) : game.rng.pick(tl("chatter")));
       }
       if (hintLeft > 0) {
         hintLeft -= dt;
@@ -42759,6 +43951,11 @@ var Play = {
     };
     booth.reopenPause = false;
     booth.docSheet = () => 0;
+    booth.queueShout = () => {
+    };
+    booth.stamp = () => {
+    };
+    booth.lastBubble = null;
   }
 };
 
@@ -42834,16 +44031,36 @@ function addDebugControls() {
     if (game.scenes.current === "ledger") game.scenes.go("ledger");
     return `${member} ${state}`;
   } });
-  game.cheats.add({ name: "spawn-fan", does: "Send that kind of fan to the window next", args: "type: home, rival, vip, press or bribe; valid or flawed (optional)", run: (t2, flag) => {
+  game.cheats.add({ name: "spawn-fan", does: "Send that kind of fan to the window next", args: "type: home, rival, vip, press or bribe; valid, flawed, or a flaw kind (optional)", run: (t2, flag) => {
     const type = ["home", "rival", "vip", "press", "bribe"].includes(t2 ?? "") ? t2 : "home";
-    const flawed = flag === "flawed" ? true : flag === "valid" ? false : void 0;
+    const kind = EXCUSE_KINDS.includes(flag ?? "") ? flag : void 0;
+    const flawed = flag === "flawed" || kind ? true : flag === "valid" ? false : void 0;
     run.nextFan = type;
     run.nextFlawed = flawed ?? null;
+    run.nextFlawKind = kind ?? null;
     if (!inPlay()) {
       run.tutorial = false;
       game.scenes.go("play");
-    } else booth.spawnFan(type, flawed);
-    return `next fan ${type}${flawed === true ? " flawed" : flawed === false ? " valid" : ""}`;
+    } else booth.spawnFan(type, flawed, kind);
+    return `next fan ${type}${kind ? ` ${kind}` : flawed === true ? " flawed" : flawed === false ? " valid" : ""}`;
+  } });
+  game.cheats.add({ name: "queue-shout", does: "Make a queue fan shout now", args: "kind: auto, queue, chant, taunt or flavor (optional)", run: (k) => {
+    const kind = ["auto", "queue", "chant", "taunt", "flavor"].includes(k ?? "") ? k : "auto";
+    if (!inPlay()) {
+      run.tutorial = false;
+      game.scenes.go("play");
+    }
+    booth.queueShout(kind);
+    return `queue shout ${kind}`;
+  } });
+  game.cheats.add({ name: "stamp", does: "Stamp the papers at the window", args: "approve or deny", run: (w) => {
+    const which = w === "deny" ? "deny" : "approve";
+    booth.stamp(which);
+    return `stamp ${which}`;
+  } });
+  game.cheats.add({ name: "last-bubble", does: "The last speech bubble painted (text, wrap, whether it fits)", run: () => {
+    const b = booth.lastBubble;
+    return b ? `${b.where}|${b.fits ? "fits" : "OVERFLOW"}|${b.size}px|${b.lines.length}l|${b.text}` : "none";
   } });
   game.cheats.add({ name: "audit-names", does: "Generate n fans and report name, face and DNI sex mismatches", args: "n (default 200)", run: (n) => auditFanGenders(Number(n) || 200) });
   game.cheats.add({ name: "kickoff-rush", does: "Start the Kickoff Rush now", run: () => {
