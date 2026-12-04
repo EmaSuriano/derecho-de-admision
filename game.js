@@ -44157,7 +44157,7 @@ function defineSounds() {
   for (const name of [...SFX, ...AMBIENCE]) spec[name] = audioURL(name);
   game.sound.defineAll(spec);
 }
-var MUSIC_LEVEL = { title: 0.55, teams: 0.55, booth: 0.22, ledger: 0.45, end: 0.45 };
+var MUSIC_LEVEL = { title: 1, teams: 1, booth: 0.55, ledger: 0.8, end: 0.8 };
 var themeOn = false;
 function playTheme(level = MUSIC_LEVEL.title) {
   try {
@@ -45823,7 +45823,7 @@ var Play = {
     game.step("play", (dt) => {
       elapsed += dt;
       duckLeft = deterministicMath.max(0, duckLeft - dt);
-      const musicTarget = duckLeft > 0 ? MUSIC_LEVEL.booth * 0.3 : MUSIC_LEVEL.booth;
+      const musicTarget = duckLeft > 0 ? MUSIC_LEVEL.booth * 0.5 : MUSIC_LEVEL.booth;
       if (deterministicMath.abs(musicTarget - musicLevel) > 2e-3) {
         musicLevel += (musicTarget - musicLevel) * deterministicMath.min(1, dt * 5);
         setMusicLevel(musicLevel);
