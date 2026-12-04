@@ -6,6 +6,8 @@ node_modules/
 dist/
 game/shots/
 game/play/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
 
 # Phaser AE engine, packs, and local state (installed locally and in CI)
 phaser/
