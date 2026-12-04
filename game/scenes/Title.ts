@@ -11,8 +11,8 @@ export const Title = {
     enter(): void {
         const W = game.screen.width;
         game.background.picture('title-art', 'cover');
-        game.text(t('title.1'), W / 2, 140, { size: 64, font: 'mono-bold', color: '#f4f7fb', stroke: { color: '#0a1a3a', width: 6 } });
-        game.text(t('title.2'), W / 2, 222, { size: 96, font: 'mono-bold', color: '#74d0f5', stroke: { color: '#0a1a3a', width: 7 } });
+        game.text(t('title.1'), W / 2, 140, { size: fitSize(t('title.1'), 680, 64, 36), font: 'mono-bold', color: '#f4f7fb', stroke: { color: '#0a1a3a', width: 6 } });
+        game.text(t('title.2'), W / 2, 222, { size: fitSize(t('title.2'), 680, 96, 48), font: 'mono-bold', color: '#74d0f5', stroke: { color: '#0a1a3a', width: 7 } });
         game.text(t('title.sub'), W / 2, 290, { size: fitSize(t('title.sub'), 680, 20, 12), font: 'mono-bold', color: '#ffffff', stroke: { color: '#000000', width: 3 } });
         const start = (tutorial: boolean): void => newGame(tutorial);   // team select first, then the run
         const seen = game.save.read('tutorial-seen', false);
