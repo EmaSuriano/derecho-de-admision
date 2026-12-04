@@ -103,29 +103,39 @@ Useful commands:
 ### Prerequisites
 
 - **Node.js 20**, the version GitHub Actions uses to build the game.
-- A **Phaser AE** login. The engine and expansion packs are not in the repository. A local Phaser AE login provides a token; export it as `PHASER_AE_TOKEN` when you install them. Never commit the token, paste it into chat, or check in `phaser/` or `node_modules/`.
+- A **Phaser AE** account. The engine, expansion packs, and local project record are not in the repository.
 
-### Install
+### First-time local setup
 
-From the repository root:
+Run these commands from the repository root. The CLI opens a browser for sign-in, then builds a temporary sibling project to download the local-only Phaser files. Copy only those generated files into this checkout:
 
 ```sh
 npm install --no-save @phaser-ae/cli@0.8.1
-node scripts/ci-setup.mjs
+npx -y @phaser-ae/cli login
+npx -y @phaser-ae/cli build stamp-the-barra ../stamp-the-barra-ae-setup
+cp -R ../stamp-the-barra-ae-setup/phaser .
+cp -R ../stamp-the-barra-ae-setup/game/node_modules game/
+mkdir -p .phaser
+cp ../stamp-the-barra-ae-setup/.phaser/build.json .phaser/
 ```
 
-`scripts/ci-setup.mjs` uses `PHASER_AE_TOKEN` to download the Phaser AE engine into `phaser/` and to fetch the packs named in `game/manifest.json`. If the token is missing, the script exits with an error and does not install anything.
+The temporary build creates a Phaser AE build-room record but does not publish a game version. Keep the temporary folder until the copy commands finish; it can then be removed. These setup commands are only needed once per checkout. They assume `phaser/`, `game/node_modules/`, and `.phaser/build.json` are not already present.
 
-If `phaser/` is already present from a previous setup, you can skip this and go straight to the commands below.
+For CI, `node scripts/ci-setup.mjs` installs the engine and packs from `game/manifest.json` using `PHASER_AE_TOKEN`. Never commit the token or check in `phaser/` or `node_modules/`.
 
-### Commands
+### Run locally
 
-Run these from the repository root.
+From the repository root, start the game and open [http://localhost:4173](http://localhost:4173). The server rebuilds when game code changes; press Ctrl+C to stop it.
+
+```sh
+npm run -s serve
+```
+
+### Other commands
 
 | Command | What it does |
 | --- | --- |
 | `npm run -s build` | Typecheck and bundle the game into `dist/`. This is the same command CI uses. |
-| `npm run -s serve` | Serve the game at `http://localhost:4173` and rebuild when the code changes. |
 | `npm run -s smoke` | Build, then play the game headless for a short run and report PASS or FAIL. |
 | `npm run -s play -- "<steps>"` | Open the game in a browser with a held clock, for screenshots and scripted checks. `npm run -s play -- stop` closes it. |
 | `npm run -s typecheck` | TypeScript only, no bundle. |

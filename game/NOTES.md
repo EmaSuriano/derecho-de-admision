@@ -52,7 +52,7 @@
 - v2 pack replaces v1 (same 53 names); v1 backup in /workspace/stamp-the-barra/art-v1-backup/. Home colours are blue+yellow (club name still CELESTE).
 - Doc cards now carry ghost handwriting: papers.ts `wipe()` patches it with the card's paper colour (PAPER) before the real text; FIELDS are the tap rects (captions use the top CAP_H=11 px). Member card is dark blue so its text is white.
 - Newspaper masthead/headline are drawn in End.ts; Ledger title sits in the green banner (y 90-150) and the stats start at y 178.
-- Desk: turnstile block on the left, plaque text "PUERTA #n" at PLAQUE; desk papers clamp to x >= DESK_LEFT-10+w/2.
+- Desk: turnstile block on the left; desk papers clamp to x >= DESK_LEFT-10+w/2.
 - pad-cursor hotspot is the fingertip (mark offset +10,+16).
 
 

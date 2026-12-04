@@ -1,4 +1,4 @@
-# stamp-the-barra — composed engine
+# Derecho de Admisión — composed engine
 
 **Start with [make-a-2d-game.md](make-a-2d-game.md), and read it whole:** the whole surface in one page. The other pages are reference: look a thing up there when the page sends you, or for a pack you added.
 
