@@ -21,7 +21,7 @@ const f = (key: string, x: number, y: number, w: number, h: number): Field => ({
 // Where each field's text sits on the Artist's blank cards (doc-*.png): the rectangle is what a tap lands on.
 export const FIELDS: Record<DocKind, Field[]> = {
     id: [f('id:photo', 22, 58, 68, 96), f('id:name', 100, 50, 128, 26), f('id:birth', 100, 76, 128, 26), f('id:city', 100, 102, 128, 26),
-        f('id:expiry', 100, 128, 84, 26), f('id:badge', 100, 156, 84, 22)],
+        f('id:expiry', 100, 128, 84, 26), f('id:sex', 188, 128, 40, 26), f('id:badge', 100, 156, 84, 22)],
     ticket: [f('ticket:name', 108, 28, 164, 26), f('ticket:date', 108, 56, 76, 26), f('ticket:gate', 188, 56, 34, 26),
         f('ticket:section', 226, 56, 46, 26), f('ticket:crest', 34, 32, 64, 64), f('ticket:club', 28, 100, 78, 18)],
     member: [f('member:name', 134, 18, 150, 28), f('member:number', 134, 120, 76, 28), f('member:renewal', 212, 120, 74, 28),
@@ -203,6 +203,7 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
             slot('id:birth', t('cap.born'), formatDate(p.id.birth), 14, false);
             slot('id:city', t('cap.city'), p.id.city, 14, false);
             slot('id:expiry', t('cap.expires'), formatDate(p.id.expiry), 14, false);
+            slot('id:sex', t('cap.sex'), p.id.sex, 14, false);
             const faint = p.id.faint && !look.revealed ? (look.lamp ? 0.5 : 0.14) : 1;
             drawBadge(ctx, 102, 158, 19, 18, p.id.badge, faint);
             ctx.save(); ctx.globalAlpha = faint; put(ctx, clubOf(p.id.badge).name, 126, 172, 60, 12, '#202020', 7); ctx.restore();

@@ -132,6 +132,7 @@ const T = {
     'cap.born': ['BORN', 'NACIÓ'],
     'cap.city': ['ISSUED IN', 'EMITIDO EN'],
     'cap.expires': ['EXPIRES', 'VENCE'],
+    'cap.sex': ['SEX', 'SEXO'],
     'cap.holder': ['HOLDER', 'TITULAR'],
     'cap.match': ['MATCH', 'FECHA'],
     'cap.gate': ['GATE', 'PUERTA'],

@@ -2,6 +2,7 @@ import { game } from './engine.js';
 import { FAMILY_STATES, MEMBERS, has, resetRun, run, setFamilyState, startDay, type FamilyState, type FanType, type Member, type Upgrade } from './run.js';
 import { booth, shift } from './scenes/Play.js';
 import { lang, setLang } from './i18n.js';
+import { auditFanGenders } from './fans.js';
 
 /** The design's debug controls (gdd: Debug controls), added at boot so they work from any screen. */
 const SAVED_PER_DAY = 14;   // what an average player has put by after each day
@@ -62,6 +63,7 @@ export function addDebugControls(): void
         else booth.spawnFan(type);
         return `next fan ${type}`;
     } });
+    game.cheats.add({ name: 'audit-names', does: 'Generate n fans and report name, face and DNI sex mismatches', args: 'n (default 200)', run: n => auditFanGenders(Number(n) || 200) });
     game.cheats.add({ name: 'kickoff-rush', does: 'Start the Kickoff Rush now', run: () => { toPlay(); booth.rush(); return 'rush'; } });
     game.cheats.add({ name: 'infinite-citations', does: 'Citations print but count for nothing', run: () => { run.infiniteCitations = !run.infiniteCitations; }, on: () => run.infiniteCitations });
     game.cheats.add({ name: 'unlimited-time', does: 'The shift clock stops', run: () => { run.unlimitedTime = !run.unlimitedTime; }, on: () => run.unlimitedTime });
