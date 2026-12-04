@@ -1,0 +1,52 @@
+name: Deploy PR previews
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - closed
+
+concurrency: preview-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # The engine and packs are not in the repo. Fork PRs do not get
+      # PHASER_AE_TOKEN, so this step will fail there; that is expected.
+      - name: Install Phaser AE engine and packs
+        if: github.event.action != 'closed'
+        env:
+          PHASER_AE_TOKEN: ${{ secrets.PHASER_AE_TOKEN }}
+        run: |
+          npm install --no-save @phaser-ae/cli@0.8.1
+          node scripts/ci-setup.mjs
+
+      - name: Build
+        if: github.event.action != 'closed'
+        run: npm run -s build
+
+      - name: Prepare Pages artifact
+        if: github.event.action != 'closed'
+        run: touch dist/.nojekyll
+
+      - name: Deploy preview
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: ./dist
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
