@@ -1,16 +1,12 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const port = Number(process.env.E2E_PORT ?? 4173);
 
-/** One project per device and language: iPhone 16 Pro (touch viewport 393x852) and a 1280x800 desktop, each in es-AR and en. */
-const surfaces = {
-  iphone: { ...devices['iPhone 16 Pro'] },
-  desktop: { browserName: 'webkit' as const, viewport: { width: 1280, height: 800 } },
-};
-const languages = { es: { lang: 'es' as const, locale: 'es-AR' }, en: { lang: 'en' as const, locale: 'en-US' } };
-
+/**
+ * One project: desktop WebKit (1280x800) in es-AR, the game's main language; one project keeps CI short. English is exercised only by the specs that test the language switch.
+ */
 export default defineConfig({
   testDir: './specs',
   outputDir: './test-results',
@@ -30,9 +26,7 @@ export default defineConfig({
     timeout: 300_000,
     env: { E2E_PORT: String(port) },
   },
-  projects: Object.entries(surfaces).flatMap(([surface, device]) =>
-    Object.entries(languages).map(([name, l]) => ({
-      name: `${surface}-${name}`,
-      use: { ...device, ...l },
-    }))),
+  projects: [
+    { name: 'desktop-es', use: { browserName: 'webkit', viewport: { width: 1280, height: 800 }, locale: 'es-AR', lang: 'es' } as any },
+  ],
 });

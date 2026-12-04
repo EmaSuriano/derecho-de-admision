@@ -16,7 +16,7 @@ export type Shift = {
   bookTab: number; phase: 'waiting' | 'inspect' | 'stamping' | 'leaving' | 'closed'; clock: number; rush: boolean; queue: number;
   stamp: 'approved' | 'denied' | null;
   fan: { type: string; name: string; flaw: string | null } | null;
-  bookOpen: boolean; tutorialStep: number; selected: string | null;
+  bookOpen: boolean; tutorialStep: number; selected: string | null; started: boolean; briefing: boolean;
 };
 export type Today = { pay: number; bribes: number; dock: number; citations: number; correct: number; wrong: number; correctDenials: number; fans: number; missed: string[]; banked: boolean };
 export type State = {
@@ -120,7 +120,25 @@ export class Driver {
    * Advance until a scene is current. Loading a scene's art is real asynchronous work that game time does not drive,
    * so this one is bounded by the wall clock (generous: a loaded CI machine), not by game seconds.
    */
-  async untilScene(name: string, withinMs = 45_000): Promise<void> {
+  async untilScene(name: string, withinMs = 45_000, { keepBrief = false } = {}): Promise<void> {
+    await this.rawUntilScene(name, withinMs);
+    // since PR #23 every match day opens on the morning briefing and the clock waits for it: confirm it, as a player would
+    if (name === 'play' && !keepBrief) await this.startShift();
+  }
+  /** Wait for the morning briefing at the booth, then confirm it (the debug `start-shift`, same as pressing Empezar). */
+  async startShift(): Promise<void> {
+    const s = await this.until('the morning briefing or a running shift', st => !!st.shift && (st.shift.briefing || st.shift.started), { within: 10 });
+    if (s.shift!.briefing) { await this.cheat('start-shift'); await this.advance(0.3); }
+    // from day 3 El Turco's morning note (PR #18) pops up 0.7 s into the shift; read it away like a player
+    if ((await this.state()).day >= 3) { await this.advance(1); await this.dismissNotes(); }
+  }
+  /** Close any note that is up (El Turco's notes, capo cards on the ledger). */
+  async dismissNotes(): Promise<number> {
+    let n = 0;
+    while (n < 6 && (await this.cheat('capo-note-close')) === 'closed') { n++; await this.advance(0.3); }
+    return n;
+  }
+  private async rawUntilScene(name: string, withinMs: number): Promise<void> {
     const t0 = Date.now();
     while ((await this.scene()) !== name) {
       if (Date.now() - t0 > withinMs) throw new Error(`timed out waiting for scene "${name}" (now "${await this.scene()}")`);
@@ -250,6 +268,8 @@ export class Driver {
   async closeShift(): Promise<void> {
     await this.cheat('win-day');
     await this.untilScene('ledger');
+    await this.advance(1);
+    await this.dismissNotes();
   }
 }
 void S;

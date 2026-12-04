@@ -4,7 +4,7 @@ Playwright + WebKit, driving the built game (`dist/`) through `window.game`, its
 `game.inspect()`. See the main README, "End-to-end tests", for how to run them.
 
 ```
-playwright.config.ts   four projects: iphone-es, iphone-en, desktop-es, desktop-en; serves dist/ via support/serve.mjs
+playwright.config.ts   one project, desktop-es (desktop WebKit 1280x800, es-AR); serves dist/ via support/serve.mjs
 support/driver.ts      Driver: boot, advance(), until(), tap/drag/key, state(), widgets(), docs(), journeys
 support/fixtures.ts    `game` fixture: a booted Driver; fails the test on any console error / failed request
 support/strings.ts     the few on-screen words the tests rely on, [en, es-AR]

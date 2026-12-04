@@ -24,9 +24,13 @@ test.describe('club rivalries', () => {
 
   test('on day 8 supporting Unión the radio announces the derby against Colón', async ({ game }) => {
     await game.startDay('union', 8);
-    await game.advance(7);   // the radio announces the fixture a few seconds into the shift
-    expect(await game.hasText(/COL[ÓO]N/)).toBe(true);
-    expect(await game.hasText(/cl[aá]sico/i)).toBe(true);
+    // the radio announces the fixture a few seconds into the shift; it scrolls, so watch for it
+    let heard = false;
+    for (let t = 0; t < 14 && !heard; t += 0.5) {
+      await game.advance(0.5);
+      heard = (await game.hasText(/COL[ÓO]N/)) && (await game.hasText(/cl[aá]sico/i));
+    }
+    expect(heard).toBe(true);
   });
 });
 

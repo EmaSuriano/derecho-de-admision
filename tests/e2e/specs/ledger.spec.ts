@@ -78,17 +78,21 @@ test.describe('the end-of-day ledger', () => {
     expect((await game.state()).outcome).toBe('evicted');
   });
 
-  test('a booth upgrade can be bought with spare savings, once', async ({ game, lang }) => {
+  test('the booth shop (PR #19): Abrir la tienda opens it; an upgrade is bought from its detail panel, once', async ({ game }) => {
     await game.startDay('boca', 1);
     await game.cheat('give-money');
     await game.closeShift();
-    await game.advance(1);
-    await game.click(new RegExp(word('upgradeFaster', lang), 'i'));
-    const s = await game.state();
-    expect(s.upgrades).toEqual(['faster-stamp']);
-    expect(s.savings).toBe(105 - 40);
-    // a second tap on the same (now disabled) upgrade changes nothing
-    await game.click(new RegExp(word('upgradeFaster', lang), 'i'));
-    expect((await game.state()).savings).toBe(105 - 40);
+    await game.click(/Abrir la tienda/i);
+    await game.advance(0.5);
+    expect(JSON.parse(await game.cheat('shop-state')).shopOpen).toBe(true);
+    await game.cheat('shop-detail termo-mate');   // the panel the card's "¿Qué hace?" button opens
+    await game.advance(0.5);
+    await game.click(/Comprar · 12/);
+    await game.advance(0.5);
+    const st = JSON.parse(await game.cheat('shop-state'));
+    expect(st.owned).toEqual(['termo-mate']);
+    expect(st.states['termo-mate']).toBe('owned');
+    expect(st.savings).toBe(105 - 12);
+    expect(st.states['termo-mate-ii'], 'tier II unlocks on night 3').toBe('locked');
   });
 });
