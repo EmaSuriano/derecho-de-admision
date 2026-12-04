@@ -1,4 +1,4 @@
-# Builds game/upgradeLines.ts from Hooligan's /workspace/sella-la-barra/upgrade-lines.json (every string is his, unedited).
+# Builds game/upgradeLines.ts from Hooligan's content/dialogue/upgrade-lines.json (every string is his, unedited).
 import json, sys
 src, out = sys.argv[1], sys.argv[2]
 d = json.load(open(src))
@@ -6,7 +6,7 @@ j = lambda v: json.dumps(v, ensure_ascii=False)
 pair = lambda o: [o['en'], o['es']]
 n_lines = 0
 with open(out, 'w') as f:
-    f.write("// Booth upgrades: dialogue and shop texts from Hooligan, generated from /workspace/sella-la-barra/upgrade-lines.json\n")
+    f.write("// Booth upgrades: dialogue and shop texts from Hooligan, generated from content/dialogue/upgrade-lines.json\n")
     f.write("// by build_upgrade_lines.py. Pairs are [en, es]; lists are [en[], es[]], index-aligned like i18n L. Do not edit by hand: change the JSON and regenerate.\n\n")
     f.write("export type Pair = readonly [string, string];\n\n")
     f.write("/** Name, blurb, the `detail` panel text and the purchase barks of each shop item (ids as in upgrades-data.ts). */\n")

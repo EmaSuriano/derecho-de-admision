@@ -1,4 +1,4 @@
-# Stamp the Barra: a Phaser AE game
+# Derecho de Admisión: a Phaser AE game
 
 This folder holds one game and the engine it is built with. It was made by `phaser-ae` (the Phaser AE CLI), which
 is also how it publishes to phaser.io.

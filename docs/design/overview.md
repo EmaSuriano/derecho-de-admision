@@ -8,7 +8,7 @@ You are the clerk at the gate of your club's stadium in the Argentine league. Ea
 
 A run lasts eight fechas. Survive them all, still employed and still housed, with at least one family member still at home, and you win.
 
-It is a Papers, Please–style desk sim in portrait (720×1280), built with Phaser AE. The current title is **Derecho de Admisión** (Right of Admission); the repo and live URL still use **stamp-the-barra**.
+It is a Papers, Please–style desk sim in portrait (720×1280), built with Phaser AE. The current title is **Derecho de Admisión** (Right of Admission).
 
 ## Pillars
 

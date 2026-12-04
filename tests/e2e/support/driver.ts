@@ -49,8 +49,8 @@ export class Driver {
     this.watch();
     await this.page.addInitScript(([lang, seen]) => {
       // only when nothing is saved yet, so a reload keeps whatever the player (or the test) chose since
-      if (lang && localStorage.getItem('stamp-the-barra:lang') === null) localStorage.setItem('stamp-the-barra:lang', JSON.stringify(lang));
-      if (seen && localStorage.getItem('stamp-the-barra:tutorial-seen') === null) localStorage.setItem('stamp-the-barra:tutorial-seen', 'true');
+      if (lang && localStorage.getItem('derecho-de-admision:lang') === null) localStorage.setItem('derecho-de-admision:lang', JSON.stringify(lang));
+      if (seen && localStorage.getItem('derecho-de-admision:tutorial-seen') === null) localStorage.setItem('derecho-de-admision:tutorial-seen', 'true');
     }, [savedLang, seenTutorial] as const);
     await this.page.goto('/');
     await this.page.waitForFunction(() => { const g = (window as any).game; return !!g && g.isReady === true && g.scenes.current === 'title'; }, null, { timeout: 60_000 });
@@ -93,7 +93,7 @@ export class Driver {
     const norm = (x: string) => x.replace(/\s+/g, ' ').toLowerCase();
     return norm((await this.texts()).join(' ')).includes(norm(phrase));
   }
-  localStorage(key: string): Promise<string | null> { return this.page.evaluate(k => localStorage.getItem(`stamp-the-barra:${k}`), key); }
+  localStorage(key: string): Promise<string | null> { return this.page.evaluate(k => localStorage.getItem(`derecho-de-admision:${k}`), key); }
 
   // ---- driving it -----------------------------------------------------------------------------------------------
   cheat(command: string): Promise<string> {

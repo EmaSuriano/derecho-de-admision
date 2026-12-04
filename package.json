@@ -1,8 +1,8 @@
 {
-  "name": "stamp-the-barra",
+  "name": "derecho-de-admision",
   "private": true,
   "type": "module",
-  "description": "Derecho de Admisión (Right of Admission): a Phaser AE game, formerly Stamp the Barra",
+  "description": "Derecho de Admisión (Right of Admission): a Phaser AE game",
   "scripts": {
     "build": "node phaser/bin/bake.mjs build game dist",
     "smoke": "node phaser/bin/bake.mjs smoke game",

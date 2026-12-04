@@ -1,4 +1,4 @@
-# Stamp the Barra: prototype notes
+# Derecho de Admisión: prototype notes
 
 ## How to test it
 - Scenes: `title`, `play` (the Ticket Booth), `ledger` (End-of-Day Family Ledger), `pause`, `end`.
@@ -49,7 +49,7 @@
 - Rules persist from the day they are added (rival ban from day 3 on). Dismissal = 5 docked citations across the run.
 
 ## Art v2 (Phase 5)
-- v2 pack replaces v1 (same 53 names); v1 backup in /workspace/stamp-the-barra/art-v1-backup/. Home colours are blue+yellow (club name still CELESTE).
+- v2 pack replaces v1 (same 53 names); v1 backup kept outside the repo. Home colours are blue+yellow (club name still CELESTE).
 - Doc cards now carry ghost handwriting: papers.ts `wipe()` patches it with the card's paper colour (PAPER) before the real text; FIELDS are the tap rects (captions use the top CAP_H=11 px). Member card is dark blue so its text is white.
 - Newspaper masthead/headline are drawn in End.ts; Ledger title sits in the green banner (y 90-150) and the stats start at y 178.
 - Desk E, "Boletería de barrio" (game/desk/layout.ts): a rustic desk, no turnstile and no door plaque. The info slate (SLATE) shows RIVAL/VS + the opponent's name, FECHA/MATCH DAY + the day, then the stadium and its city; every label is an i18n text object, nothing is baked into the art. The three stamp plates (PLATES) are 3-frame strips: normal / pressed (stamp or book held; the stamp dips 3 px) / disabled (nobody to judge). Papers clamp to the pad: x >= DESK_LEFT-10+w/2, y <= DESK_BOTTOM-h/2+8.
@@ -88,7 +88,7 @@
   ("¿Qué hace?"); tap, long press (0.45 s), hover and gamepad focus show the same detail (effect, limits, prerequisite, cost, unlock night).
   States: owned, locked ("Unlocks on night N"), needs (prerequisite), can't afford, buyable. Upgrades are permanent for the run. No shop on night 8.
 - **All prices, unlock nights, prerequisites and odds are in `upgrades-data.ts`** (`UPGRADES`, `TERMO_SECONDS`, `CONFESS_CHANCE`, `WINK_CHANCE`, `GAUCHITO_WORST_FIRST`, `CONFESS_DENY_BONUS`).
-  Texts are Hooligan's, generated into `upgradeLines.ts` (`/workspace/sella-la-barra/upgrade-lines.json`); `cheat shop-audit` checks the numbers in the texts against the table.
+  Texts are Hooligan's, generated into `upgradeLines.ts` (`content/dialogue/upgrade-lines.json`); `cheat shop-audit` checks the numbers in the texts against the table.
 - Logic in `upgrades.ts`: Termo y mate (+10 s, II +10 s more, rush unchanged), Estampita (cancels the worst bad capo card landing tonight, once a night, hooked in `capo.ts`),
   Foto de Leo Mattioli (a flawed fan may confess: 15%, autografiada 25%; a confessed denial pays +3 not +5, approving him is a citation with no warning, he never bribes)
   and the muchacho wink (20% / 35%). Only fans with a confession line (8 flaw kinds), no rivals, flares or muchachos, can confess.

@@ -1,6 +1,6 @@
 # Dialogue and internationalization
 
-*Shipped. Player-facing copy is always a pair `[english, es-AR]`. First launch with no saved language is **es-AR**, whatever the browser language is (`initLang` in `game/i18n.ts`). A later choice is saved under the `stamp-the-barra:` save prefix, alongside the last club and mute.*
+*Shipped. Player-facing copy is always a pair `[english, es-AR]`. First launch with no saved language is **es-AR**, whatever the browser language is (`initLang` in `game/i18n.ts`). A later choice is saved under the `derecho-de-admision:` save prefix, alongside the last club and mute.*
 
 ## Where lines live
 
@@ -31,7 +31,7 @@ python -X utf8 content/dialogue/build_capo_lines.py content/dialogue/capo-lines.
 python -X utf8 content/dialogue/build_upgrade_lines.py content/dialogue/upgrade-lines.json game/upgradeLines.ts
 ```
 
-Running the capo and upgrade generators on the committed JSON reproduces the shipped `.ts` files exactly. The generated file headers still name the old `/workspace/sella-la-barra/` path; that is cosmetic. Keep both languages in lockstep, and run `cheat shop-audit` / `shop-lines-audit` after changing upgrade numbers or confession lines.
+Running the capo and upgrade generators on the committed JSON reproduces the shipped `.ts` files exactly. Keep both languages in lockstep, and run `cheat shop-audit` / `shop-lines-audit` after changing upgrade numbers or confession lines.
 
 ## Voice
 

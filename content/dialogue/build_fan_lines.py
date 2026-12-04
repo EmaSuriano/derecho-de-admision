@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Build fan-lines.md and fan-lines.json for Stamp the Barra / Sella la Barra."""
+"""Build fan-lines.md and fan-lines.json for Derecho de Admisión."""
 from __future__ import annotations
 import json
 from pathlib import Path
@@ -1071,8 +1071,8 @@ def counts():
 
 data = {
     "meta": {
-        "game": "Stamp the Barra",
-        "title_es": "Sellá la Barra",
+        "game": "Derecho de Admisión",
+        "title_es": "Derecho de Admisión",
         "voice": "Argentine barra brava, rioplatense voseo and lunfardo, rude and funny football banter. English is localized terrace talk, not a literal translation. Never call the clerk 'portero' / 'goalkeeper' / 'porter': it is el de la boletería / the ticket booth guy.",
         "i18n_format": DROP_IN_NOTE,
         "brand_tokens": TEMPLATE_NOTE,
@@ -1185,7 +1185,7 @@ def bullets(lines, indent=""):
 md = []
 A = md.append
 
-A("# Fan lines — Sellá la Barra / Stamp the Barra")
+A("# Fan lines — Derecho de Admisión")
 A("")
 A("Dialogue pool for the ticket-booth clerk game. Voice: Argentine barra brava, rioplatense with voseo and lunfardo, rude and funny football banter. English is **localized**, not literal: the same attitude should land for a speaker who doesn't know lunfardo. Keep `choripán`, club nicknames, `DNI`, `barra`, and `amargos` where they already read well.")
 A("")

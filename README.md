@@ -1,12 +1,12 @@
 # Derecho de Admisión
 
-*(Right of Admission; formerly Stamp the Barra)*
+*(Right of Admission)*
 
 Un juego de escritorio en la puerta del estadio: revisás papeles, sellás entradas y mantenés a tu familia a lo largo de ocho fechas de la liga argentina. Arranca en español (es-AR).
 
 A match-day desk game at the stadium gate: you check papers, stamp the tickets, and keep your family housed through eight fixtures of the Argentine league.
 
-**[Play the game](https://emasuriano.github.io/stamp-the-barra/)**
+**[Play the game](https://emasuriano.github.io/derecho-de-admision/)**
 
 <p align="center">
   <img src="docs/images/title.png" alt="Title screen: Derecho de Admisión, in Spanish" width="280">
@@ -18,7 +18,7 @@ A match-day desk game at the stadium gate: you check papers, stamp the tickets, 
   <img src="docs/images/papers.png" alt="A DNI, a match ticket and a membership pass laid out on the desk" width="200">
 </p>
 
-The GitHub repository, Pages site, and saved-settings keys still use the original project id `stamp-the-barra`, so existing saves and the play URL stay as they are.
+The GitHub repository, Pages site, and saved-settings keys still use the original project id `derecho-de-admision`, so existing saves and the play URL stay as they are.
 
 ## The game
 
@@ -112,11 +112,11 @@ Run these commands from the repository root. The CLI opens a browser for sign-in
 ```sh
 npm install --no-save @phaser-ae/cli@0.8.1
 npx -y @phaser-ae/cli login
-npx -y @phaser-ae/cli build stamp-the-barra ../stamp-the-barra-ae-setup
-cp -R ../stamp-the-barra-ae-setup/phaser .
-cp -R ../stamp-the-barra-ae-setup/game/node_modules game/
+npx -y @phaser-ae/cli build derecho-de-admision ../derecho-de-admision-ae-setup
+cp -R ../derecho-de-admision-ae-setup/phaser .
+cp -R ../derecho-de-admision-ae-setup/game/node_modules game/
 mkdir -p .phaser
-cp ../stamp-the-barra-ae-setup/.phaser/build.json .phaser/
+cp ../derecho-de-admision-ae-setup/.phaser/build.json .phaser/
 ```
 
 The temporary build creates a Phaser AE build-room record but does not publish a game version. Keep the temporary folder until the copy commands finish; it can then be removed. These setup commands are only needed once per checkout. They assume `phaser/`, `game/node_modules/`, and `.phaser/build.json` are not already present.
@@ -203,7 +203,7 @@ To add a string:
 
 Club colours that vary per club are stored on the club itself (`words: [en, es-AR]` in `game/clubs.ts`) rather than as i18n keys. Fan excuses, reactions, chants and taunts live in `game/fanLines.ts` and are wired through `i18n.ts`.
 
-The language is stored under the `stamp-the-barra:` save prefix, alongside the last club and mute. A first launch with no saved language is always es-AR.
+The language is stored under the `derecho-de-admision:` save prefix, alongside the last club and mute. A first launch with no saved language is always es-AR.
 
 ### Adding a club
 
@@ -219,7 +219,7 @@ Capacity tiers are derived from the stadium (or from a shared ground): under 30,
 
 ## Deployment
 
-Production is **GitHub Pages**, from the `gh-pages` branch, at [https://emasuriano.github.io/stamp-the-barra/](https://emasuriano.github.io/stamp-the-barra/).
+Production is **GitHub Pages**, from the `gh-pages` branch, at [https://emasuriano.github.io/derecho-de-admision/](https://emasuriano.github.io/derecho-de-admision/).
 
 A push to `main` (or a manual run of the workflow) triggers `.github/workflows/deploy.yml`: Node 20, `npm install --no-save @phaser-ae/cli@0.8.1`, `node scripts/ci-setup.mjs` with the `PHASER_AE_TOKEN` repository secret, `npm run -s build`, then [JamesIves/github-pages-deploy-action](https://github.com/JamesIves/github-pages-deploy-action) publishes `dist/` to `gh-pages`. The deploy leaves the existing `pr-preview/` folder in place (`clean-exclude`).
 
@@ -227,7 +227,7 @@ Each pull request also runs the end-to-end tests, via `.github/workflows/e2e.yml
 
 Each pull request also gets a preview, via `.github/workflows/preview.yml` and [rossjrw/pr-preview-action](https://github.com/rossjrw/pr-preview-action). After the workflow has run, the preview is at:
 
-`https://emasuriano.github.io/stamp-the-barra/pr-preview/pr-N/`
+`https://emasuriano.github.io/derecho-de-admision/pr-preview/pr-N/`
 
 (replace `N` with the pull request number). Closing the PR removes that preview. Pull requests from forks do not receive `PHASER_AE_TOKEN`, so their preview build is expected to fail.
 
@@ -239,8 +239,8 @@ Branch off the latest `origin/main` in a new git worktree, rather than switching
 
 ```sh
 git fetch origin
-git worktree add ../stb-wt-<topic> -b feature/<topic> origin/main
-cd ../stb-wt-<topic>
+git worktree add ../dda-wt-<topic> -b feature/<topic> origin/main
+cd ../dda-wt-<topic>
 # …make the change, then:
 git add <only the files for this change>
 git commit -m "<a short description of this change>"

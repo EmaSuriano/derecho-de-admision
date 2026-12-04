@@ -38,7 +38,7 @@ export const composed = createGame({"width":720,"height":1280,"fit":"letterbox",
     .use(audio())
     .use(ui())
     .use(tween())
-    .use(save({"namespace":"stamp-the-barra"}))
+    .use(save({"namespace":"derecho-de-admision"}))
     .use(backdrops())
     .use(backdropSky())
     .use(backdropStars())

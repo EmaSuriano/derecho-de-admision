@@ -1,4 +1,4 @@
-# Fan lines — Sellá la Barra / Stamp the Barra
+# Fan lines — Derecho de Admisión
 
 Dialogue pool for the ticket-booth clerk game. Voice: Argentine barra brava, rioplatense with voseo and lunfardo, rude and funny football banter. English is **localized**, not literal: the same attitude should land for a speaker who doesn't know lunfardo. Keep `choripán`, club nicknames, `DNI`, `barra`, and `amargos` where they already read well.
 

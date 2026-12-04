@@ -1,4 +1,4 @@
-// Booth upgrades: dialogue and shop texts from Hooligan, generated from /workspace/sella-la-barra/upgrade-lines.json
+// Booth upgrades: dialogue and shop texts from Hooligan, generated from content/dialogue/upgrade-lines.json
 // by build_upgrade_lines.py. Pairs are [en, es]; lists are [en[], es[]], index-aligned like i18n L. Do not edit by hand: change the JSON and regenerate.
 
 export type Pair = readonly [string, string];
