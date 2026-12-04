@@ -1,30 +1,29 @@
 // Every player-facing word, in English and in Spanish as spoken in Argentina (es-AR: voseo, hinchada, socio, DNI, fecha...).
-// Each entry is [en, es]; `{name}` marks a value filled in by t(). The language is remembered like mute, and defaults to the
-// browser's: any Spanish (es-*) becomes es-AR, everything else English.
+// Each entry is [en, es]; `{name}` marks a value filled in by t(). The language is remembered like mute. A saved choice
+// wins; otherwise the first launch is es-AR, whatever the browser language is.
 import { game } from './engine.js';
 import { brand } from './config.js';
 
 export type Lang = 'en' | 'es';
-let current: Lang = 'en';
+let current: Lang = 'es';
 
 export const lang = (): Lang => current;
 const idx = (): 0 | 1 => (current === 'es' ? 1 : 0);
 
-/** The saved language, else the browser's (es-* gives es-AR), else English. Call once at boot. */
+/** The saved language, or es-AR when none has been chosen yet. Call once at boot. */
 export function initLang(): void
 {
     const saved = game.save.read<string>('lang', '');
-    if (saved === 'en' || saved === 'es') { current = saved; return; }
-    const nav = typeof navigator !== 'undefined' ? (navigator.languages?.[0] ?? navigator.language ?? '') : '';
-    current = /^es\b/i.test(nav) ? 'es' : 'en';
+    current = (saved === 'en' || saved === 'es') ? saved : 'es';
 }
 export function setLang(l: Lang): void { current = l; game.save.write('lang', l); }
 export const toggleLang = (): void => setLang(current === 'es' ? 'en' : 'es');
 
 const T = {
     // title and menus
-    'title.1': ['STAMP THE', 'SELLÁ LA'],
-    'title.2': ['BARRA', 'BARRA'],
+    'title.full': ['Right of Admission', 'Derecho de Admisión'],
+    'title.1': ['RIGHT OF', 'DERECHO DE'],
+    'title.2': ['ADMISSION', 'ADMISIÓN'],
     'title.sub': ['A match-day desk at the stadium gate', 'El puesto de la puerta, un día de partido'],
     'btn.start': ['Start', 'Empezar'],
     'btn.how': ['How to Play', 'Cómo se juega'],

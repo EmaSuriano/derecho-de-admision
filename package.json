@@ -2,7 +2,7 @@
   "name": "stamp-the-barra",
   "private": true,
   "type": "module",
-  "description": "Stamp the Barra: a Phaser AE game",
+  "description": "Derecho de Admisión (Right of Admission): a Phaser AE game, formerly Stamp the Barra",
   "scripts": {
     "build": "node phaser/bin/bake.mjs build game dist",
     "smoke": "node phaser/bin/bake.mjs smoke game",
