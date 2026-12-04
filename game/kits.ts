@@ -1,6 +1,6 @@
 // The home shirts the fans wear: each club's colours and pattern, with no sponsors.
-// The 22 pickable clubs (and the four opponent-only crest clubs) are drawn from the Liga Profesional
-// kit grid Ema supplied; Arsenal, Colón and Patronato, which are not on that grid, were looked up.
+// The 24 pickable clubs and the three opponent-only crest clubs. Most kits are drawn from the Liga Profesional
+// kit grid Ema supplied; Arsenal, Colón, Patronato and Ferro, which are not on that grid, were looked up or given by Ema.
 
 import { originalOf } from './artsrc.js';
 import { REAL_CLUBS, homeNow } from './config.js';
@@ -36,6 +36,7 @@ const KIT: Record<string, Kit> = {
     'central-cordoba': { pattern: 'stripes', base: '#1a1a1e', secondary: '#ffffff', trim: '#1a1a1e', count: 8 },
     defensa:          { pattern: 'solid',   base: '#f0d420', secondary: '#1f9a4a', trim: '#1f7a3a' },
     estudiantes:      { pattern: 'stripes', base: '#d02828', secondary: '#ffffff', trim: '#d02828', count: 7 },
+    ferro:            { pattern: 'solid',   base: '#007f3b', secondary: '#ffffff', trim: '#ffffff' },
     gimnasia:         { pattern: 'band',    base: '#f4f4f0', secondary: '#1a2a6a', trim: '#1a2a6a', band: [0.28, 0.50] },
     huracan:          { pattern: 'solid',   base: '#f4f4f0', secondary: '#d02828', trim: '#d02828' },
     independiente:    { pattern: 'solid',   base: '#d4181f', secondary: '#ffffff', trim: '#ffffff' },
@@ -50,10 +51,10 @@ const KIT: Record<string, Kit> = {
     talleres:         { pattern: 'stripes', base: '#1a2a6a', secondary: '#ffffff', trim: '#1a2a6a', count: 8 },
     union:            { pattern: 'stripes', base: '#c43040', secondary: '#ffffff', trim: '#c43040', count: 7 },
     velez:            { pattern: 'vee',     base: '#f4f4f0', secondary: '#1a46a0', trim: '#1a46a0', veeW: 0.155, tip: 0.62 },
+    colon:            { pattern: 'halves',  base: '#d02828', secondary: '#141414', trim: '#141414' },
     // opponent-only crest clubs
     'godoy-cruz':     { pattern: 'stripes', base: '#1a46a0', secondary: '#ffffff', trim: '#1a46a0', count: 13 },
     arsenal:          { pattern: 'sash',    base: '#6eb4e0', secondary: '#d02828', trim: '#6eb4e0', sash: 'tl-br', sashW: 0.16 },
-    colon:            { pattern: 'halves',  base: '#d02828', secondary: '#141414', trim: '#141414' },
     patronato:        { pattern: 'stripes', base: '#d02828', secondary: '#141414', trim: '#141414', count: 8 },
 };
 

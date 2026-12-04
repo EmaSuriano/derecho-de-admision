@@ -11,7 +11,7 @@ if (mode !== 'on' && mode !== 'off') { console.error('usage: node art-sets/switc
 const root = process.cwd();
 const set = path.join(root, 'art-sets', mode === 'on' ? 'real' : 'fiction', 'art');
 const dest = path.join(root, 'game', 'assets', 'art');
-const CRESTS = ['aldosivi', 'argentinos', 'arsenal', 'atletico-tucuman', 'banfield', 'boca', 'central-cordoba', 'colon', 'defensa', 'estudiantes', 'gimnasia', 'godoy-cruz', 'huracan', 'independiente', 'lanus', 'newells', 'patronato', 'platense', 'racing', 'river', 'rosario-central', 'san-lorenzo', 'sarmiento', 'talleres', 'union', 'velez'];
+const CRESTS = ['aldosivi', 'argentinos', 'arsenal', 'atletico-tucuman', 'banfield', 'boca', 'central-cordoba', 'colon', 'defensa', 'estudiantes', 'ferro', 'gimnasia', 'godoy-cruz', 'huracan', 'independiente', 'lanus', 'newells', 'patronato', 'platense', 'racing', 'river', 'rosario-central', 'san-lorenzo', 'sarmiento', 'talleres', 'union', 'velez'];
 
 fs.rmSync(path.join(dest, 'crests'), { recursive: true, force: true });
 fs.cpSync(set, dest, { recursive: true });

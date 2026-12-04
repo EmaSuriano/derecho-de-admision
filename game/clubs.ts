@@ -2,7 +2,7 @@
 // Pure data, no imports, so config.ts, days.ts and the scenes can all read it.
 //
 // Only clubs with a crest are listed. A club is PICKABLE (the player can support it) when Ema's stadium list also gave it a
-// stadium; the four crest clubs that are not on her list (Arsenal, Colón, Godoy Cruz, Patronato) are opponents only.
+// stadium; three crest clubs not on that list (Arsenal, Godoy Cruz, Patronato) are opponents only. Colón and Ferro were added later with their own grounds, so they are pickable.
 
 export type Tier = 'small' | 'mid' | 'large';
 export type Stadium = { name: string; short: string; capacity: number; province: string };
@@ -53,6 +53,9 @@ export const CLUB_DATA: ClubData[] = [
         stadium: S('José María Minella', 'JOSÉ M. MINELLA', 35354, 'Buenos Aires'), rival: { slug: 'sarmiento', kind: 'caliente' } },
     { slug: 'argentinos', name: 'ARGENTINOS', proper: 'Argentinos', a: '#d02828', b: '#ffffff', words: ['red-and-white', 'rojo y blanco'],
         stadium: S('Diego Armando Maradona (La Paternal)', 'DIEGO A. MARADONA', 24380, 'CABA'), rival: { slug: 'velez', kind: 'caliente' } },
+    // Clásico del Oeste is Vélez (already in the game). Vélez's day-8 fixture stays Argentinos, so that club's existing derby and taunts are unchanged.
+    { slug: 'ferro', name: 'FERRO', proper: 'Ferro', a: '#007f3b', b: '#ffffff', words: ['green-and-white', 'verde y blanco'],
+        stadium: S('Arquitecto Ricardo Etcheverri (Caballito)', 'ARQ. R. ETCHEVERRI', 24442, 'CABA'), rival: { slug: 'velez', kind: 'clasico' } },
     // Tigre (the real clásico) has no crest: re-pointed to Vélez, the nearest crest club in Greater Buenos Aires.
     { slug: 'platense', name: 'PLATENSE', proper: 'Platense', a: '#6b4a2a', b: '#ffffff', words: ['brown-and-white', 'marrón y blanco'],
         stadium: S('Ciudad de Vicente López', 'CIUDAD DE VICENTE LÓPEZ', 28530, 'Buenos Aires'), rival: { slug: 'velez', kind: 'caliente' } },
@@ -62,6 +65,8 @@ export const CLUB_DATA: ClubData[] = [
         stadium: S('Eva Perón', 'EVA PERÓN', 22000, 'Buenos Aires'), rival: { slug: 'aldosivi', kind: 'caliente' } },
     { slug: 'atletico-tucuman', name: 'ATL. TUCUMÁN', proper: 'Atlético Tucumán', a: '#6cb4ee', b: '#ffffff', words: ['sky-blue-and-white', 'celeste y blanco'],
         stadium: S('José Fierro (Monumental José Fierro)', 'MONUMENTAL J. FIERRO', 32700, 'Tucumán'), rival: { slug: 'central-cordoba', kind: 'caliente' } },
+    { slug: 'colon', name: 'COLÓN', proper: 'Colón', a: '#d02828', b: '#141414', words: ['red-and-black', 'rojo y negro'],
+        stadium: S('Brigadier General Estanislao López (Cementerio de los Elefantes)', 'BRIGADIER LÓPEZ', 33716, 'Santa Fe'), rival: { slug: 'union', kind: 'clasico' } },
     { slug: 'union', name: 'UNIÓN', proper: 'Unión', a: '#d02828', b: '#ffffff', words: ['red-and-white', 'rojo y blanco'],
         stadium: S('15 de Abril', '15 DE ABRIL', 26000, 'Santa Fe'), rival: { slug: 'colon', kind: 'clasico' } },
     { slug: 'defensa', name: 'DEFENSA', proper: 'Defensa', a: '#f2c218', b: '#1f9a4a', words: ['yellow-and-green', 'amarillo y verde'],
@@ -70,7 +75,6 @@ export const CLUB_DATA: ClubData[] = [
         stadium: S('Madre de Ciudades', 'MADRE DE CIUDADES', 30000, 'Santiago del Estero'), rival: { slug: 'atletico-tucuman', kind: 'caliente' } },
     // crest clubs that are not on Ema's stadium list: opponents only
     { slug: 'arsenal', name: 'ARSENAL', proper: 'Arsenal', a: '#7ab0e0', b: '#d02828', words: ['sky-blue-and-red', 'celeste y rojo'], stadium: null },
-    { slug: 'colon', name: 'COLÓN', proper: 'Colón', a: '#d02828', b: '#141414', words: ['red-and-black', 'rojo y negro'], stadium: null, rival: { slug: 'union', kind: 'clasico' } },
     { slug: 'godoy-cruz', name: 'GODOY CRUZ', proper: 'Godoy Cruz', a: '#1a46a0', b: '#ffffff', words: ['blue-and-white', 'azul y blanco'], stadium: null },
     { slug: 'patronato', name: 'PATRONATO', proper: 'Patronato', a: '#d02828', b: '#141414', words: ['red-and-black', 'rojo y negro'], stadium: null },
 ];

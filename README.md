@@ -30,7 +30,7 @@ The first launch is always in Spanish (es-AR), even if the browser is in English
 
 ## How to play
 
-1. **Pick your club.** After Start, you choose one of the 22 clubs that have both a crest and a stadium in the game. That stadium is your gate. Its size changes how dense the queue is and how much rent costs that night (22 / 25 / 28). Day 8 is always a derby against that club's rival.
+1. **Pick your club.** After Start, you choose one of the 24 clubs that have both a crest and a stadium in the game. That stadium is your gate. Its size changes how dense the queue is and how much rent costs that night (22 / 25 / 28). Day 8 is always a derby against that club's rival.
 2. **Work the booth.** Drag papers from the tray onto the desk (or tap a paper in the tray). Open the Daily Rulebook and compare each document to today's rules: the date on the ticket, an expired DNI, a name or photo that does not match, a closed gate or section, a forged crest, a barred away fan, and later a vaccination card, a membership pass, a VIP guest list or a press credential.
 3. **Question, then stamp.** Tap a field and then a second field (another paper, a rule, or the fan at the window) to question it. Stamp **Approved** or **Denied** on the ticket (or on the DNI if the fan has no ticket). Slide a stamped paper back to the tray to let the fan through or turn them away.
 4. **Collect your pay, then pay the bills.** A correctly handled fan is worth 5 coins, plus 1 per paper beyond the two everyone shows, and plus 2 during a kickoff rush. Denying a fan who actually has a flaw is worth an extra 5. A bribe, if you take it, is 15. A wrong decision prints a citation.
@@ -56,7 +56,7 @@ The game is a 720×1280 portrait layout and works with a mouse or a finger.
 
 ## Features
 
-- **22 clubs to support**, each with its real stadium, capacity and day-8 rival. Four further clubs (Arsenal, Colón, Godoy Cruz, Patronato) appear only as opponents. Club crests, names and colours come from `game/clubs.ts`.
+- **24 clubs to support**, each with its real stadium, capacity and day-8 rival. Three further clubs (Arsenal, Godoy Cruz, Patronato) appear only as opponents. Club crests, names and colours come from `game/clubs.ts`.
 - **Club kits on the fans.** Home and away supporters wear that club's shirt pattern (River's sash, Boca's gold band, Vélez's V, Newell's halves, and so on). About one home fan in five wears a plain shirt in the club colour, so the queue does not look cloned.
 - **Spanish (es-AR) by default**, with a full English translation (voseo, *hinchada*, *socio*, DNI, *fecha*).
 - **Fan dialogue** by Hooligan: flawed fans offer an excuse that matches their flaw, valid fans greet you, and they react when you let them in or turn them away. Every so often (about every 16 seconds) someone in the queue shouts, chants for your club, or taunts its rival — more often on a derby day.

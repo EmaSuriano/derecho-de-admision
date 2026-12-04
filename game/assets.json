@@ -392,6 +392,16 @@
       },
       {
         "kind": "binary",
+        "key": "src-crest-ferro",
+        "url": "assets/art/crests/ferro.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-ferro",
+        "url": "assets/art/crests/small/ferro.png"
+      },
+      {
+        "kind": "binary",
         "key": "src-crest-gimnasia",
         "url": "assets/art/crests/gimnasia.png"
       },
@@ -569,6 +579,126 @@
         "kind": "binary",
         "key": "src-queue-fan",
         "url": "assets/art/queue-fan.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f1",
+        "url": "assets/art/fan/fan-face-f1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f2",
+        "url": "assets/art/fan/fan-face-f2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f3",
+        "url": "assets/art/fan/fan-face-f3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f4",
+        "url": "assets/art/fan/fan-face-f4.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f5",
+        "url": "assets/art/fan/fan-face-f5.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f6",
+        "url": "assets/art/fan/fan-face-f6.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f7",
+        "url": "assets/art/fan/fan-face-f7.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f8",
+        "url": "assets/art/fan/fan-face-f8.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-f1",
+        "url": "assets/art/fan/fan-hair-f1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-f2",
+        "url": "assets/art/fan/fan-hair-f2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-f3",
+        "url": "assets/art/fan/fan-hair-f3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-f4",
+        "url": "assets/art/fan/fan-hair-f4.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-f5",
+        "url": "assets/art/fan/fan-hair-f5.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-f6",
+        "url": "assets/art/fan/fan-hair-f6.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-f7",
+        "url": "assets/art/fan/fan-hair-f7.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-f8",
+        "url": "assets/art/fan/fan-hair-f8.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m1",
+        "url": "assets/art/fan/fan-face-m1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m2",
+        "url": "assets/art/fan/fan-face-m2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m3",
+        "url": "assets/art/fan/fan-face-m3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m4",
+        "url": "assets/art/fan/fan-face-m4.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-m1",
+        "url": "assets/art/fan/fan-hair-m1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-m2",
+        "url": "assets/art/fan/fan-hair-m2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-m3",
+        "url": "assets/art/fan/fan-hair-m3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-m4",
+        "url": "assets/art/fan/fan-hair-m4.png"
       }
     ]
   }
