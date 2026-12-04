@@ -10,14 +10,15 @@
   Gamepad: left stick moves a cursor, hold A to drag, A to select.
 - Debug controls (backquote or `cheat`): autopilot on|off, sim-report <day|clear>, match-day n, screen title|ledger|pause|end, end-screen win|lose,
   give faster-stamp|desk-lamp, give-money, set-family <partner|parent|child> <healthy|hungry|cold|sick|lost>,
-  spawn-fan home|rival|vip|press|bribe, kickoff-rush, infinite-citations, unlimited-time, free-needs, win-day,
+  spawn-fan home|rival|vip|press|bribe [valid|flawed], kickoff-rush, infinite-citations, unlimited-time, free-needs, win-day,
   lose-citation, end-run. `inspect` reports run + shift state (phase, fan, flaw, docs, tutorial step).
 - Inspect ids: doc-id, doc-ticket, doc-member, doc-vip, doc-press, doc-vax (pictures paper-*), fan, rulebook, book-closed,
   stamp-approve, stamp-deny, banknote, citation (picture slip), bubble (picture speech).
 
 ## Economy (tuned with `cheat autopilot on` + `cheat sim-report <day>`; the clerk model is ~80% accurate)
-- Pay 5 per fan, plus 1 per paper beyond two (PAY_PER_EXTRA_DOC in run.ts, 0 turns it off), +2 in the rush, bribe 15, dock 5.
-- Rent 25, food 5 per family member (15), heat 8/12/16 by day, medicine 10, start savings 5.
+- Pay 5 per correctly handled fan, plus 1 per paper beyond two (PAY_PER_EXTRA_DOC in run.ts, 0 turns it off), +2 in the rush, bribe 15, dock 5.
+- A correct denial (the fan actually has a flaw) also awards DENY_BONUS (game/config.ts, 5) on top of that pay, with no cap per shift. There is no reason-picker: stamping DENIED on a flawed fan is the right reason. Denying a valid fan is still a citation and pays nothing.
+- Rent is unchanged here (22/25/28 by stadium tier, or 25 with fictional clubs). Food 5 per family member (15), heat 8/12/16 by day, medicine 10, start savings 5.
 - Nightly surplus of the model clerk, 14 shifts a day (flat +5): d1 +5.6, d2 -5.1, d3 -1.7, d4 -14.1, d5 -14.0, d6 -11.1, d7 -19.0, d8 -11.4.
   With +1 per extra paper: d1 +5.6, d2 -5.1, d3 +5.7, d4 -1.8, d5 -1.8, d6 +1.6, d7 -8.0, d8 +2.4 (about a third of nights short).
 
@@ -78,3 +79,6 @@
 - The slot id 'home' is the chosen club; the art is tinted at runtime (blue = a, gold = b). brand() rewrites CELESTE/ESTADIO CELESTE.
 - Days 1-7 other crest clubs (no repeats, never the rival); day 8 derby. Away tickets days 1-2; away ban from day 3. Forged ticket crest from day 2. Shared-ground twist only Estudiantes/Gimnasia on day 8.
 - Title, closed rulebook and the open rulebook page use neutral AFA (celeste and white) art and are not tinted with the chosen club. In-booth views, tickets and home jerseys still tint as before.
+
+## Deny bonus
+- DENY_BONUS = 5 in game/config.ts. Awarded on top of normal pay when the player denies a fan who actually has a flaw. Tracked as today.correctDenials; net() adds correctDenials * DENY_BONUS. The booth shows a brief +5 by the coin counter; the ledger has its own line (CORRECT DENIALS × N / RECHAZOS CORRECTOS × N, and +5N). DayLog records correctDenials for later economy retunes. Rent is not changed in this change.

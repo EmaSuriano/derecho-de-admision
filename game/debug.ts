@@ -56,12 +56,14 @@ export function addDebugControls(): void
         if (game.scenes.current === 'ledger') game.scenes.go('ledger');
         return `${member} ${state}`;
     } });
-    game.cheats.add({ name: 'spawn-fan', does: 'Send that kind of fan to the window next', args: 'type: home, rival, vip, press or bribe', run: t => {
+    game.cheats.add({ name: 'spawn-fan', does: 'Send that kind of fan to the window next', args: 'type: home, rival, vip, press or bribe; valid or flawed (optional)', run: (t, flag) => {
         const type = (['home', 'rival', 'vip', 'press', 'bribe'].includes(t ?? '') ? t : 'home') as FanType;
+        const flawed = flag === 'flawed' ? true : flag === 'valid' ? false : undefined;
         run.nextFan = type;
+        run.nextFlawed = flawed ?? null;
         if (!inPlay()) { run.tutorial = false; game.scenes.go('play'); }
-        else booth.spawnFan(type);
-        return `next fan ${type}`;
+        else booth.spawnFan(type, flawed);
+        return `next fan ${type}${flawed === true ? ' flawed' : flawed === false ? ' valid' : ''}`;
     } });
     game.cheats.add({ name: 'audit-names', does: 'Generate n fans and report name, face and DNI sex mismatches', args: 'n (default 200)', run: n => auditFanGenders(Number(n) || 200) });
     game.cheats.add({ name: 'kickoff-rush', does: 'Start the Kickoff Rush now', run: () => { toPlay(); booth.rush(); return 'rush'; } });
@@ -87,7 +89,7 @@ export function addDebugControls(): void
         const rows = run.log.filter(l => !a || l.day === Number(a));
         const n = rows.length || 1, avg = (f: (l: typeof rows[number]) => number): string => (rows.reduce((t, l) => t + f(l), 0) / n).toFixed(1);
         const short = rows.filter(l => l.income < l.cost).length;
-        return `${rows.length} shifts: fans ${avg(l => l.fans)}, right ${avg(l => l.correct)}, income ${avg(l => l.income)}, cost ${avg(l => l.cost)}, `
+        return `${rows.length} shifts: fans ${avg(l => l.fans)}, right ${avg(l => l.correct)}, denials ${avg(l => l.correctDenials ?? 0)}, income ${avg(l => l.income)}, cost ${avg(l => l.cost)}, `
             + `surplus ${avg(l => l.income - l.cost)}, short ${short}/${rows.length}, in 0..5 ${rows.filter(l => l.income - l.cost >= 0 && l.income - l.cost <= 5).length}`;
     } });
 

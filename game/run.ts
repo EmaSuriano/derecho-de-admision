@@ -1,7 +1,7 @@
 // The run: everything that carries from one match day to the next, in one object a debug control can set.
 import { game } from './engine.js';
 import { dayInfo, drawFixtures, setHomeClub, type DayLists } from './days.js';
-import { REAL_CLUBS, homeNow } from './config.js';
+import { DENY_BONUS, REAL_CLUBS, homeNow } from './config.js';
 import { CAPACITY_TIERS, clubData, tierOf } from './clubs.js';
 import { tintHomeArt, untintHomeArt } from './artsrc.js';
 import { t, type Key } from './i18n.js';
@@ -11,6 +11,7 @@ export const START_SAVINGS = 5;
 export const FREE_WARNINGS = 2;        // each day's first citations only warn
 export const DISMISS_LIMIT = 5;        // docked citations across the run before dismissal
 export const PAY_PER_FAN = 5;
+export { DENY_BONUS };
 export const RUSH_BONUS = 2;
 export const CITATION_DOCK = 5;
 export const PAY_PER_EXTRA_DOC = 1;    // tuning option: extra pay per paper beyond the two a fan always shows (off: the designer's flat +5)
@@ -36,10 +37,10 @@ export type Kin = { strain: number; need: 'hungry' | 'cold' };
 
 export type Today = {
     pay: number; bribes: number; dock: number; citations: number;
-    correct: number; wrong: number; fans: number; missed: string[]; banked: boolean;
+    correct: number; wrong: number; correctDenials: number; fans: number; missed: string[]; banked: boolean;
 };
 
-export type DayLog = { day: number; fans: number; correct: number; wrong: number; income: number; cost: number; strikes: number };
+export type DayLog = { day: number; fans: number; correct: number; wrong: number; correctDenials: number; income: number; cost: number; strikes: number };
 
 export type Run = {
     day: number;
@@ -60,11 +61,12 @@ export type Run = {
     unlimitedTime: boolean;
     freeNeeds: boolean;
     nextFan: FanType | null;    // a debug control sends this kind next
+    nextFlawed: boolean | null; // debug: the next fan is valid (false) or carries a flaw (true); null leaves it to chance
     autopilot: boolean;         // debug: a ~80%-accurate clerk plays the shift, for tuning
     log: DayLog[];              // fans handled and money made per shift, for tuning the economy
 };
 
-const newToday = (): Today => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, fans: 0, missed: [], banked: false });
+const newToday = (): Today => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, correctDenials: 0, fans: 0, missed: [], banked: false });
 
 const fresh = (): Run => ({
     day: 1,
@@ -85,6 +87,7 @@ const fresh = (): Run => ({
     unlimitedTime: false,
     freeNeeds: false,
     nextFan: null,
+    nextFlawed: null,
     autopilot: false,
     log: [],
 });
@@ -160,7 +163,7 @@ export function costs(): Costs
 }
 
 /** What the day earned, after citation deductions. */
-export const net = (): number => Math.max(0, run.today.pay + run.today.bribes - run.today.dock);
+export const net = (): number => Math.max(0, run.today.pay + run.today.bribes + run.today.correctDenials * DENY_BONUS - run.today.dock);
 
 /**
  * The night: the chosen needs are paid, an unmet one strains the family. Food weighs on the child, heat on the
