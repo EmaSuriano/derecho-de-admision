@@ -14,8 +14,8 @@ import { noteOpen, showNotes, type NoteSpec } from '../capoNote.js';
 import { CONFESS_DENY_BONUS } from '../upgrades-data.js';
 import { spawnPerks, type Perks } from '../perkProps.js';
 import { hasConfessed, logShiftStart, noteConfessedDenial, rollConfession, rollWink, shiftBonus } from '../upgrades.js';
-import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_BOTTOM, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PLAQUE, DESK_LEFT, PRINTER_POS, QUEUE_Y, RADIO_POS,
-    SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW } from '../desk/layout.js';
+import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PLAQUE, PRINTER_POS, QUEUE_Y, RADIO_POS,
+    SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW, W, H } from '../desk/layout.js';
 
 /**
  * The Ticket Booth Screen: one match day's shift. Fans come to the window one at a time; their papers land in the
@@ -248,17 +248,25 @@ export const Play = {
             for (const sl of DESK_SLOTS) if (!s.docs.some(d => d.onDesk && Math.abs(d.tx - sl.x) < 60 && Math.abs(d.ty - sl.y) < 60)) return sl;
             return { x: 360 + game.rng.between(-60, 60), y: 820 + game.rng.between(-60, 60) };
         };
-        const clampDesk = (d: Doc): void => {
+        const clampPos = (d: Doc, x: number, y: number): { x: number; y: number } => {
             const { w, h } = DOC_SIZE[d.kind];
-            d.sprite.x = Math.max(DESK_LEFT - 10 + w / 2, Math.min(720 - w / 2, d.sprite.x));   // never over the turnstile's plaque
-            d.sprite.y = Math.max(DESK_TOP + h / 2 - 20, Math.min(DESK_BOTTOM - h / 2, d.sprite.y));
+            // the whole visible table: full width, from just under the pass tray to the bottom of the desk, never off-screen or under the HUD
+            return {
+                x: Math.max(w / 2, Math.min(W - w / 2, x)),
+                y: Math.max(DESK_TOP + h / 2 - 20, Math.min(H - h / 2, y)),
+            };
+        };
+        const clampDesk = (d: Doc): void => {
+            const p = clampPos(d, d.sprite.x, d.sprite.y);
+            d.sprite.x = p.x; d.sprite.y = p.y;
         };
         const toDesk = (d: Doc, at?: { x: number; y: number }): void => {
             d.onDesk = true; front(d.sprite);
-            const to = at ?? freeSlot();
+            const raw = at ?? freeSlot();
+            const to = clampPos(d, raw.x, raw.y);
             d.tx = to.x; d.ty = to.y;
             game.sound.play('paper');
-            game.tween.to(d.sprite, { x: to.x, y: to.y, scale: 1 }, { duration: 0.2, ease: 'easeOutQuad', onComplete: () => clampDesk(d) });
+            game.tween.to(d.sprite, { x: to.x, y: to.y, scale: 1 }, { duration: 0.2, ease: 'easeOutQuad' });
             checkTutorial();
         };
         const toTray = (d: Doc): void => {
@@ -693,18 +701,18 @@ export const Play = {
 
         // ---------------------------------------------------------------- input
         const press = (x: number, y: number): Held | null => {
-            // the topmost paper or the open book under the cursor
+            // the topmost paper or the open book under the cursor — papers win over the stamps and the closed book so a document can be picked up anywhere on the table
             const under: { z: number; held: Held }[] = [];
             for (const d of s.docs) if (inside(docRect(d), x, y) && s.phase !== 'leaving')
                 under.push({ z: d.sprite.z, held: { kind: 'doc', doc: d, sx: x, sy: y, ox: d.sprite.x - x, oy: d.sprite.y - y, moved: false } });
             if (s.bookOpen && inside(bookRect(), x, y)) under.push({ z: book.z, held: { kind: 'tap', sx: x, sy: y, moved: false, tap: () => tapBook(x, y) } });
+            if (under.length) return under.sort((a, b) => b.z - a.z)[0].held;
             for (const w of ['approve', 'deny'] as const) {
                 const sp = stamps[w];
                 if (Math.abs(x - sp.x) < 55 && Math.abs(y - sp.y) < 62) return { kind: 'stamp', which: w, sx: x, sy: y, moved: false };
             }
             if (Math.abs(x - bookClosed.x) < 75 && Math.abs(y - bookClosed.y) < 55) return { kind: 'tap', sx: x, sy: y, moved: false, tap: toggleBook };
-            if (noteIcon && !under.length && Math.abs(x - noteIcon.x) < 48 && Math.abs(y - noteIcon.y) < 32) return { kind: 'tap', sx: x, sy: y, moved: false, tap: reopenNote };
-            if (under.length) return under.sort((a, b) => b.z - a.z)[0].held;
+            if (noteIcon && Math.abs(x - noteIcon.x) < 48 && Math.abs(y - noteIcon.y) < 32) return { kind: 'tap', sx: x, sy: y, moved: false, tap: reopenNote };
             const b = s.bribe;
             if (b?.alive && !s.bribeTaken && Math.abs(x - b.x) < 45 && Math.abs(y - b.y) < 25) return { kind: 'bribe', sx: x, sy: y, ox: b.x - x, oy: b.y - y, moved: false };
             if (s.fan && s.phase === 'inspect' && inside(fanMark().at(), x, y)) return { kind: 'tap', sx: x, sy: y, moved: false, tap: () => pick(fanMark()) };
@@ -786,7 +794,7 @@ export const Play = {
                     }
                 }
                 if (h.moved) {
-                    if (h.kind === 'doc') { h.doc.sprite.x = c.x + h.ox; h.doc.sprite.y = c.y + h.oy; }
+                    if (h.kind === 'doc') { h.doc.sprite.x = c.x + h.ox; h.doc.sprite.y = c.y + h.oy; clampDesk(h.doc); }
                     else if (h.kind === 'stamp' && s.phase === 'inspect') { stamps[h.which].x = c.x; stamps[h.which].y = c.y - 40; }
                     else if (h.kind === 'bribe' && s.bribe?.alive) { s.bribe.x = c.x + h.ox; s.bribe.y = c.y + h.oy; s.bribe.scale = 1; }
                 }
