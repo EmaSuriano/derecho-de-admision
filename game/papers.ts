@@ -5,7 +5,8 @@ import { clubOf, colorsOf, formatDate, type Club } from './days.js';
 import { fitSize, t, tk } from './i18n.js';
 import { REAL_CLUBS, homeName, homeNow, stadiumName } from './config.js';
 import { HAIRS, SKINS, type DocKind, type Face, type Fan } from './fans.js';
-import { blit, blitCrop, blitRecolored, hasSource } from './artsrc.js';
+import { faceArt, hairArt } from './fanParts.js';
+import { blit, blitCrop, blitRecolored, clubTinted, hasSource, originalOf } from './artsrc.js';
 import { blitKit, blitQueueKit, kitOf, plainShirt } from './kits.js';
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -46,8 +47,10 @@ const CAP_H = 11;
 
 /** Is this colour light enough that white print on it would not read? */
 export const isLight = (hex: string): boolean => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.6; };
-/** The membership card's own colour: the Artist's blue for Boca, otherwise the home club's colour (artsrc.ts tintHomeArt). */
-const memberPaper = (): string => (homeNow.slug === 'boca' || !REAL_CLUBS ? PAPER.member : clubOf('home').a);
+/** The club a membership pass belongs to: the crest printed on it ('home' is the followed club). */
+const memberClub = (crest: string): Club => clubOf(crest);
+/** Artist-blue for a Boca pass (or the fictional set); otherwise that club's own colour. */
+const memberPaper = (crest: string): string => (!REAL_CLUBS || memberClub(crest).crest === 'boca' ? PAPER.member : memberClub(crest).a);
 
 
 // ------------------------------------------------------------------ faces
@@ -114,8 +117,11 @@ export function drawBadge(ctx: Ctx, x: number, y: number, w: number, h: number, 
 
 export type DocLook = { faded: boolean; lamp: boolean; stamp: 'approved' | 'denied' | null; stampOn: StampKind; revealed: boolean };
 
-/** The Artist's face and hair parts for a face: skin picks the head (1-4), the hair style picks the hair (1-4). */
-const headOf = (face: Face): { head: string; hair: string } => ({ head: `fan-face-${(face.skin % 4) + 1}`, hair: `fan-hair-${(face.style % 4) + 1}` });
+/** The Artist's face and hair parts for a face: `head` and `hairdo` are the part ids, with the old skin/style indexes as a fallback. */
+const headOf = (face: Face): { head: string; hair: string } => ({
+    head: faceArt(face.head ?? String((face.skin % 4) + 1)),
+    hair: hairArt(face.hairdo ?? String((face.style % 4) + 1)),
+});
 
 /** A photo: the head and hair parts, cropped to the photo box (the crop is the same for every part, so they line up). */
 function photo(ctx: Ctx, face: Face, x: number, y: number, w: number, h: number): void
@@ -128,7 +134,7 @@ function photo(ctx: Ctx, face: Face, x: number, y: number, w: number, h: number)
     // the crop keeps the box's shape: a tall box shows the head and shoulders, a wide one shows more of either side
     let sw = 144, sh = Math.min(230, 144 * h / w);
     if (w / h > 144 / 180) { sh = 180; sw = 180 * w / h; }
-    const sx = 150 - sw / 2, sy = 24;
+    const sx = 150 - sw / 2, sy = 14;
     const ok = blitCrop(ctx, head, sx, sy, sw, sh, x, y, w, h);
     if (ok) blitCrop(ctx, hair, sx, sy, sw, sh, x, y, w, h);
     else drawFace(ctx, face, x + w / 2, y + h * 0.5, Math.min(w, h) / 17);   // no art loaded: the stand-in face
@@ -160,11 +166,15 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
     const gold = fade ? '#3a2204a0' : '#2e1a04';
     game.paint(`paper-${kind}`, w, h, ctx => {
         ctx.imageSmoothingEnabled = false;
-        if (!blit(ctx, `doc-${kind}`, 0, 0, w, h)) {   // no card art loaded: a plain stand-in
-            ctx.fillStyle = PAPER[kind]; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#00000080'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, w - 2, h - 2);
+        // A membership pass is painted from the Artist's original, in the colours of the club printed on it,
+        // not the globally home-tinted doc-member (artsrc.ts tintHomeArt), which is only for the followed club.
+        const memberSrc = kind === 'member' && REAL_CLUBS ? (memberClub(p.member.crest).crest === 'boca' ? originalOf('doc-member') : (clubTinted('doc-member', memberClub(p.member.crest).a, memberClub(p.member.crest).b) ?? originalOf('doc-member'))) : undefined;
+        if (memberSrc) ctx.drawImage(memberSrc, 0, 0, w, h);
+        else if (!blit(ctx, `doc-${kind}`, 0, 0, w, h)) {   // no card art loaded: a plain stand-in
+            ctx.fillStyle = kind === 'member' ? memberPaper(p.member.crest) : PAPER[kind]; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#00000080'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, w - 2, h - 2);
         }
         const fl = (key: string): Field => FIELDS[kind].find(x => x.key === key) ?? FIELDS[kind][0];
-        const paper = kind === 'member' ? memberPaper() : PAPER[kind];
+        const paper = kind === 'member' ? memberPaper(p.member.crest) : PAPER[kind];
         const memberLight = kind === 'member' && paper !== PAPER.member && isLight(paper);
         const capInk = kind === 'member' ? (memberLight ? '#30303a' : '#c8d8f0') : kind === 'vip' ? '#3a2204' : '#40404a';
         const valInk = kind === 'member' ? (memberLight ? '#101018' : '#ffffff') : kind === 'vip' ? gold : ink;
@@ -229,11 +239,12 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
             slot('member:name', t('cap.member'), p.member.name.toUpperCase(), 14, false);
             slot('member:number', t('cap.number'), p.member.number, 13, false);
             slot('member:renewal', t('cap.renew'), formatDate(p.member.renewal), 13, false);
-            // the card's own art carries the home crest: a fan's home crest is that one, drawn once; any other club's crest replaces it
-            if (p.member.crest !== 'home' || (REAL_CLUBS && homeNow.slug !== 'boca')) {
-                blitCrop(ctx, 'doc-member', 176, 46, 4, 70, 190, 46, 62, 70);   // the art's band and blue, stretched over the baked crest
+            // the art bakes Boca's crest; keep it on a Boca pass, otherwise cover it and draw the club this pass claims
+            if (REAL_CLUBS && memberClub(p.member.crest).crest !== 'boca') {
+                if (memberSrc) ctx.drawImage(memberSrc, 176, 46, 4, 70, 190, 46, 62, 70);
+                else blitCrop(ctx, 'doc-member', 176, 46, 4, 70, 190, 46, 62, 70);
                 drawBadge(ctx, 201, 57, 40, 48, p.member.crest, 1);
-                put(ctx, clubOf(p.member.crest).name, 221, 114, 58, 8, memberLight ? '#101018' : '#ffffff', 6, 'center');
+                put(ctx, memberClub(p.member.crest).name, 221, 114, 58, 8, memberLight ? '#101018' : '#ffffff', 6, 'center');
             }
         } else if (kind === 'vip') {
             put(ctx, docTitle('vip'), 16, 31, 108, 13, '#f0c850', 8);

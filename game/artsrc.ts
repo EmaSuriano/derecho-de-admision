@@ -1,6 +1,7 @@
 import { game } from './engine.js';
 import type { Ctx } from './papers.js';
 import { CREST_SLUGS } from './clubs.js';
+import { NEW_PART_SOURCES } from './fanParts.js';
 
 /**
  * Pictures the game paints ON TOP OF (a document's blank card, the speech bubble, the fan's parts): they are loaded as
@@ -13,6 +14,7 @@ export const SOURCES = [
     'fan/fan-body-home', 'fan/fan-body-rival', 'fan/fan-body-vip', 'fan/fan-body-press',
     'fan/fan-face-1', 'fan/fan-face-2', 'fan/fan-face-3', 'fan/fan-face-4',
     'fan/fan-hair-1', 'fan/fan-hair-2', 'fan/fan-hair-3', 'fan/fan-hair-4',
+    ...NEW_PART_SOURCES,
     // the stadium through the window, again as a source: the booth repaints it with the home club's crest on the stand and its name on a banner
     'view-sunny', 'view-dusk', 'view-rain', 'queue-fan',
     // the real club crests (assets.json lists them only when REAL_CLUBS is on, see art-sets/switch.mjs): every club in clubs.ts
@@ -130,4 +132,37 @@ export function tintHomeArt(a: string, b: string): void
         cc.putImageData(img, 0, 0);
         bitmaps.set(name, c);
     }
+}
+
+/**
+ * A copy of an Artist source with Boca blue/gold shifted to a club's colours, leaving the stored
+ * home-tinted bitmaps alone. Used for a membership pass, which belongs to the club printed on it.
+ */
+export function clubTinted(name: string, a: string, b: string): Pic | undefined
+{
+    const src = originals.get(name);
+    if (!src || typeof OffscreenCanvas === 'undefined') return src;
+    const refV = TINTED[name] ?? 0.86;
+    const ta = rgb(a), tb = rgb(b);
+    const c = new OffscreenCanvas(src.width, src.height), cc = c.getContext('2d')!;
+    cc.drawImage(src, 0, 0);
+    const img = cc.getImageData(0, 0, c.width, c.height), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        const r = d[i], g = d[i + 1], bl = d[i + 2];
+        const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), v = mx / 255, sat = mx === 0 ? 0 : (mx - mn) / mx;
+        if (sat < 0.4) continue;
+        let h: number;
+        if (mx === r) h = 60 * (((g - bl) / (mx - mn)) % 6); else if (mx === g) h = 60 * ((bl - r) / (mx - mn) + 2); else h = 60 * ((r - g) / (mx - mn) + 4);
+        if (h < 0) h += 360;
+        if (h >= 195 && h <= 262) {
+            const k = Math.min(1.35, v / refV);
+            d[i] = Math.min(255, ta[0] * k); d[i + 1] = Math.min(255, ta[1] * k); d[i + 2] = Math.min(255, ta[2] * k);
+        } else if (h >= 38 && h <= 60 && sat > 0.5) {
+            const k = Math.min(1.1, v / 0.97);
+            d[i] = Math.min(255, tb[0] * k); d[i + 1] = Math.min(255, tb[1] * k); d[i + 2] = Math.min(255, tb[2] * k);
+        }
+    }
+    cc.putImageData(img, 0, 0);
+    return c;
 }

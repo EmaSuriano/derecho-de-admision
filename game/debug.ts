@@ -3,7 +3,7 @@ import { FAMILY_STATES, MEMBERS, has, resetRun, run, setFamilyState, startDay, t
 import { booth, shift } from './scenes/Play.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
-import { auditFanGenders } from './fans.js';
+import { auditFanGenders, auditFanParts } from './fans.js';
 import { addCapoDebug } from './capoDebug.js';
 import { capo } from './capo.js';
 
@@ -86,6 +86,7 @@ export function addDebugControls(): void
         return b ? `${b.where}|${b.fits ? 'fits' : 'OVERFLOW'}|${b.size}px|${b.lines.length}l|${b.text}` : 'none';
     } });
     game.cheats.add({ name: 'audit-names', does: 'Generate n fans and report name, face and DNI sex mismatches', args: 'n (default 200)', run: n => auditFanGenders(Number(n) || 200) });
+    game.cheats.add({ name: 'audit-parts', does: 'Roll n faces and report women with bald or facial-hair parts, plus photo-mismatch checks', args: 'n (default 20000)', run: n => auditFanParts(Number(n) || 20000) });
     game.cheats.add({ name: 'kickoff-rush', does: 'Start the Kickoff Rush now', run: () => { toPlay(); booth.rush(); return 'rush'; } });
     game.cheats.add({ name: 'infinite-citations', does: 'Citations print but count for nothing', run: () => { run.infiniteCitations = !run.infiniteCitations; }, on: () => run.infiniteCitations });
     game.cheats.add({ name: 'unlimited-time', does: 'The shift clock stops', run: () => { run.unlimitedTime = !run.unlimitedTime; }, on: () => run.unlimitedTime });
@@ -120,7 +121,7 @@ export function addDebugControls(): void
         day: run.day, savings: run.savings, upgrades: run.upgrades, docked: run.docked, totalCitations: run.totalCitations,
         today: run.today, family: run.family, rentMissed: run.rentMissed, log: run.log.slice(-8), outcome: run.outcome, tutorial: run.tutorial,
         shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,
-            fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs } : null,
+            fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, sex: shift.fan.sex, head: shift.fan.face.head, hairdo: shift.fan.face.hairdo, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs } : null,
             docs: shift.docs.map(d => ({ kind: d.kind, onDesk: d.onDesk, x: Math.round(d.sprite.x), y: Math.round(d.sprite.y) })),
             bookOpen: shift.bookOpen, tutorialStep: shift.tut, selected: shift.selected?.key ?? null } : null,
     }));

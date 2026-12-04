@@ -2,8 +2,231 @@
 
 *(Right of Admission; formerly Stamp the Barra)*
 
+Un juego de escritorio en la puerta del estadio: revisás papeles, sellás entradas y mantenés a tu familia a lo largo de ocho fechas de la liga argentina. Arranca en español (es-AR).
+
 A match-day desk game at the stadium gate: you check papers, stamp the tickets, and keep your family housed through eight fixtures of the Argentine league.
 
-The game starts in Spanish (es-AR). Use the language button on the title and pause screens for English.
+**[Play the game](https://emasuriano.github.io/stamp-the-barra/)**
 
-The GitHub repository, Pages site, and saved-settings keys still use the original project id `stamp-the-barra`, so existing saves and the Pages URL stay as they are.
+<p align="center">
+  <img src="docs/images/title.png" alt="Title screen: Derecho de Admisión, in Spanish" width="280">
+</p>
+
+<p align="center">
+  <img src="docs/images/teams.png" alt="Choose your club: Unión selected, day-8 derby against Colón" width="200">
+  <img src="docs/images/kit-river.png" alt="The booth at Más Monumental, with River fans in the red sash kit" width="200">
+  <img src="docs/images/papers.png" alt="A DNI, a match ticket and a membership pass laid out on the desk" width="200">
+</p>
+
+The GitHub repository, Pages site, and saved-settings keys still use the original project id `stamp-the-barra`, so existing saves and the play URL stay as they are.
+
+## The game
+
+You are the clerk at the gate of your club's stadium. Each morning a new *fecha* (match day) opens, the Daily Rulebook gains a tab, and a line of fans forms at the window. Some papers are genuine. Some are not. You have until kickoff to work the queue, then you take your wages home and try to cover rent, food and heat.
+
+A run lasts eight fechas. Survive them all, still employed and still housed, and you win. Too many citations, three nights without rent, or a family that does not make it through the season, and the run is over.
+
+The first launch is always in Spanish (es-AR), even if the browser is in English. A language button on the title and pause screens switches to English; a saved choice is remembered the next time you open the game.
+
+## How to play
+
+1. **Pick your club.** After Start, you choose one of the 22 clubs that have both a crest and a stadium in the game. That stadium is your gate. Its size changes how dense the queue is and how much rent costs that night (22 / 25 / 28). Day 8 is always a derby against that club's rival.
+2. **Work the booth.** Drag papers from the tray onto the desk (or tap a paper in the tray). Open the Daily Rulebook and compare each document to today's rules: the date on the ticket, an expired DNI, a name or photo that does not match, a closed gate or section, a forged crest, a barred away fan, and later a vaccination card, a membership pass, a VIP guest list or a press credential.
+3. **Question, then stamp.** Tap a field and then a second field (another paper, a rule, or the fan at the window) to question it. Stamp **Approved** or **Denied** on the ticket (or on the DNI if the fan has no ticket). Slide a stamped paper back to the tray to let the fan through or turn them away.
+4. **Collect your pay, then pay the bills.** A correctly handled fan is worth 5 coins, plus 1 per paper beyond the two everyone shows, and plus 2 during a kickoff rush. Denying a fan who actually has a flaw is worth an extra 5. A bribe, if you take it, is 15. A wrong decision prints a citation.
+
+**Citations and the night.** The first two citations each day are warnings. After that, each one docks 5 from your wages. Five docked citations across the whole run is a dismissal. At the ledger you choose what to pay: rent (22, 25 or 28, by stadium size), food (5 per family member still at home), heat (8, then 12, then 16 as the season goes on) and medicine (10) if someone is sick. Miss rent three nights in a row and the landlord changes the locks. You start a run with 5 coins in savings.
+
+**The eight fechas.** Days 1–2 are sunny and away fans may still enter. From day 3 the opponent's fans are barred, and a kickoff rush can close the shift. Later days add health, VIP and press rules; days 7–8 are played in the rain, on faded ink (the optional desk lamp helps). Day 8 is the derby final, in the rain, with only the Norte and Sur sections open.
+
+**Cómo se juega** on the title screen starts a guided first shift. **Start** does the same until you have finished that tutorial once.
+
+## Controls
+
+The game is a 720×1280 portrait layout and works with a mouse or a finger.
+
+| | |
+| --- | --- |
+| Mouse / touch | Drag papers and stamps, or tap a paper in the tray to send it to the desk. Tap two fields to question. Drag a bribe banknote onto the desk to take it. |
+| Title | **Start** or **How to Play**. Space, Enter or a gamepad Start button also begins. |
+| Rulebook | Tap the book to open it, then a tab along the top. Left / Right or Q / E (or the gamepad bumpers / D-pad) change tabs. |
+| Pause | The pause button, Esc, P, or gamepad Start. The menu has Resume, Mute, language, Main menu and Restart Run. Esc, P or gamepad B / Back closes it. Main menu asks first: a run is only kept in memory, so leaving it loses every day's progress. |
+| Gamepad | The left stick moves a cursor on the desk. A selects; hold A to drag. |
+| Mute / language | Buttons on the title screen and in the pause menu. Mute is remembered like the language and the last club you picked. |
+
+## Features
+
+- **22 clubs to support**, each with its real stadium, capacity and day-8 rival. Four further clubs (Arsenal, Colón, Godoy Cruz, Patronato) appear only as opponents. Club crests, names and colours come from `game/clubs.ts`.
+- **Club kits on the fans.** Home and away supporters wear that club's shirt pattern (River's sash, Boca's gold band, Vélez's V, Newell's halves, and so on). About one home fan in five wears a plain shirt in the club colour, so the queue does not look cloned.
+- **Spanish (es-AR) by default**, with a full English translation (voseo, *hinchada*, *socio*, DNI, *fecha*).
+- **Fan dialogue** by Hooligan: flawed fans offer an excuse that matches their flaw, valid fans greet you, and they react when you let them in or turn them away. Every so often (about every 16 seconds) someone in the queue shouts, chants for your club, or taunts its rival — more often on a derby day.
+- **A looping theme** through every screen, quieter under the crowd at the booth, plus radio chatter and booth sound effects.
+- **Optional booth upgrades** on the night ledger: a faster stamp (40) and a desk lamp (50) for faded papers.
+
+## Cheats and debug commands
+
+Debug commands live in `game/debug.ts` and are registered at boot, so they work from any screen. The Phaser AE play tool can list and run them:
+
+```sh
+npm run -s play -- "cheat"
+npm run -s play -- "cheat match-day 3"
+npm run -s play -- "cheat club river 8"
+```
+
+`game/NOTES.md` also mentions an in-game console on the backquote (`` ` ``) key.
+
+Useful commands:
+
+| Command | What it does |
+| --- | --- |
+| `match-day n` | Start fecha *n* (1–8) as a player would find it, with typical savings. |
+| `club <slug> [day]` | Support a club (`river`, `boca`, `talleres`, …) and start that fecha of a new run. |
+| `screen title\|teams\|ledger\|pause\|end` | Jump to a screen. |
+| `lang en\|es` | Set the language (a screen already open keeps its words until you enter it again). |
+| `spawn-fan home\|rival\|vip\|press\|bribe [valid\|flawed\|<flaw>]` | Send that kind of fan to the window next. |
+| `queue-shout [auto\|queue\|chant\|taunt\|flavor]` | Make someone in the queue shout now. |
+| `stamp approve\|deny` | Stamp the papers at the window. |
+| `kickoff-rush` | Start the rush now. |
+| `give faster-stamp\|desk-lamp` | Add a booth upgrade. |
+| `give-money` | Add 100 to savings. |
+| `win-day` / `lose-citation` / `end-run` / `end-screen win\|lose` | Force an outcome through the game's own path, or open the end screen. |
+| `unlimited-time` / `infinite-citations` / `free-needs` | Toggles: freeze the shift clock, ignore citation counts, or skip the night's bills. |
+| `autopilot on\|off` | An ~80% accurate clerk plays the shifts, for tuning the economy. |
+| `sim-report [day\|clear]` | Print the money and fans of shifts already played. |
+| `doc-sheet 0\|1\|10\|11\|-1` | Show papers at twice the size, or hide the sheet. |
+| `audit-names [n]` | Generate *n* fans (default 200) and report name / face / DNI sex mismatches. |
+
+`inspect` (from `npm run -s play`) reports the run and the current shift.
+
+## Development
+
+### Prerequisites
+
+- **Node.js 20**, the version GitHub Actions uses to build the game.
+- A **Phaser AE** login. The engine and expansion packs are not in the repository. A local Phaser AE login provides a token; export it as `PHASER_AE_TOKEN` when you install them. Never commit the token, paste it into chat, or check in `phaser/` or `node_modules/`.
+
+### Install
+
+From the repository root:
+
+```sh
+npm install --no-save @phaser-ae/cli@0.8.1
+node scripts/ci-setup.mjs
+```
+
+`scripts/ci-setup.mjs` uses `PHASER_AE_TOKEN` to download the Phaser AE engine into `phaser/` and to fetch the packs named in `game/manifest.json`. If the token is missing, the script exits with an error and does not install anything.
+
+If `phaser/` is already present from a previous setup, you can skip this and go straight to the commands below.
+
+### Commands
+
+Run these from the repository root.
+
+| Command | What it does |
+| --- | --- |
+| `npm run -s build` | Typecheck and bundle the game into `dist/`. This is the same command CI uses. |
+| `npm run -s serve` | Serve the game at `http://localhost:4173` and rebuild when the code changes. |
+| `npm run -s smoke` | Build, then play the game headless for a short run and report PASS or FAIL. |
+| `npm run -s play -- "<steps>"` | Open the game in a browser with a held clock, for screenshots and scripted checks. `npm run -s play -- stop` closes it. |
+| `npm run -s typecheck` | TypeScript only, no bundle. |
+| `npm run -s bake` | Regenerate the engine bindings after editing `game/manifest.json` by hand. |
+| `node art-sets/switch.mjs on\|off` | Flip between real clubs (`on`, the default) and the fictional CELESTE set (`off`). Copies art and rewrites `REAL_CLUBS` in `game/config.ts`. |
+
+Do not run `npm run publish` unless you have been asked to put a build on phaser.io.
+
+### Project structure
+
+| Path | What it is |
+| --- | --- |
+| `package.json` | npm scripts for build, serve, smoke and the Phaser AE CLI. |
+| `scripts/ci-setup.mjs` | Installs the engine and packs with `PHASER_AE_TOKEN`. |
+| `.github/workflows/` | Production Pages deploy and per-PR previews. |
+| `game/main.ts` | Boot: load assets, register scenes, start the title. |
+| `game/config.ts` | `REAL_CLUBS`, the current home club, and the correct-denial bonus. |
+| `game/clubs.ts` | Every club: colours, stadium, capacity tier, day-8 rival. |
+| `game/kits.ts` | Shirt patterns for every crest club. |
+| `game/days.ts` | The eight fechas, rulebook tabs, fixtures and rule text. |
+| `game/run.ts` | Run state, pay, rent, family and night-time bills. |
+| `game/i18n.ts` | Every player-facing string, in English and es-AR. |
+| `game/fanLines.ts` | Fan dialogue, club chants and taunts. |
+| `game/debug.ts` | Cheat commands. |
+| `game/fans.ts` / `game/papers.ts` | Fan generation, planted flaws, and the documents. |
+| `game/sounds.ts` / `game/mute.ts` | Theme, SFX, and the remembered mute setting. |
+| `game/scenes/` | `Title`, `TeamSelect`, `Play`, `Pause`, `Ledger`, `End`. |
+| `game/assets/` | Art and audio the game loads (`assets.json` / `manifest.json` list them). |
+| `game/docs/` | Generated Phaser AE manuals. Do not edit these by hand. |
+| `art-sets/` | Real and fictional art sets, plus `switch.mjs`. |
+| `design/` | Design document and guides. |
+| `docs/images/` | Screenshots used in this README. |
+| `phaser/` | The engine (gitignored; installed locally and in CI). |
+| `dist/` | Build output (gitignored; published to the `gh-pages` branch). |
+
+`game/engine.ts` is generated. Do not edit it.
+
+### Internationalization
+
+All player-facing copy lives in `game/i18n.ts` as `[english, es-AR]` pairs. `t('key')` and `t('key', { name: value })` return the string in the current language; `{name}` placeholders are filled from the object you pass. Use `tk('key')` when the key is built at run time (a rule id, a flaw kind). Lists of lines (radio chatter, queue shouts) go through `tl('key')` and must have the **same length** in both languages, so a pick by index stays in sync.
+
+To add a string:
+
+1. Add a `'section.name': ['English text', 'Texto en es-AR']` entry to the `T` object in `game/i18n.ts`.
+2. Call `t('section.name')` (or `t('section.name', { … })`) from the scene or system that needs it.
+3. Keep the Spanish as spoken in Argentina: voseo, *hinchada*, *socio*, DNI, *fecha*, and so on.
+
+Club colours that vary per club are stored on the club itself (`words: [en, es-AR]` in `game/clubs.ts`) rather than as i18n keys. Fan excuses, reactions, chants and taunts live in `game/fanLines.ts` and are wired through `i18n.ts`.
+
+The language is stored under the `stamp-the-barra:` save prefix, alongside the last club and mute. A first launch with no saved language is always es-AR.
+
+### Adding a club
+
+A club can appear as an opponent as soon as it has a crest. It is **pickable** (the player can support it) only when it also has a stadium in `game/clubs.ts`.
+
+1. Add crest art at `art-sets/real/art/crests/<slug>.png` and a small version at `art-sets/real/art/crests/small/<slug>.png`, then copy them into `game/assets/art/crests/` (or run `node art-sets/switch.mjs on` from the repo root, which does that copy).
+2. Add the slug to the `CRESTS` list in `art-sets/switch.mjs`. That script also writes the `src-crest-*` entries in `game/assets.json` and `game/manifest.json` when you run it with `on`.
+3. Add a `CLUB_DATA` entry in `game/clubs.ts`: slug, display names, colours, `words`, and either a stadium (pickable) or `stadium: null` (opponent only). Set `rival` for the day-8 derby if the club is pickable or is someone else's rival.
+4. Add a kit in the `KIT` map in `game/kits.ts` (`solid`, `stripes`, `sash`, `band`, `vee` or `halves`).
+5. Optionally add a chant, a chant tag and taunts in `CLUB_CHANTS` in `game/fanLines.ts`.
+
+Capacity tiers are derived from the stadium (or from a shared ground): under 30,000 is small (queue ×0.9, rent 22), 30,000–50,000 is mid (×1.0, rent 25), over 50,000 is large (×1.15, rent 28).
+
+## Deployment
+
+Production is **GitHub Pages**, from the `gh-pages` branch, at [https://emasuriano.github.io/stamp-the-barra/](https://emasuriano.github.io/stamp-the-barra/).
+
+A push to `main` (or a manual run of the workflow) triggers `.github/workflows/deploy.yml`: Node 20, `npm install --no-save @phaser-ae/cli@0.8.1`, `node scripts/ci-setup.mjs` with the `PHASER_AE_TOKEN` repository secret, `npm run -s build`, then [JamesIves/github-pages-deploy-action](https://github.com/JamesIves/github-pages-deploy-action) publishes `dist/` to `gh-pages`. The deploy leaves the existing `pr-preview/` folder in place (`clean-exclude`).
+
+Each pull request also gets a preview, via `.github/workflows/preview.yml` and [rossjrw/pr-preview-action](https://github.com/rossjrw/pr-preview-action). After the workflow has run, the preview is at:
+
+`https://emasuriano.github.io/stamp-the-barra/pr-preview/pr-N/`
+
+(replace `N` with the pull request number). Closing the PR removes that preview. Pull requests from forks do not receive `PHASER_AE_TOKEN`, so their preview build is expected to fail.
+
+## Contributing
+
+Please open **one pull request per change**, so each can be reviewed on its own.
+
+Branch off the latest `origin/main` in a new git worktree, rather than switching the main clone (it may already be on another branch with local work):
+
+```sh
+git fetch origin
+git worktree add ../stb-wt-<topic> -b feature/<topic> origin/main
+cd ../stb-wt-<topic>
+# …make the change, then:
+git add <only the files for this change>
+git commit -m "<a short description of this change>"
+git push -u origin feature/<topic>
+```
+
+Do not force-push, and do not commit `phaser/`, `node_modules/` or `.env` files. A preview of the PR will appear at the URL above once CI has built it.
+
+## Credits
+
+- **Art.** Pixel art for the booth, papers, fans, title, rulebook and club crests was made for this project by the Artist.
+- **Dialogue.** Fan excuses, reactions, queue shouts, chants and taunts were written by Hooligan.
+- **Music and sound.** The looping theme is an arrangement of *Muchachos* by La Mosca. The original composition is copyrighted by its rightsholders; this repository does not claim any rights to it. Booth sound effects and crowd ambience were made for the game.
+- **Club marks.** Real club names, crests and kit colours are trademarks of their clubs, included here for fan use in the game. The AFA crest appears on the title and the rulebook; AFA is not a playable club.
+- **Engine.** Built with [Phaser AE](https://phaser.io) on [Phaser](https://phaser.io).
+
+## License
+
+This repository does not include a license file yet.
