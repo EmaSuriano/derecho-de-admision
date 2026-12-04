@@ -9,6 +9,11 @@ import { game } from './engine.js';
  */
 export const CROWD_CHANTS: string[] = [
     'chant-01.mp3',
+    'chant-02.mp3',
+    'chant-03.mp3',
+    'chant-04.mp3',
+    'chant-05.mp3',
+    'chant-06.mp3',
 ];
 
 export function chantKey(file: string): string

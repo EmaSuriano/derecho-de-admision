@@ -204,6 +204,11 @@
     "assets/art/perks/fx-star.png",
     "assets/art/perks/fx-ledger-flash.png",
     "assets/art/perks/fx-estampita-fly.png",
-    "assets/audio/chants/chant-01.mp3"
+    "assets/audio/chants/chant-01.mp3",
+    "assets/audio/chants/chant-02.mp3",
+    "assets/audio/chants/chant-03.mp3",
+    "assets/audio/chants/chant-04.mp3",
+    "assets/audio/chants/chant-05.mp3",
+    "assets/audio/chants/chant-06.mp3"
   ]
 }
