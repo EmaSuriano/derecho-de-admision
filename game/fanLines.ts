@@ -47,6 +47,8 @@
 //     3  chants.rosario-central.taunts
 //     1  chants.velez.chant+tag
 //     3  chants.velez.taunts
+//     1  chants.ferro.chant+tag
+//     3  chants.ferro.taunts
 //     1  chants.huracan.chant+tag
 //     3  chants.huracan.taunts
 //     1  chants.lanus.chant+tag
@@ -920,10 +922,24 @@ export const CLUB_CHANTS: { readonly [slug: string]: ClubChant } = {
             ["el Fortín", "el Veedett", "el Fortín de Liniers"],
         ],
         taunts: [
-            ["The Bicho came to sting and it's leaving without a stinger.", "The La Paternal lot came as visitors and they're leaving quiet.", "Today the Fortín isn't falling, and the Bicho isn't getting in."],
-            ["El Bicho vino a picar y se queda sin aguijón.", "Los de La Paternal vinieron de visita y se van calladitos.", "Hoy el Fortín no se cae, y el Bicho no entra."],
+            ["Ferro came off the rails, off the rails, off the rails...", "The Caballito lot came to Liniers and they're leaving without a whistle.", "Today the Fortín stands firm, and Ferro isn't getting in."],
+            ["El Ferro se descarriló, se descarriló, se descarriló...", "Los de Caballito vinieron a Liniers y se van sin silbato.", "Hoy el Fortín aguanta y Ferro no entra."],
         ],
-        rival: "argentinos",
+        rival: "ferro",
+        pickable: true,
+    },
+    "ferro": {
+        chantTag: ["the Railwaymen", "el Verdolaga"],
+        chant: ["And there they are, and there they are, it's the team of the Railwaymen...", "Y ya lo ve, y ya lo ve, es el equipo del Verdolaga..."],
+        nicknames: [
+            ["the Railwaymen", "the Green of Caballito", "the Carril Oeste"],
+            ["el Verdolaga", "el Verde de Caballito", "el Carril Oeste"],
+        ],
+        taunts: [
+            ["The Fortín's lost its stronghold, lost its stronghold, lost its stronghold...", "The Liniers lot came by train and they're leaving without a ticket.", "Today the Verdolaga's on track, and Vélez can't stop the train."],
+            ["El Fortín se quedó sin fortaleza, sin fortaleza, sin fortaleza...", "Los de Liniers vinieron en tren y se vuelven sin boleto.", "Hoy el Verdolaga va sobre rieles y Vélez no frena el tren."],
+        ],
+        rival: "velez",
         pickable: true,
     },
     "huracan": {
@@ -1032,10 +1048,10 @@ export const CLUB_CHANTS: { readonly [slug: string]: ClubChant } = {
             ["el Bicho", "el Semillero", "el Bicho de La Paternal"],
         ],
         taunts: [
-            ["The Fortín is falling down, falling down, falling down...", "The Liniers lot came to play the big side and they're leaving quiet.", "Today the Bicho stings and the Fortín hasn't got a wall."],
-            ["El Fortín se cae, se cae, se cae...", "Los de Liniers vinieron a hacerse los grandes y se van callados.", "Hoy pica el Bicho y el Fortín no tiene muralla."],
+            ["The Tomba's going back to the cellar, back to the cellar, back to the cellar...", "The Mendoza lot came to La Paternal and they're leaving without a vintage.", "Today the Bicho bites, and the Tomba can't keep up."],
+            ["El Tomba vuelve a la bodega, vuelve a la bodega, vuelve a la bodega...", "Los mendocinos vinieron a La Paternal y se van sin cosecha.", "Hoy pica el Bicho y el Tomba no lo alcanza."],
         ],
-        rival: "velez",
+        rival: "godoy-cruz",
         pickable: true,
     },
     "platense": {
@@ -1147,7 +1163,7 @@ export const CLUB_CHANTS: { readonly [slug: string]: ClubChant } = {
             [],
             [],
         ],
-        rival: null,
+        rival: "patronato",
         pickable: false,
     },
     "colon": {
@@ -1175,7 +1191,7 @@ export const CLUB_CHANTS: { readonly [slug: string]: ClubChant } = {
             [],
             [],
         ],
-        rival: null,
+        rival: "argentinos",
         pickable: false,
     },
     "patronato": {
@@ -1189,8 +1205,7 @@ export const CLUB_CHANTS: { readonly [slug: string]: ClubChant } = {
             [],
             [],
         ],
-        rival: null,
+        rival: "arsenal",
         pickable: false,
     },
 };
-
