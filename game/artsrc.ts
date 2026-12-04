@@ -1,6 +1,7 @@
 import { game } from './engine.js';
 import type { Ctx } from './papers.js';
 import { CREST_SLUGS } from './clubs.js';
+import { NEW_PART_SOURCES } from './fanParts.js';
 
 /**
  * Pictures the game paints ON TOP OF (a document's blank card, the speech bubble, the fan's parts): they are loaded as
@@ -13,6 +14,7 @@ export const SOURCES = [
     'fan/fan-body-home', 'fan/fan-body-rival', 'fan/fan-body-vip', 'fan/fan-body-press',
     'fan/fan-face-1', 'fan/fan-face-2', 'fan/fan-face-3', 'fan/fan-face-4',
     'fan/fan-hair-1', 'fan/fan-hair-2', 'fan/fan-hair-3', 'fan/fan-hair-4',
+    ...NEW_PART_SOURCES,
     // the stadium through the window, again as a source: the booth repaints it with the home club's crest on the stand and its name on a banner
     'view-sunny', 'view-dusk', 'view-rain', 'queue-fan',
     // the real club crests (assets.json lists them only when REAL_CLUBS is on, see art-sets/switch.mjs): every club in clubs.ts
