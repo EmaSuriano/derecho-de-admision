@@ -305,21 +305,38 @@ export function paintFan(fan: Fan): void
 // ------------------------------------------------------------------ speech, citations, rulebook
 
 export const BUBBLE_SIZE = { w: 460, h: 112 };
-export function paintBubble(text: string, tone: 'fan' | 'caught' | 'radio'): void
+export const QUEUE_BUBBLE_SIZE = { w: 340, h: 100 };
+export type BubbleTone = 'fan' | 'caught' | 'radio' | 'queue';
+export type BubblePaint = { text: string; lines: string[]; size: number; fits: boolean; texture: string };
+
+/** Paint a speech bubble, shrinking the type so the whole line fits (up to four rows, never below 11px). */
+export function paintBubble(text: string, tone: BubbleTone = 'fan', texture = 'speech', box = BUBBLE_SIZE): BubblePaint
 {
-    const { w, h } = BUBBLE_SIZE;
-    const lines = wrap(text, 392, 17).slice(0, 3);
-    game.paint('speech', w, h, ctx => {
+    const { w, h } = box;
+    const inner = Math.max(80, w - 68);
+    let size = 17;
+    let lines = wrap(text, inner, size);
+    while ((lines.length > 3 || lines.some(l => l.length * size * MONO > inner + 1)) && size > 11) {
+        size -= 1;
+        lines = wrap(text, inner, size);
+    }
+    const shown = lines.slice(0, 4);
+    const allFit = lines.length <= 4;
+    const startY = shown.length <= 2 ? 36 : shown.length === 3 ? 30 : 24;
+    const gap = shown.length <= 3 ? 21 : 18;
+    const tint = tone === 'caught' ? '#ffd86a' : tone === 'radio' ? '#9ac8f0' : tone === 'queue' ? '#c8e8a0' : '';
+    game.paint(texture, w, h, ctx => {
         ctx.imageSmoothingEnabled = false;
         if (!blit(ctx, 'bubble', 0, 0, w, h)) { ctx.fillStyle = '#1a1a1a'; ctx.fillRect(4, 4, w - 8, h - 28); ctx.fillStyle = '#fbfbf2'; ctx.fillRect(8, 8, w - 16, h - 36); }
-        if (tone !== 'fan') {   // a tint over the bubble's own pixels: caught is warm yellow, radio is cool blue
+        if (tint) {   // a tint over the bubble's own pixels: caught is warm yellow, radio is cool blue, queue is terrace green
             ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.5;
-            ctx.fillStyle = tone === 'caught' ? '#ffd86a' : '#9ac8f0'; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = tint; ctx.fillRect(0, 0, w, h);
             ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
         }
-        ctx.fillStyle = '#1a1a1a'; ctx.font = 'bold 17px monospace';
-        lines.forEach((l, i) => ctx.fillText(l, 36, 30 + i * 21));
+        ctx.fillStyle = '#1a1a1a'; ctx.font = `bold ${size}px monospace`;
+        shown.forEach((l, i) => ctx.fillText(l, 36, startY + i * gap));
     });
+    return { text, lines: shown, size, fits: allFit, texture };
 }
 
 export const SLIP_SIZE = { w: 200, h: 230 };

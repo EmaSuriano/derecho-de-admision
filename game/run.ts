@@ -62,6 +62,7 @@ export type Run = {
     freeNeeds: boolean;
     nextFan: FanType | null;    // a debug control sends this kind next
     nextFlawed: boolean | null; // debug: the next fan is valid (false) or carries a flaw (true); null leaves it to chance
+    nextFlawKind: string | null; // debug: plant this flaw kind on the next fan
     autopilot: boolean;         // debug: a ~80%-accurate clerk plays the shift, for tuning
     log: DayLog[];              // fans handled and money made per shift, for tuning the economy
 };
@@ -88,6 +89,7 @@ const fresh = (): Run => ({
     freeNeeds: false,
     nextFan: null,
     nextFlawed: null,
+    nextFlawKind: null,
     autopilot: false,
     log: [],
 });

@@ -1,7 +1,8 @@
 import { game } from './engine.js';
 import { FAMILY_STATES, MEMBERS, has, resetRun, run, setFamilyState, startDay, type FamilyState, type FanType, type Member, type Upgrade } from './run.js';
 import { booth, shift } from './scenes/Play.js';
-import { lang, setLang } from './i18n.js';
+import { lang, setLang, type TerraceKind } from './i18n.js';
+import { EXCUSE_KINDS } from './fanLines.js';
 import { auditFanGenders } from './fans.js';
 
 /** The design's debug controls (gdd: Debug controls), added at boot so they work from any screen. */
@@ -56,14 +57,31 @@ export function addDebugControls(): void
         if (game.scenes.current === 'ledger') game.scenes.go('ledger');
         return `${member} ${state}`;
     } });
-    game.cheats.add({ name: 'spawn-fan', does: 'Send that kind of fan to the window next', args: 'type: home, rival, vip, press or bribe; valid or flawed (optional)', run: (t, flag) => {
+    game.cheats.add({ name: 'spawn-fan', does: 'Send that kind of fan to the window next', args: 'type: home, rival, vip, press or bribe; valid, flawed, or a flaw kind (optional)', run: (t, flag) => {
         const type = (['home', 'rival', 'vip', 'press', 'bribe'].includes(t ?? '') ? t : 'home') as FanType;
-        const flawed = flag === 'flawed' ? true : flag === 'valid' ? false : undefined;
+        const kind = (EXCUSE_KINDS as readonly string[]).includes(flag ?? '') ? flag : undefined;
+        const flawed = flag === 'flawed' || kind ? true : flag === 'valid' ? false : undefined;
         run.nextFan = type;
         run.nextFlawed = flawed ?? null;
+        run.nextFlawKind = kind ?? null;
         if (!inPlay()) { run.tutorial = false; game.scenes.go('play'); }
-        else booth.spawnFan(type, flawed);
-        return `next fan ${type}${flawed === true ? ' flawed' : flawed === false ? ' valid' : ''}`;
+        else booth.spawnFan(type, flawed, kind);
+        return `next fan ${type}${kind ? ` ${kind}` : flawed === true ? ' flawed' : flawed === false ? ' valid' : ''}`;
+    } });
+    game.cheats.add({ name: 'queue-shout', does: 'Make a queue fan shout now', args: 'kind: auto, queue, chant, taunt or flavor (optional)', run: (k) => {
+        const kind = (['auto', 'queue', 'chant', 'taunt', 'flavor'].includes(k ?? '') ? k : 'auto') as TerraceKind;
+        if (!inPlay()) { run.tutorial = false; game.scenes.go('play'); }
+        booth.queueShout(kind);
+        return `queue shout ${kind}`;
+    } });
+    game.cheats.add({ name: 'stamp', does: 'Stamp the papers at the window', args: 'approve or deny', run: (w) => {
+        const which = w === 'deny' ? 'deny' : 'approve';
+        booth.stamp(which);
+        return `stamp ${which}`;
+    } });
+    game.cheats.add({ name: 'last-bubble', does: 'The last speech bubble painted (text, wrap, whether it fits)', run: () => {
+        const b = booth.lastBubble;
+        return b ? `${b.where}|${b.fits ? 'fits' : 'OVERFLOW'}|${b.size}px|${b.lines.length}l|${b.text}` : 'none';
     } });
     game.cheats.add({ name: 'audit-names', does: 'Generate n fans and report name, face and DNI sex mismatches', args: 'n (default 200)', run: n => auditFanGenders(Number(n) || 200) });
     game.cheats.add({ name: 'kickoff-rush', does: 'Start the Kickoff Rush now', run: () => { toPlay(); booth.rush(); return 'rush'; } });
