@@ -5,6 +5,7 @@ import { clubOf, colorsOf, formatDate, type Club } from './days.js';
 import { fitSize, t, tk } from './i18n.js';
 import { REAL_CLUBS, homeName, homeNow, stadiumName } from './config.js';
 import { HAIRS, SKINS, type DocKind, type Face, type Fan } from './fans.js';
+import { faceArt, hairArt } from './fanParts.js';
 import { blit, blitCrop, blitRecolored, hasSource } from './artsrc.js';
 import { blitKit, blitQueueKit, kitOf, plainShirt } from './kits.js';
 
@@ -114,8 +115,11 @@ export function drawBadge(ctx: Ctx, x: number, y: number, w: number, h: number, 
 
 export type DocLook = { faded: boolean; lamp: boolean; stamp: 'approved' | 'denied' | null; stampOn: StampKind; revealed: boolean };
 
-/** The Artist's face and hair parts for a face: skin picks the head (1-4), the hair style picks the hair (1-4). */
-const headOf = (face: Face): { head: string; hair: string } => ({ head: `fan-face-${(face.skin % 4) + 1}`, hair: `fan-hair-${(face.style % 4) + 1}` });
+/** The Artist's face and hair parts for a face: `head` and `hairdo` are the part ids, with the old skin/style indexes as a fallback. */
+const headOf = (face: Face): { head: string; hair: string } => ({
+    head: faceArt(face.head ?? String((face.skin % 4) + 1)),
+    hair: hairArt(face.hairdo ?? String((face.style % 4) + 1)),
+});
 
 /** A photo: the head and hair parts, cropped to the photo box (the crop is the same for every part, so they line up). */
 function photo(ctx: Ctx, face: Face, x: number, y: number, w: number, h: number): void
@@ -128,7 +132,7 @@ function photo(ctx: Ctx, face: Face, x: number, y: number, w: number, h: number)
     // the crop keeps the box's shape: a tall box shows the head and shoulders, a wide one shows more of either side
     let sw = 144, sh = Math.min(230, 144 * h / w);
     if (w / h > 144 / 180) { sh = 180; sw = 180 * w / h; }
-    const sx = 150 - sw / 2, sy = 24;
+    const sx = 150 - sw / 2, sy = 14;
     const ok = blitCrop(ctx, head, sx, sy, sw, sh, x, y, w, h);
     if (ok) blitCrop(ctx, hair, sx, sy, sw, sh, x, y, w, h);
     else drawFace(ctx, face, x + w / 2, y + h * 0.5, Math.min(w, h) / 17);   // no art loaded: the stand-in face
