@@ -449,9 +449,16 @@ export function paintQueue(): string
 {
     if (!hasSource('queue-fan')) return 'queue-fan';
     const kit = kitOf('home');
-    game.paint('queue-fan-club', 240, 110, ctx => {
+    // Each frame is one fan (60x110). Painting the whole 240-wide strip as the frame size made every
+    // sprite 4 fans wide, so the leftmost fan was drawn on the booth wall outside the window frame.
+    game.paint('queue-fan-club', 60, 110, (ctx, i) => {
         ctx.imageSmoothingEnabled = false;
-        if (!kit || !blitQueueKit(ctx, kit)) blit(ctx, 'queue-fan', 0, 0, 240, 110);
+        if (kit) {
+            const sheet = new OffscreenCanvas(240, 110);
+            const sc = sheet.getContext('2d')!;
+            if (blitQueueKit(sc, kit)) { ctx.drawImage(sheet, i * 60, 0, 60, 110, 0, 0, 60, 110); return; }
+        }
+        blitCrop(ctx, 'queue-fan', i * 60, 0, 60, 110, 0, 0, 60, 110);
     }, { frames: 4 });
     return 'queue-fan-club';
 }
