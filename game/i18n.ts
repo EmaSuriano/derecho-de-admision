@@ -53,7 +53,7 @@ const T = {
     'pause.leave.confirm': ['Leave', 'Salir'],
     'pause.leave.cancel': ['Cancel', 'Cancelar'],
     // booth hud
-    'hud.day': ['DAY {n}', 'FECHA {n}'],
+    'hud.day': ['DAY {n}', 'DÍA {n}'],
     'hud.saved': ['SAVED {n}', 'AHORRO {n}'],
     'plaque.gate': ['GATE', 'PUERTA'],
     'day.1': ['Opening Fixture', 'Fecha inaugural'],

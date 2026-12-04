@@ -142,7 +142,7 @@ export const Play = {
         // ---------------------------------------------------------------- the HUD
         game.spawn({ id: 'hud-bar', texture: 'hud-bar', x: 360, y: 48, layer: 'back', z: 20 });
         // The Artist's HUD bar has three dark slots (x 15-234, 247-471, 486-703; y 15-77): day, coins and clock, saved
-        const dayText = game.text(t('hud.day', { n: day.n }), 28, 32, { size: 22, font: 'mono-bold', align: 'left', color: '#ffe8a0' });
+        const dayText = game.text(t('hud.day', { n: day.n }), 28, 30, { size: 26, font: 'mono-bold', align: 'left', color: '#ffd34d' });
         const dayName = game.text('', 28, 58, { size: 14, font: 'mono-bold', align: 'left', color: '#c8d8b0' });
         const setDayName = (): void => { const nm = dayInfo(day.n).name.toUpperCase(); dayName.text = nm; dayName.scale = fitSize(nm, 200, 14, 9) / 14; };
         setDayName();
