@@ -188,7 +188,7 @@ const FLAWS: FlawMaker[] = [
         return { kind: 'member-old', rule: 'member', fields: ['member:renewal', 'rule:member'], hidden: false };
     } },
     { kind: 'member-crest', from: 3, fits: f => f.docs.includes('member'), make: f => {
-        f.papers.member.crest = pick(CLUBS.filter(c => c.id !== 'home')).id;
+        f.papers.member.crest = pick(CLUBS.filter(c => c.id !== f.club)).id;   // a forged pass: claims a club that is not the holder's
         return { kind: 'member-crest', rule: 'member', fields: ['member:crest', 'rule:member'], hidden: false };
     } },
     { kind: 'no-member', from: 3, fits: f => f.docs.includes('member'), make: f => {
@@ -272,7 +272,7 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
         id: { name, sex, birth: day.today - rng().int(18 * 365, 70 * 365), city: pick(okCities), expiry: day.today + rng().int(30, 3000),
             badge: club, photo: { ...face }, faint: false },
         ticket: { name, date: day.today, gate: pick(day.gates), section: pick(day.sections), code: code(), crest: 'home', club, away: kind === 'rival' },
-        member: { name, number: `CEL-${rng().int(10000, 99999)}`, renewal: day.today + rng().int(20, 400), crest: 'home' },
+        member: { name, number: `CEL-${rng().int(10000, 99999)}`, renewal: day.today + rng().int(20, 400), crest: club },   // the club this pass belongs to (home, or an away fan's own club)
         vip: { name, tier: pick(TIERS), host: 'J. Riquelme' },
         press: { name, outlet: pick(run.lists.press.length ? run.lists.press : OUTLETS), date: day.today, photo: { ...face } },
         vax: { name, clinic: pick(CLINICS), date: day.today - rng().int(10, 330) },
