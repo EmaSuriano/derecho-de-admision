@@ -39455,7 +39455,7 @@ var CLUB_DATA = [
     b: "#ffffff",
     words: ["red-and-white", "rojo y blanco"],
     stadium: S("15 de Abril", "15 DE ABRIL", 26e3, "Santa Fe"),
-    rival: { slug: "rosario-central", kind: "caliente" }
+    rival: { slug: "colon", kind: "clasico" }
   },
   {
     slug: "defensa",
@@ -39479,7 +39479,7 @@ var CLUB_DATA = [
   },
   // crest clubs that are not on Ema's stadium list: opponents only
   { slug: "arsenal", name: "ARSENAL", proper: "Arsenal", a: "#7ab0e0", b: "#d02828", words: ["sky-blue-and-red", "celeste y rojo"], stadium: null },
-  { slug: "colon", name: "COL\xD3N", proper: "Col\xF3n", a: "#d02828", b: "#141414", words: ["red-and-black", "rojo y negro"], stadium: null },
+  { slug: "colon", name: "COL\xD3N", proper: "Col\xF3n", a: "#d02828", b: "#141414", words: ["red-and-black", "rojo y negro"], stadium: null, rival: { slug: "union", kind: "clasico" } },
   { slug: "godoy-cruz", name: "GODOY CRUZ", proper: "Godoy Cruz", a: "#1a46a0", b: "#ffffff", words: ["blue-and-white", "azul y blanco"], stadium: null },
   { slug: "patronato", name: "PATRONATO", proper: "Patronato", a: "#d02828", b: "#141414", words: ["red-and-black", "rojo y negro"], stadium: null }
 ];

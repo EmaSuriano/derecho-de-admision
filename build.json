@@ -1,11 +1,11 @@
 {
   "name": "Derecho de Admisión",
-  "sourceIdentity": "a9d63640fcea5f6a79cfec72b7375b22b3df86ef5a23e3e434e924763663a525",
+  "sourceIdentity": "3d857eaca0f4662b19055378752fab0ae87140054bd6d21777ec4a7df3c9923f",
   "sources": {
     "game/art.ts": "5136e272d29559eafdc4c07b98ad2652585b31218f8debe93254e30afb8c38a4",
     "game/artsrc.ts": "6194c1b7305f1d5c176f414bf70d4b1984ad67aca8b694af534eb8147359b9c2",
     "game/assets.json": "c40dedd1c1715199ae5e8da45773dd2871f161110812affa807ed3a2f4cc7b55",
-    "game/clubs.ts": "29009dd6436ea82f82879f82030bfc283cc9861ef4c3076ef5ab98205c5c1450",
+    "game/clubs.ts": "d01fdedaf33071c9911bfe9a2845dc930141a324efaa70fdd2e23f8b9ece53c5",
     "game/config.ts": "40083f2c7e8610f0e7357fc99fac6de9db3225843d03d890f14c2781690309e7",
     "game/days.ts": "f33703e5c44e3b5a2469887238adf3e61ae48fe6f0d90255349187ebe959225e",
     "game/debug.ts": "ac7409b3f91fe1fe63511ed701e0d2f169aa1b52687d2da8ce36e316e78a55be",
@@ -285,7 +285,7 @@
     "assets/audio/thud.m4a": "ea73bb30b9e03bce07746705141563a306ca41c3bc05f16d1cf6c222e9606087",
     "assets/audio/tick.m4a": "68099b263ad138eae46dc89b5957f16e454207ef9c75b752ba0eeac4ad4f2279",
     "assets/audio/whistle.m4a": "394638797a1e4a916e342887b88136b121776438180b943ed7f4aafe4992bfd7",
-    "game.js": "5c486b037d4ab792b83d175f4cb2b9ea85649173c2916b79dd78d20afeecf18d",
+    "game.js": "8bf6f40a61c0aa4f903071b02a488c817c1b46d3a4aad98c10e13461e5532a9f",
     "index.html": "de2f55c7d7415a0e80820ce75f4e51d586f5caa46c3ea65bf269e9eb4a9074fa",
     "text-shaper.wasm": "67cf5be0116894e5b38038ddbd4fc9b0bf979317b3ecdbd0ece2d67edc960f7d"
   },
