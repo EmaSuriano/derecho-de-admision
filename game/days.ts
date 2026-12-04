@@ -92,6 +92,18 @@ export const TABS: Tab[] = [
     { title: 'FINAL', color: '#f09a48', rules: ['sections', 'flares'] },   // flares: El Turco's derby job (capo.ts)
 ];
 
+/** Every rule the player must enforce on day n, in rulebook order, with the day's new tab marked. */
+export function rulesOnDay(n: number): { key: RuleKey; tab: Tab; isNew: boolean }[]
+{
+    const d = Math.max(1, Math.min(TABS.length, n));
+    const out: { key: RuleKey; tab: Tab; isNew: boolean }[] = [];
+    for (let i = 0; i < d; i++) {
+        const tab = TABS[i];
+        for (const key of tab.rules) out.push({ key, tab, isNew: i === d - 1 });
+    }
+    return out;
+}
+
 export type DayInfo = {
     n: number;
     name: string;
