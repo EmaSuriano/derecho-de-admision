@@ -1923,11 +1923,11 @@ var KernelRoster = class {
   wrap = null;
   /** World use, after every fixed step in a wrapping world: bring x/y into range and shift prev by the same amount, so interpolation never sweeps. */
   wrapAll() {
-    const W = this.wrap;
-    if (!W) return;
+    const W2 = this.wrap;
+    if (!W2) return;
     for (let s = 0; s < this.top; s++) {
       if (!(this.flags[s] & F_ALIVE)) continue;
-      const nx = wrapPos(this.x[s], W.w), ny = wrapPos(this.y[s], W.h);
+      const nx = wrapPos(this.x[s], W2.w), ny = wrapPos(this.y[s], W2.h);
       if (nx !== this.x[s]) {
         this.px[s] += nx - this.x[s];
         this.x[s] = nx;
@@ -1940,14 +1940,14 @@ var KernelRoster = class {
   }
   /** The query centres to try: the point itself, plus its images across any seam the query box crosses. */
   images(x, y, hw, hh) {
-    const W = this.wrap;
-    if (!W) return [[x, y]];
+    const W2 = this.wrap;
+    if (!W2) return [[x, y]];
     const xs = [x];
     const ys = [y];
-    if (x - hw < 0) xs.push(x + W.w);
-    if (x + hw > W.w) xs.push(x - W.w);
-    if (y - hh < 0) ys.push(y + W.h);
-    if (y + hh > W.h) ys.push(y - W.h);
+    if (x - hw < 0) xs.push(x + W2.w);
+    if (x + hw > W2.w) xs.push(x - W2.w);
+    if (y - hh < 0) ys.push(y + W2.h);
+    if (y + hh > W2.h) ys.push(y - W2.h);
     const out = [];
     for (const ix of xs) for (const iy of ys) out.push([ix, iy]);
     return out;
@@ -4126,9 +4126,9 @@ var KernelCamera = class {
   wrap = null;
   /** World use, after each step in a wrapping world: bring the camera into range, shifting the previous pose with it. */
   wrapSelf() {
-    const W = this.wrap;
-    if (!W) return;
-    const nx = wrapPos(this.x, W.w), ny = wrapPos(this.y, W.h);
+    const W2 = this.wrap;
+    if (!W2) return;
+    const nx = wrapPos(this.x, W2.w), ny = wrapPos(this.y, W2.h);
     this.px += nx - this.x;
     this.x = nx;
     this.py += ny - this.y;
@@ -4147,8 +4147,8 @@ var KernelCamera = class {
   }
   /** Kernel use, once per frame before the passes: write `render` and `render3d` at `alpha`, with shake and zoom punch on the 2D one. */
   resolve(alpha) {
-    const W = this.wrap;
-    const dx = W ? wrapDelta(this.x - this.px, W.w) : this.x - this.px, dy = W ? wrapDelta(this.y - this.py, W.h) : this.y - this.py;
+    const W2 = this.wrap;
+    const dx = W2 ? wrapDelta(this.x - this.px, W2.w) : this.x - this.px, dy = W2 ? wrapDelta(this.y - this.py, W2.h) : this.y - this.py;
     const dz = this.z - this.pz;
     const jump = deterministicMath.hypot(dx, dy, dz) > this.snapDistance;
     const a = jump ? 1 : alpha;
@@ -8592,11 +8592,11 @@ function installWebGl2(k, deferRegistration = false) {
     const u = uni.get(p);
     const cam = k.camera.render;
     const time = k.clock.time + k.clock.alpha * k.clock.step;
-    const W = k.screen.width, H = k.screen.height;
+    const W2 = k.screen.width, H2 = k.screen.height;
     gl.useProgram(p);
-    if (space === "screen") gl.uniform4f(u.cam, W / 2, H / 2, 1, time);
+    if (space === "screen") gl.uniform4f(u.cam, W2 / 2, H2 / 2, 1, time);
     else gl.uniform4f(u.cam, cam.x, cam.y, cam.zoom, time);
-    gl.uniform4f(u.screen, W, H, assets.size, assets.size);
+    gl.uniform4f(u.screen, W2, H2, assets.size, assets.size);
     gl.uniform1i(u.texLoc, 0);
   };
   const drawSpace = (bag, which) => {
@@ -9280,7 +9280,7 @@ var Gather2d = class {
       if (li >= 0 && r.isVisible(s)) keys[li].push(s);
     }
     const a = alpha, b = 1 - alpha;
-    const W = this.wrap, cam = this.camera?.render;
+    const W2 = this.wrap, cam = this.camera?.render;
     const aggs = r.aggregates, hasAgg = aggs.size > 0;
     if (hasAgg) {
       const v = this.view, sc = this.screen, z = cam?.zoom ?? 1;
@@ -9324,9 +9324,9 @@ var Gather2d = class {
           ix = r.px[s] * b + r.x[s] * a;
           iy = r.py[s] * b + r.y[s] * a;
         }
-        if (W && cam) {
-          ix = cam.x + wrapDelta(ix - cam.x, W.w);
-          iy = cam.y + wrapDelta(iy - cam.y, W.h);
+        if (W2 && cam) {
+          ix = cam.x + wrapDelta(ix - cam.x, W2.w);
+          iy = cam.y + wrapDelta(iy - cam.y, W2.h);
         }
         t2.x[i] = ix;
         t2.y[i] = iy;
@@ -9512,8 +9512,8 @@ function follow(opts = {}) {
       k.simulate.add("rig-follow.camera", { after: "physics-2d" }, (dt) => {
         const live = targets.filter((t2) => t2.alive);
         if (!live.length) return;
-        const W = cam.wrap;
-        const dX = (a2, b) => W ? wrapDelta(a2 - b, W.w) : a2 - b, dY = (a2, b) => W ? wrapDelta(a2 - b, W.h) : a2 - b;
+        const W2 = cam.wrap;
+        const dX = (a2, b) => W2 ? wrapDelta(a2 - b, W2.w) : a2 - b, dY = (a2, b) => W2 ? wrapDelta(a2 - b, W2.h) : a2 - b;
         const a = live[0];
         let minX = 0, maxX = 0, minY = 0, maxY = 0;
         for (const t2 of live) {
@@ -9629,8 +9629,8 @@ function controls2d(opts = {}) {
               if (sl > 0) return sl > 1 ? { x: s.x / sl, y: s.y / sl } : s;
               const p = input.pointer;
               if (!p) return { x: 0, y: 0 };
-              const w = cam.toWorld(p.x, p.y), o = origin ?? cam, W = cam.wrap;
-              const dx = W ? wrapDelta(w.x - o.x, W.w) : w.x - o.x, dy = W ? wrapDelta(w.y - o.y, W.h) : w.y - o.y, l2 = deterministicMath.hypot(dx, dy);
+              const w = cam.toWorld(p.x, p.y), o = origin ?? cam, W2 = cam.wrap;
+              const dx = W2 ? wrapDelta(w.x - o.x, W2.w) : w.x - o.x, dy = W2 ? wrapDelta(w.y - o.y, W2.h) : w.y - o.y, l2 = deterministicMath.hypot(dx, dy);
               return l2 < aimDeadzone ? { x: 0, y: 0 } : { x: dx / l2, y: dy / l2 };
             }
             const m = b.move;
@@ -15085,9 +15085,9 @@ function packFill(g, m, out = new Float32Array(FILL_FLOATS)) {
     h = first.lineHeight;
     step = m.lines.length > 1 ? m.lines[1].baseline - first.baseline : 0;
   }
-  const x0 = ink.x, W = deterministicMath.max(ink.width, 1e-4), H = deterministicMath.max(h, 1e-4);
+  const x0 = ink.x, W2 = deterministicMath.max(ink.width, 1e-4), H2 = deterministicMath.max(h, 1e-4);
   const rad = (g.angle ?? 90) * deterministicMath.PI / 180, cos2 = deterministicMath.cos(rad), sin2 = deterministicMath.sin(rad);
-  const smin = deterministicMath.min(0, W * cos2) + deterministicMath.min(0, H * sin2), span2 = deterministicMath.max(deterministicMath.abs(W * cos2) + deterministicMath.abs(H * sin2), 1e-4);
+  const smin = deterministicMath.min(0, W2 * cos2) + deterministicMath.min(0, H2 * sin2), span2 = deterministicMath.max(deterministicMath.abs(W2 * cos2) + deterministicMath.abs(H2 * sin2), 1e-4);
   out.fill(0);
   out[0] = cos2 / span2;
   out[1] = sin2 / span2;
@@ -33837,8 +33837,8 @@ function ui() {
       const heldKeys = /* @__PURE__ */ new Set();
       const openDrop = (w) => {
         w.open = true;
-        const r = w.rect, gap = 2, H = k.screen.height;
-        const below = H - (r.y + r.h) - gap - 4, above2 = r.y - gap - 4;
+        const r = w.rect, gap = 2, H2 = k.screen.height;
+        const below = H2 - (r.y + r.h) - gap - 4, above2 = r.y - gap - 4;
         const e = listInset(resolve("dark", "base"));
         const wantH = (rh) => deterministicMath.min(w.options.length, rh) * w.rowH + 2 * e;
         let up = false, rows = deterministicMath.min(w.rowsN, w.options.length);
@@ -35443,14 +35443,14 @@ function renderTexture() {
       });
       const create = (spec) => {
         const screen2 = spec.width === void 0 && spec.height === void 0;
-        const W = deterministicMath.max(1, deterministicMath.round(spec.width ?? k.screen.width)), H = deterministicMath.max(1, deterministicMath.round(spec.height ?? k.screen.height));
-        const canvas = new OffscreenCanvas(W, H);
+        const W2 = deterministicMath.max(1, deterministicMath.round(spec.width ?? k.screen.width)), H2 = deterministicMath.max(1, deterministicMath.round(spec.height ?? k.screen.height));
+        const canvas = new OffscreenCanvas(W2, H2);
         const g = canvas.getContext("2d");
-        const big = k.assets.isPicture(W, H);
-        const size = `${big ? "own:" : ""}${W}x${H}`;
+        const big = k.assets.isPicture(W2, H2);
+        const size = `${big ? "own:" : ""}${W2}x${H2}`;
         const reused = spare.get(size)?.pop();
-        const frame = reused ?? (big ? k.assets.addCanvas(`texture-${++n}`, canvas, W, H) : k.assets.addStrip(`texture-${++n}`, canvas, W, H, 1));
-        const h = k.spawn({ id: spec.id ?? "texture", owner: "render-texture", tags: spec.tags ?? ["texture"], x: spec.x ?? (screen2 ? k.screen.width / 2 : 0), y: spec.y ?? (screen2 ? k.screen.height / 2 : 0), width: W, height: H, frame, layer: spec.layer, visible: spec.visible });
+        const frame = reused ?? (big ? k.assets.addCanvas(`texture-${++n}`, canvas, W2, H2) : k.assets.addStrip(`texture-${++n}`, canvas, W2, H2, 1));
+        const h = k.spawn({ id: spec.id ?? "texture", owner: "render-texture", tags: spec.tags ?? ["texture"], x: spec.x ?? (screen2 ? k.screen.width / 2 : 0), y: spec.y ?? (screen2 ? k.screen.height / 2 : 0), width: W2, height: H2, frame, layer: spec.layer, visible: spec.visible });
         let flushes = 0;
         const a = (alpha) => {
           dirty.add(t2);
@@ -35458,15 +35458,15 @@ function renderTexture() {
         };
         const t2 = {
           handle: h,
-          width: W,
-          height: H,
+          width: W2,
+          height: H2,
           clear(color2) {
             dirty.add(t2);
             g.globalAlpha = 1;
-            g.clearRect(0, 0, W, H);
+            g.clearRect(0, 0, W2, H2);
             if (color2) {
               g.fillStyle = color2;
-              g.fillRect(0, 0, W, H);
+              g.fillRect(0, 0, W2, H2);
             }
             return t2;
           },
@@ -37716,9 +37716,9 @@ function feel(options = {}) {
           }
           rollFx = chain.add("feel-roll");
         }
-        const W = k.screen.width, H = k.screen.height, a = deterministicMath.abs(rad);
+        const W2 = k.screen.width, H2 = k.screen.height, a = deterministicMath.abs(rad);
         rollFx.set("angle", rad);
-        rollFx.set("cover", deterministicMath.cos(a) + deterministicMath.max(W, H) / deterministicMath.min(W, H) * deterministicMath.sin(a));
+        rollFx.set("cover", deterministicMath.cos(a) + deterministicMath.max(W2, H2) / deterministicMath.min(W2, H2) * deterministicMath.sin(a));
       };
       let punch = 0, punchLeft = 0, punchTotal = 0;
       let stopLeft = 0, slowLeft = 0, slowRamp = 0, slowRampLeft = 0, slowScale = 1, savedScale = 1;
@@ -37901,9 +37901,9 @@ function collision() {
         return c.radius > 0 ? c.radius : deterministicMath.max(halfW(h), halfH(h));
       };
       const queryR = (h) => col(h).shape === 0 ? radiusOf(h) : deterministicMath.hypot(halfW(h), halfH(h)) + 0.5;
-      const W = () => r.wrap;
+      const W2 = () => r.wrap;
       const rel = (a, b) => {
-        const w = W();
+        const w = W2();
         return w ? { x: a.x - wrapDelta(a.x - b.x, w.w), y: a.y - wrapDelta(a.y - b.y, w.h) } : { x: b.x, y: b.y };
       };
       const contactOf = (m) => deterministicMath.abs(m.x) > deterministicMath.abs(m.y) ? { side: m.x > 0 ? "left" : "right", overlap: deterministicMath.abs(m.x) } : { side: m.y > 0 ? "top" : "bottom", overlap: deterministicMath.abs(m.y) };
@@ -40815,7 +40815,7 @@ var T2 = {
   "pause.leave.confirm": ["Leave", "Salir"],
   "pause.leave.cancel": ["Cancel", "Cancelar"],
   // booth hud
-  "hud.date": ["{d} {month}", "{d} de {month}"],
+  "hud.date": ["{d} {month} {year}", "{d} de {month} de {year}"],
   "hud.saved": ["SAVED {n}", "AHORRO {n}"],
   "plaque.gate": ["GATE", "PUERTA"],
   "day.1": ["Opening Fixture", "Fecha inaugural"],
@@ -41194,8 +41194,8 @@ function formatDate(d) {
   return `${String(day).padStart(2, "0")} ${monthName(month)} ${String(year).slice(-2)}`;
 }
 function formatHudDate(d) {
-  const { month, day } = ymd(d);
-  return t("hud.date", { d: day, month: monthNameFull(month) });
+  const { year, month, day } = ymd(d);
+  return t("hud.date", { d: day, month: monthNameFull(month), year });
 }
 var colorsOf = (c) => c.words ? c.words[lang() === "es" ? 1 : 0] : t(`colors.${c.colors}`);
 var FICTION = [
@@ -44290,13 +44290,13 @@ function wrapProp(text2, width) {
   return out;
 }
 function showNote(spec) {
-  const W = game.screen.width, H = game.screen.height;
+  const W2 = game.screen.width, H2 = game.screen.height;
   open++;
-  const dim = game.ui.panel({ anchor: "center", w: W, h: H, safeArea: false, style: { fill: "#000000b0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
+  const dim = game.ui.panel({ anchor: "center", w: W2, h: H2, safeArea: false, style: { fill: "#000000b0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
   const inner = W_NOTE - PAD * 2 - 8;
   const blocks = spec.paras.map((p) => wrapProp(typeof p === "string" ? p : p.text, inner));
   const lines = blocks.reduce((n, b) => n + b.length, 0);
-  const maxH = H - 120;
+  const maxH = H2 - 120;
   const h = deterministicMath.min(maxH, TITLE_H + PAD * 2 + lines * LINE_H + (blocks.length - 1) * GAP_PARA + BUTTON_H * (spec.action ? 2 : 1) + (spec.action ? 10 : 0) + 16);
   const win = game.ui.window({ anchor: "center", w: W_NOTE, h, title: spec.title, titleHeight: TITLE_H, layout: { padding: PAD, gap: 0, align: "stretch" } });
   blocks.forEach((b, i) => {
@@ -44347,6 +44347,8 @@ function showNotes(specs, done) {
 }
 
 // game/desk/layout.ts
+var W = 720;
+var H = 1280;
 var VIEW = { x: 360, y: 281 };
 var FAN_POS = { x: 360, y: 322 };
 var BUBBLE_POS = { x: 360, y: 150 };
@@ -44355,9 +44357,7 @@ var TRAY = { x: 120, y: 500, w: 460, h: 110 };
 var TRAY_Y = 560;
 var TRAY_SCALE = 0.36;
 var DESK_TOP = 584;
-var DESK_BOTTOM = 1124;
 var PLAQUE = { x: 69, y: 705 };
-var DESK_LEFT = 150;
 var DESK_SLOTS = [{ x: 305, y: 700 }, { x: 305, y: 930 }, { x: 560, y: 790 }, { x: 560, y: 1010 }, { x: 430, y: 870 }];
 var STAMP_POS = { approve: { x: 110, y: 1190 }, deny: { x: 610, y: 1190 } };
 var BOOK_POS = { x: 360, y: 1200 };
@@ -44527,7 +44527,7 @@ var Play = {
     const setDayLabel = () => {
       const label = formatHudDate(day.today);
       dayText.text = label;
-      dayText.scale = fitSize(label, 200, 26, 16) / 26;
+      dayText.scale = fitSize(label, 208, 26, 15) / 26;
     };
     const setDayName = () => {
       const nm = dayInfo(day.n).name.toUpperCase();
@@ -44655,19 +44655,27 @@ var Play = {
       for (const sl of DESK_SLOTS) if (!s.docs.some((d) => d.onDesk && deterministicMath.abs(d.tx - sl.x) < 60 && deterministicMath.abs(d.ty - sl.y) < 60)) return sl;
       return { x: 360 + game.rng.between(-60, 60), y: 820 + game.rng.between(-60, 60) };
     };
-    const clampDesk = (d) => {
+    const clampPos = (d, x, y) => {
       const { w, h } = DOC_SIZE[d.kind];
-      d.sprite.x = deterministicMath.max(DESK_LEFT - 10 + w / 2, deterministicMath.min(720 - w / 2, d.sprite.x));
-      d.sprite.y = deterministicMath.max(DESK_TOP + h / 2 - 20, deterministicMath.min(DESK_BOTTOM - h / 2, d.sprite.y));
+      return {
+        x: deterministicMath.max(w / 2, deterministicMath.min(W - w / 2, x)),
+        y: deterministicMath.max(DESK_TOP + h / 2 - 20, deterministicMath.min(H - h / 2, y))
+      };
+    };
+    const clampDesk = (d) => {
+      const p = clampPos(d, d.sprite.x, d.sprite.y);
+      d.sprite.x = p.x;
+      d.sprite.y = p.y;
     };
     const toDesk = (d, at) => {
       d.onDesk = true;
       front(d.sprite);
-      const to = at ?? freeSlot();
+      const raw = at ?? freeSlot();
+      const to = clampPos(d, raw.x, raw.y);
       d.tx = to.x;
       d.ty = to.y;
       game.sound.play("paper");
-      game.tween.to(d.sprite, { x: to.x, y: to.y, scale: 1 }, { duration: 0.2, ease: "easeOutQuad", onComplete: () => clampDesk(d) });
+      game.tween.to(d.sprite, { x: to.x, y: to.y, scale: 1 }, { duration: 0.2, ease: "easeOutQuad" });
       checkTutorial();
     };
     const toTray = (d) => {
@@ -45231,13 +45239,13 @@ var Play = {
       for (const d of s.docs) if (inside(docRect(d), x, y) && s.phase !== "leaving")
         under.push({ z: d.sprite.z, held: { kind: "doc", doc: d, sx: x, sy: y, ox: d.sprite.x - x, oy: d.sprite.y - y, moved: false } });
       if (s.bookOpen && inside(bookRect(), x, y)) under.push({ z: book.z, held: { kind: "tap", sx: x, sy: y, moved: false, tap: () => tapBook(x, y) } });
+      if (under.length) return under.sort((a, b2) => b2.z - a.z)[0].held;
       for (const w of ["approve", "deny"]) {
         const sp = stamps[w];
         if (deterministicMath.abs(x - sp.x) < 55 && deterministicMath.abs(y - sp.y) < 62) return { kind: "stamp", which: w, sx: x, sy: y, moved: false };
       }
       if (deterministicMath.abs(x - bookClosed.x) < 75 && deterministicMath.abs(y - bookClosed.y) < 55) return { kind: "tap", sx: x, sy: y, moved: false, tap: toggleBook };
-      if (noteIcon && !under.length && deterministicMath.abs(x - noteIcon.x) < 48 && deterministicMath.abs(y - noteIcon.y) < 32) return { kind: "tap", sx: x, sy: y, moved: false, tap: reopenNote };
-      if (under.length) return under.sort((a, b2) => b2.z - a.z)[0].held;
+      if (noteIcon && deterministicMath.abs(x - noteIcon.x) < 48 && deterministicMath.abs(y - noteIcon.y) < 32) return { kind: "tap", sx: x, sy: y, moved: false, tap: reopenNote };
       const b = s.bribe;
       if (b?.alive && !s.bribeTaken && deterministicMath.abs(x - b.x) < 45 && deterministicMath.abs(y - b.y) < 25) return { kind: "bribe", sx: x, sy: y, ox: b.x - x, oy: b.y - y, moved: false };
       if (s.fan && s.phase === "inspect" && inside(fanMark().at(), x, y)) return { kind: "tap", sx: x, sy: y, moved: false, tap: () => pick2(fanMark()) };
@@ -45340,6 +45348,7 @@ var Play = {
           if (h.kind === "doc") {
             h.doc.sprite.x = c.x + h.ox;
             h.doc.sprite.y = c.y + h.oy;
+            clampDesk(h.doc);
           } else if (h.kind === "stamp" && s.phase === "inspect") {
             stamps[h.which].x = c.x;
             stamps[h.which].y = c.y - 40;
@@ -45759,12 +45768,12 @@ function purchase(id2, ctx) {
   return upgradeBark(id2);
 }
 function openShop(ctx, onClose) {
-  const W = game.screen.width, H = game.screen.height;
+  const W2 = game.screen.width, H2 = game.screen.height;
   openShops++;
-  const dim = game.ui.panel({ anchor: "center", w: W, h: H, safeArea: false, style: { fill: "#000000b0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
+  const dim = game.ui.panel({ anchor: "center", w: W2, h: H2, safeArea: false, style: { fill: "#000000b0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
   const inner = W_SHOP - PAD2 * 2 - 8;
   const bodyH = UPGRADES.length * (CARD_H + SUB_H + GAP * 2) + PANE_LINES * LINE_H2 + 24;
-  const winH = deterministicMath.min(H - 40, 56 + PAD2 * 2 + 30 + bodyH + 68 + 10);
+  const winH = deterministicMath.min(H2 - 40, 56 + PAD2 * 2 + 30 + bodyH + 68 + 10);
   const win = game.ui.window({ anchor: "center", w: W_SHOP, h: winH, title: t("ledger.upgrades"), titleHeight: 56, layout: { padding: PAD2, gap: GAP, align: "stretch" } });
   const label = (parent, text2, h, color2 = "#e8e0c0") => game.ui.label({ parent, h, text: text2, style: { base: "label", font: "16px Lora", textAlign: "left", textColor: color2 } });
   const funds = label(win, "", 26, "#ffd34d");
@@ -46304,17 +46313,17 @@ var TeamSelect = {
   name: "teams",
   enter() {
     starting = false;
-    const W = game.screen.width, H = game.screen.height;
+    const W2 = game.screen.width, H2 = game.screen.height;
     playTheme(MUSIC_LEVEL.teams);
     game.background.color("#120a0c");
-    game.text(t("teams.title"), W / 2, 62, { size: fitSize(t("teams.title"), 600, 44, 24), font: "mono-bold", color: "#f0d28a", stroke: { color: "#2a0c10", width: 6 } });
-    game.text(t("teams.sub"), W / 2, 112, { size: fitSize(t("teams.sub"), 660, 20, 12), font: "mono-bold", color: "#d8cdb0", stroke: { color: "#000000", width: 3 } });
+    game.text(t("teams.title"), W2 / 2, 62, { size: fitSize(t("teams.title"), 600, 44, 24), font: "mono-bold", color: "#f0d28a", stroke: { color: "#2a0c10", width: 6 } });
+    game.text(t("teams.sub"), W2 / 2, 112, { size: fitSize(t("teams.sub"), 660, 20, 12), font: "mono-bold", color: "#d8cdb0", stroke: { color: "#000000", width: 3 } });
     game.ui.button({ anchor: "top-left", x: 16, y: 16, h: 56, icon: "back", style: "flat", onClick: () => game.scenes.go("title") });
     const es = lang() === "es";
     const clubs = PICKABLE;
     let chosen = deterministicMath.max(0, clubs.findIndex((c) => c.slug === savedClub()));
     const cells = [];
-    const panel = game.ui.panel({ anchor: "top-left", x: 20, y: 922, w: W - 40, h: 224, style: "panel", layout: { padding: 16, gap: 6, align: "stretch", justify: "center" } });
+    const panel = game.ui.panel({ anchor: "top-left", x: 20, y: 922, w: W2 - 40, h: 224, style: "panel", layout: { padding: 16, gap: 6, align: "stretch", justify: "center" } });
     const nameL = game.ui.label({ parent: panel, h: 50, text: " ", style: "heading" });
     const stadL = game.ui.label({ parent: panel, h: 28, text: " ", style: "label" });
     const capL = game.ui.label({ parent: panel, h: 28, text: " ", style: "label" });
@@ -46341,7 +46350,7 @@ var TeamSelect = {
     const confirm = () => begin(tutorialRun, clubs[chosen].slug);
     clubs.forEach((c, i) => {
       const col = i % COLS, row = deterministicMath.floor(i / COLS);
-      const x = (W - (COLS * CELL_W + (COLS - 1) * GAP_X)) / 2 + col * (CELL_W + GAP_X), y = GRID_TOP + row * ROW_PITCH;
+      const x = (W2 - (COLS * CELL_W + (COLS - 1) * GAP_X)) / 2 + col * (CELL_W + GAP_X), y = GRID_TOP + row * ROW_PITCH;
       const pic = `club-${c.slug}`;
       if (hasSource(`crest-${c.slug}`)) game.paint(pic, 96, 96, (ctx) => {
         ctx.imageSmoothingEnabled = false;
@@ -46367,13 +46376,13 @@ var TeamSelect = {
       void label;
     });
     select(chosen);
-    game.ui.button({ anchor: "top-left", x: 20, y: 1156, w: W - 40, h: 92, text: t("teams.confirm"), style: "good", icon: "play", onClick: confirm });
+    game.ui.button({ anchor: "top-left", x: 20, y: 1156, w: W2 - 40, h: 92, text: t("teams.confirm"), style: "good", icon: "play", onClick: confirm });
     game.step("teams", () => {
       if (game.input.keyPressed("Escape")) game.scenes.go("title");
       const pad = game.input.gamepads[0];
       if (pad?.connected && pad.button("start")) confirm();
     });
-    void H;
+    void H2;
   }
 };
 
@@ -46381,11 +46390,11 @@ var TeamSelect = {
 var Title = {
   name: "title",
   enter() {
-    const W = game.screen.width;
+    const W2 = game.screen.width;
     game.background.picture("title-art", "cover");
-    game.text(t("title.1"), W / 2, 140, { size: fitSize(t("title.1"), 680, 64, 36), font: "mono-bold", color: "#f4f7fb", stroke: { color: "#0a1a3a", width: 6 } });
-    game.text(t("title.2"), W / 2, 222, { size: fitSize(t("title.2"), 680, 96, 48), font: "mono-bold", color: "#74d0f5", stroke: { color: "#0a1a3a", width: 7 } });
-    game.text(t("title.sub"), W / 2, 290, { size: fitSize(t("title.sub"), 680, 20, 12), font: "mono-bold", color: "#ffffff", stroke: { color: "#000000", width: 3 } });
+    game.text(t("title.1"), W2 / 2, 140, { size: fitSize(t("title.1"), 680, 64, 36), font: "mono-bold", color: "#f4f7fb", stroke: { color: "#0a1a3a", width: 6 } });
+    game.text(t("title.2"), W2 / 2, 222, { size: fitSize(t("title.2"), 680, 96, 48), font: "mono-bold", color: "#74d0f5", stroke: { color: "#0a1a3a", width: 7 } });
+    game.text(t("title.sub"), W2 / 2, 290, { size: fitSize(t("title.sub"), 680, 20, 12), font: "mono-bold", color: "#ffffff", stroke: { color: "#000000", width: 3 } });
     const start = (tutorial) => newGame(tutorial);
     const seen = game.save.read("tutorial-seen", false);
     game.ui.button({ anchor: "center", y: 280, h: 100, text: t("btn.start"), style: "good", icon: "play", onClick: () => start(!seen) });
@@ -46412,14 +46421,14 @@ function ledgerRows() {
 var Ledger = {
   name: "ledger",
   enter() {
-    const W = game.screen.width;
+    const W2 = game.screen.width;
     const day = dayInfo(run.day);
     game.background.color("#120c08");
-    game.spawn({ id: "ledger-paper", texture: "ledger-paper", x: W / 2, y: 640, layer: "back" });
+    game.spawn({ id: "ledger-paper", texture: "ledger-paper", x: W2 / 2, y: 640, layer: "back" });
     const ink = "#2a2018";
     const t2 = (s, x, y, size = 20, color2 = ink, align4 = "left") => game.text(s, x, y, { size, font: "mono-bold", color: color2, align: align4 });
-    t2(t("ledger.title", { n: day.n, name: day.name.toUpperCase() }), W / 2, 121, fitSize(t("ledger.title", { n: day.n, name: day.name.toUpperCase() }), 600, 24, 14), "#f4ecd2", "center");
-    if (REAL_CLUBS) t2(stadiumLine(), W / 2, 144, fitSize(stadiumLine(), 560, 13, 9), "#d8e8c8", "center");
+    t2(t("ledger.title", { n: day.n, name: day.name.toUpperCase() }), W2 / 2, 121, fitSize(t("ledger.title", { n: day.n, name: day.name.toUpperCase() }), 600, 24, 14), "#f4ecd2", "center");
+    if (REAL_CLUBS) t2(stadiumLine(), W2 / 2, 144, fitSize(stadiumLine(), 560, 13, 9), "#d8e8c8", "center");
     const today = run.today;
     const c = costs();
     if (!today.banked) {
@@ -46582,25 +46591,25 @@ var Ledger = {
 var End = {
   name: "end",
   enter() {
-    const W = game.screen.width;
+    const W2 = game.screen.width;
     game.background.color("#1a1410");
     playTheme(MUSIC_LEVEL.end);
-    game.spawn({ id: "newspaper", texture: "newspaper", x: W / 2, y: 560, layer: "back" });
+    game.spawn({ id: "newspaper", texture: "newspaper", x: W2 / 2, y: 560, layer: "back" });
     const won = run.outcome === "win";
     const kind = won ? "win" : run.outcome === "dismissed" ? "dismissed" : run.outcome === "evicted" ? "evicted" : "family";
     const head = t(`end.head.${kind}`), sub = t(`end.sub.${kind}`);
     const ink = "#1c1812";
     const mast = t("end.paper");
-    game.text(mast, W / 2, 128, { size: fitSize(mast, 560, 46, 20), font: "serif-bold", color: ink });
+    game.text(mast, W2 / 2, 128, { size: fitSize(mast, 560, 46, 20), font: "serif-bold", color: ink });
     const edition = t("end.edition", { n: run.day });
-    game.text(edition, W / 2, 168, { size: fitSize(edition, 560, 15, 10), font: "mono-bold", color: "#4a4030" });
+    game.text(edition, W2 / 2, 168, { size: fitSize(edition, 560, 15, 10), font: "mono-bold", color: "#4a4030" });
     const words2 = head.split(" ");
     const half = deterministicMath.ceil(words2.length / 2);
     const l1 = words2.slice(0, half).join(" "), l2 = words2.slice(half).join(" ");
     const hs = deterministicMath.min(40, deterministicMath.floor(600 / (deterministicMath.max(l1.length, l2.length) * 0.5)));
-    game.text(l1, W / 2, 334, { size: hs, font: "serif-bold", color: ink });
-    game.text(l2, W / 2, 380, { size: hs, font: "serif-bold", color: ink });
-    game.text(sub, W / 2, 422, { size: deterministicMath.min(run.outcome === "evicted" ? 17 : 20, deterministicMath.floor(600 / (sub.length * 0.5))), font: "serif", color: "#3a3226" });
+    game.text(l1, W2 / 2, 334, { size: hs, font: "serif-bold", color: ink });
+    game.text(l2, W2 / 2, 380, { size: hs, font: "serif-bold", color: ink });
+    game.text(sub, W2 / 2, 422, { size: deterministicMath.min(run.outcome === "evicted" ? 17 : 20, deterministicMath.floor(600 / (sub.length * 0.5))), font: "serif", color: "#3a3226" });
     const sheet = game.graphics({ id: "sheet", layer: "back" });
     sheet.handle.z = 1;
     sheet.draw((ctx) => {
@@ -46621,7 +46630,7 @@ var End = {
       game.text(cap2, 150 + i * 210, 770, { size: fitSize(cap2, 196, 16, 10), font: "mono-bold", color: ink });
     });
     const score = t("end.score", { n: won ? run.savings : 0 });
-    game.text(score, W / 2, 836, { size: fitSize(score, 600, 24, 12), font: "mono-bold", color: won ? "#1a6a2a" : "#8a1a1a" });
+    game.text(score, W2 / 2, 836, { size: fitSize(score, 600, 24, 12), font: "mono-bold", color: won ? "#1a6a2a" : "#8a1a1a" });
     const again = () => {
       resetRun(false);
       game.scenes.go("play");
@@ -46642,9 +46651,9 @@ var End = {
 var Pause = {
   name: "pause",
   enter() {
-    const W = game.screen.width, H = game.screen.height;
-    game.ui.panel({ anchor: "center", w: W, h: H, safeArea: false, style: { fill: "#000000a0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
-    const menu = game.ui.window({ anchor: "center", w: deterministicMath.min(W - 96, 460), h: 520, title: t("pause.title"), titleHeight: 56, layout: { padding: 24, gap: 14, align: "stretch" } });
+    const W2 = game.screen.width, H2 = game.screen.height;
+    game.ui.panel({ anchor: "center", w: W2, h: H2, safeArea: false, style: { fill: "#000000a0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
+    const menu = game.ui.window({ anchor: "center", w: deterministicMath.min(W2 - 96, 460), h: 520, title: t("pause.title"), titleHeight: 56, layout: { padding: 24, gap: 14, align: "stretch" } });
     game.ui.button({ parent: menu, h: 80, text: t("pause.resume"), style: "good", icon: "play", onClick: () => game.scenes.pop() });
     muteToggle({ parent: menu });
     game.ui.button({ parent: menu, h: 64, text: t("btn.lang"), style: "flat", onClick: () => {
@@ -46659,7 +46668,7 @@ var Pause = {
       game.scenes.go("play");
     } });
     menu.ui.relayout();
-    menu.ui.y = -H;
+    menu.ui.y = -H2;
     game.tween.to(menu.ui, { y: 0 }, { duration: 0.35, ease: "easeOutBack" });
     let leave = null;
     let backHeld = true;
@@ -46687,7 +46696,7 @@ var Pause = {
       hideMenu(true);
       const dlg = game.ui.window({
         anchor: "center",
-        w: deterministicMath.min(W - 80, 500),
+        w: deterministicMath.min(W2 - 80, 500),
         h: 386,
         title: t("pause.leave.title"),
         titleHeight: 56,
