@@ -2,6 +2,9 @@ import { game } from '../engine.js';
 import { MEMBERS, familyState, memberName, resetRun, run } from '../run.js';
 import { fitSize, t, type Key } from '../i18n.js';
 import { MUSIC_LEVEL, playTheme } from '../sounds.js';
+import { capoLine, capoTitle, epilogueOf } from '../capo.js';
+import { CAPO_FROM_DAY } from '../capo-data.js';
+import { showNote } from '../capoNote.js';
 
 /** The End Screen: a newspaper summary of savings, citations and the family's fate, with Play again. */
 export const End = {
@@ -43,6 +46,11 @@ export const End = {
         game.text(score, W / 2, 836, { size: fitSize(score, 600, 24, 12), font: 'mono-bold', color: won ? '#1a6a2a' : '#8a1a1a' });
         const again = (): void => { resetRun(false); game.scenes.go('play'); };
         game.ui.button({ anchor: 'center', y: 520, h: 96, text: t('end.again'), style: 'good', icon: 'restart', onClick: again });
+        // El capo de la barra: how the run ends with the barra and the club, from the final Respeto and Confianza
+        if (run.day >= CAPO_FROM_DAY && !run.autopilot) {
+            const id = epilogueOf();
+            game.after(0.6, () => showNote({ title: t('capo.title.epilogue', { title: capoTitle(`epilogue.${id}`).toUpperCase() }), paras: [capoLine(`epilogue.${id}`, 0)], button: t('capo.ok') }));
+        }
         if (run.autopilot) game.after(0.3, again);
         game.step('end', () => { if (game.input.keyPressed('Space') || game.input.keyPressed('Enter')) again(); });
     },

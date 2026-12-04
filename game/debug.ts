@@ -1,9 +1,13 @@
 import { game } from './engine.js';
 import { FAMILY_STATES, MEMBERS, has, resetRun, run, setFamilyState, startDay, type FamilyState, type FanType, type Member, type Upgrade } from './run.js';
 import { booth, shift } from './scenes/Play.js';
+import { briefOpen, confirmBrief } from './dayBrief.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
 import { auditFanGenders, auditFanParts } from './fans.js';
+import { addCapoDebug } from './capoDebug.js';
+import { addUpgradesDebug } from './upgradesDebug.js';
+import { capo } from './capo.js';
 
 /** The design's debug controls (gdd: Debug controls), added at boot so they work from any screen. */
 const SAVED_PER_DAY = 14;   // what an average player has put by after each day
@@ -112,10 +116,20 @@ export function addDebugControls(): void
             + `surplus ${avg(l => l.income - l.cost)}, short ${short}/${rows.length}, in 0..5 ${rows.filter(l => l.income - l.cost >= 0 && l.income - l.cost <= 5).length}`;
     } });
 
+    game.cheats.add({ name: 'start-shift', does: 'Confirm the morning rules and start the shift clock', run: () => {
+        if (!briefOpen()) return 'no briefing';
+        confirmBrief();
+        return briefOpen() ? 'still briefing' : 'started';
+    } });
+    addCapoDebug();
+    addUpgradesDebug();
+
     game.inspect.state(() => ({
+        capo: { respeto: capo.respeto, confianza: capo.confianza, plan: capo.today.plan, pending: capo.pending, protection: capo.protection },
         day: run.day, savings: run.savings, upgrades: run.upgrades, docked: run.docked, totalCitations: run.totalCitations,
         today: run.today, family: run.family, rentMissed: run.rentMissed, log: run.log.slice(-8), outcome: run.outcome, tutorial: run.tutorial,
         shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,
+            started: shift.started, briefing: briefOpen(),
             fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, sex: shift.fan.sex, head: shift.fan.face.head, hairdo: shift.fan.face.hairdo, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs } : null,
             docs: shift.docs.map(d => ({ kind: d.kind, onDesk: d.onDesk, x: Math.round(d.sprite.x), y: Math.round(d.sprite.y) })),
             bookOpen: shift.bookOpen, tutorialStep: shift.tut, selected: shift.selected?.key ?? null } : null,

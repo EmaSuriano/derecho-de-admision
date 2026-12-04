@@ -5,6 +5,9 @@ import { DENY_BONUS, REAL_CLUBS, homeNow } from './config.js';
 import { CAPACITY_TIERS, clubData, tierOf } from './clubs.js';
 import { tintHomeArt, untintHomeArt } from './artsrc.js';
 import { t, type Key } from './i18n.js';
+import { capoStartDay, resetCapo } from './capo.js';
+import { CONFESS_DENY_BONUS, UPGRADES, type UpgradeId } from './upgrades-data.js';
+import { resetUpgrades } from './upgrades.js';
 
 export const DAYS = 8;
 export const START_SAVINGS = 5;
@@ -21,7 +24,8 @@ export const MEDICINE_COST = 10;
 export const EVICT_AFTER = 3;          // consecutive nights without rent
 export const FOOD_COST_EACH = 5;
 export const HEAT_COST = [0, 8, 8, 8, 12, 12, 12, 16, 16];
-export const UPGRADE_COST: Record<Upgrade, number> = { 'faster-stamp': 40, 'desk-lamp': 50 };
+/** What each upgrade costs: the table is upgrades-data.ts (the shop's prices, unlock nights and odds). */
+export const UPGRADE_COST = Object.fromEntries(UPGRADES.map(u => [u.id, u.cost])) as Record<Upgrade, number>;
 export const SICK_AT = 3;
 export const LOST_AT = 5;
 
@@ -31,13 +35,13 @@ export const MEMBERS: Member[] = ['partner', 'parent', 'child'];
 export const memberName = (m: Member): string => t(`who.${m}` as Key);
 export type FamilyState = 'healthy' | 'hungry' | 'cold' | 'sick' | 'lost';
 export const FAMILY_STATES: FamilyState[] = ['healthy', 'hungry', 'cold', 'sick', 'lost'];
-export type Upgrade = 'faster-stamp' | 'desk-lamp';
+export type Upgrade = UpgradeId;   // faster-stamp, desk-lamp and the booth shop's five (upgrades-data.ts)
 export type FanType = 'home' | 'rival' | 'vip' | 'press' | 'bribe';
 export type Kin = { strain: number; need: 'hungry' | 'cold' };
 
 export type Today = {
     pay: number; bribes: number; dock: number; citations: number;
-    correct: number; wrong: number; correctDenials: number; fans: number; missed: string[]; banked: boolean;
+    correct: number; wrong: number; correctDenials: number; confessedDenials: number; fans: number; missed: string[]; banked: boolean;   // confessedDenials: the correct denials of fans who confessed to Leo (they pay less)
 };
 
 export type DayLog = { day: number; fans: number; correct: number; wrong: number; correctDenials: number; income: number; cost: number; strikes: number };
@@ -67,7 +71,7 @@ export type Run = {
     log: DayLog[];              // fans handled and money made per shift, for tuning the economy
 };
 
-const newToday = (): Today => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, correctDenials: 0, fans: 0, missed: [], banked: false });
+const newToday = (): Today => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, correctDenials: 0, confessedDenials: 0, fans: 0, missed: [], banked: false });
 
 const fresh = (): Run => ({
     day: 1,
@@ -113,6 +117,8 @@ export function resetRun(tutorial: boolean, club?: string): void
     const keep = { infiniteCitations: run.infiniteCitations, unlimitedTime: run.unlimitedTime, freeNeeds: run.freeNeeds, autopilot: run.autopilot, log: run.log };
     const slug = club ?? run.club ?? homeNow.slug;
     Object.assign(run, fresh(), keep);
+    resetCapo();
+    resetUpgrades();
     chooseClub(slug);
     run.fixtures = [...drawFixtures(a => game.rng.shuffle([...a]))];
     run.tutorial = tutorial;
@@ -135,6 +141,7 @@ export function startDay(n: number): void
     const press = game.rng.shuffle([...OUTLETS]).slice(0, 3);
     run.lists = { guests, press };
     void dayInfo(n);
+    capoStartDay(n);   // El Turco's request for the day, and what last night's consequences set up
 }
 
 export const has = (u: Upgrade): boolean => run.upgrades.includes(u);
@@ -165,7 +172,8 @@ export function costs(): Costs
 }
 
 /** What the day earned, after citation deductions. */
-export const net = (): number => Math.max(0, run.today.pay + run.today.bribes + run.today.correctDenials * DENY_BONUS - run.today.dock);
+export const denyBonusTotal = (): number => run.today.correctDenials * DENY_BONUS - run.today.confessedDenials * (DENY_BONUS - CONFESS_DENY_BONUS);
+export const net = (): number => Math.max(0, run.today.pay + run.today.bribes + denyBonusTotal() - run.today.dock);
 
 /**
  * The night: the chosen needs are paid, an unmet one strains the family. Food weighs on the child, heat on the

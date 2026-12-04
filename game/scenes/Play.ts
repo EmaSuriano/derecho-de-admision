@@ -8,8 +8,14 @@ import { paintQueue, paintView, BOOK_SIZE, BUBBLE_SIZE, QUEUE_BUBBLE_SIZE, DOC_S
     paintDoc, paintFan, paintSlip, wrap, type Rect } from '../papers.js';
 import { BRIBE_PAY, CITATION_DOCK, DISMISS_LIMIT, FREE_WARNINGS, PAY_PER_EXTRA_DOC, PAY_PER_FAN, RUSH_BONUS, has, net, run, type FanType } from '../run.js';
 import { cursorEnter, padStart, padTab, readCursor } from '../desk/cursor.js';
-import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_BOTTOM, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PLAQUE, DESK_LEFT, PRINTER_POS, QUEUE_Y, RADIO_POS,
-    SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW } from '../desk/layout.js';
+import { capo, capoFan, capoLine, capoWarnings, denyMuchacho, isSoplo, letThrough, lineFaster, makeTurco, muchachoOf, unpaidAdmit, upcoming, useProtection } from '../capo.js';
+import { paintNoteIcon, queueTell } from '../capoArt.js';
+import { noteOpen, showNotes, type NoteSpec } from '../capoNote.js';
+import { briefOpen, closeBrief, confirmBrief, refreshBrief, setBriefVisible, showDayBrief } from '../dayBrief.js';
+import { CONFESS_DENY_BONUS } from '../upgrades-data.js';
+import { hasConfessed, logShiftStart, noteConfessedDenial, rollConfession, rollWink, shiftBonus } from '../upgrades.js';
+import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PLAQUE, PRINTER_POS, QUEUE_Y, RADIO_POS,
+    SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW, W, H } from '../desk/layout.js';
 
 /**
  * The Ticket Booth Screen: one match day's shift. Fans come to the window one at a time; their papers land in the
@@ -41,9 +47,9 @@ type Phase = 'waiting' | 'inspect' | 'stamping' | 'leaving' | 'closed';
 
 export type Shift = {
     day: DayInfo; phase: Phase; fan: Fan | null; docs: Doc[]; stamp: 'approved' | 'denied' | null;
-    bribe: Sprite | null; bribeTaken: boolean; clock: number; rush: boolean; closing: boolean; queue: number;
+    bribe: Sprite | null; bribeTaken: boolean; clock: number; total: number; rush: boolean; closing: boolean; queue: number;
     nextArrive: number; queueTimer: number; selected: Mark | null; pair: Mark[]; pairLeft: number; bookOpen: boolean;
-    bookTab: number; tut: number; held: Held | null;
+    bookTab: number; tut: number; held: Held | null; started: boolean;
 };
 
 /** The shift in progress, for the debug controls and inspection; null away from the booth. */
@@ -78,11 +84,13 @@ export const Play = {
         game.background.color('#2a1c14');
         cursorEnter();
         const s: Shift = {
-            day, phase: 'waiting', fan: null, docs: [], stamp: null, bribe: null, bribeTaken: false, clock: day.shift,
-            rush: false, closing: false, queue: START_QUEUE, nextArrive: 1.6, queueTimer: 0, selected: null, pair: [], pairLeft: 0,
-            bookOpen: false, bookTab: run.day - 1, tut: run.day === 1 && run.tutorial ? 0 : -1, held: null,
+            day, phase: 'waiting', fan: null, docs: [], stamp: null, bribe: null, bribeTaken: false, clock: day.shift + shiftBonus(), total: day.shift + shiftBonus(),   // Termo y mate: a longer calm part, the rush keeps its length
+
+            rush: false, closing: false, queue: 0, nextArrive: 1.6, queueTimer: 0, selected: null, pair: [], pairLeft: 0,
+            bookOpen: false, bookTab: run.day - 1, tut: run.day === 1 && run.tutorial ? 0 : -1, held: null, started: false,
         };
         shift = s;
+        logShiftStart(day.n);
         let zTop = 20;
         const front = (sp: Sprite): void => { sp.z = ++zTop; };
 
@@ -167,7 +175,7 @@ export const Play = {
 
         const refreshHud = (): void => {
             coinText.text = String(net());
-            warnText.text = `${run.today.citations}/${FREE_WARNINGS}`;
+            warnText.text = `${run.today.citations}/${capoWarnings(FREE_WARNINGS)}`;
             savedText.text = t('hud.saved', { n: run.savings });
         };
         let bannerLeft = 0;
@@ -235,17 +243,25 @@ export const Play = {
             for (const sl of DESK_SLOTS) if (!s.docs.some(d => d.onDesk && Math.abs(d.tx - sl.x) < 60 && Math.abs(d.ty - sl.y) < 60)) return sl;
             return { x: 360 + game.rng.between(-60, 60), y: 820 + game.rng.between(-60, 60) };
         };
-        const clampDesk = (d: Doc): void => {
+        const clampPos = (d: Doc, x: number, y: number): { x: number; y: number } => {
             const { w, h } = DOC_SIZE[d.kind];
-            d.sprite.x = Math.max(DESK_LEFT - 10 + w / 2, Math.min(720 - w / 2, d.sprite.x));   // never over the turnstile's plaque
-            d.sprite.y = Math.max(DESK_TOP + h / 2 - 20, Math.min(DESK_BOTTOM - h / 2, d.sprite.y));
+            // the whole visible table: full width, from just under the pass tray to the bottom of the desk, never off-screen or under the HUD
+            return {
+                x: Math.max(w / 2, Math.min(W - w / 2, x)),
+                y: Math.max(DESK_TOP + h / 2 - 20, Math.min(H - h / 2, y)),
+            };
+        };
+        const clampDesk = (d: Doc): void => {
+            const p = clampPos(d, d.sprite.x, d.sprite.y);
+            d.sprite.x = p.x; d.sprite.y = p.y;
         };
         const toDesk = (d: Doc, at?: { x: number; y: number }): void => {
             d.onDesk = true; front(d.sprite);
-            const to = at ?? freeSlot();
+            const raw = at ?? freeSlot();
+            const to = clampPos(d, raw.x, raw.y);
             d.tx = to.x; d.ty = to.y;
             game.sound.play('paper');
-            game.tween.to(d.sprite, { x: to.x, y: to.y, scale: 1 }, { duration: 0.2, ease: 'easeOutQuad', onComplete: () => clampDesk(d) });
+            game.tween.to(d.sprite, { x: to.x, y: to.y, scale: 1 }, { duration: 0.2, ease: 'easeOutQuad' });
             checkTutorial();
         };
         const toTray = (d: Doc): void => {
@@ -255,6 +271,31 @@ export const Play = {
             game.tween.to(d.sprite, { x: 180 + i * 100, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, ease: 'easeOutQuad' });
         };
 
+        // ---------------------------------------------------------------- the photo of Leo (confessions and winks)
+        let fanTag: ReturnType<typeof game.text> | null = null;
+        const tag = (text: string, color: string): void => {
+            fanTag?.destroy();
+            fanTag = game.text(text, FAN_POS.x, FAN_POS.y - 8, { size: 20, font: 'mono-bold', color, stroke: { color: '#000000', width: 4 } });
+        };
+        const clearTag = (): void => { fanTag?.destroy(); fanTag = null; };
+        const markOf = (key: string): Mark | null => {
+            if (key === 'fan') return fanMark();
+            if (key.startsWith('rule:')) return ruleMark(key);
+            const doc = s.docs.find(d => key.startsWith(`${d.kind}:`));
+            return doc ? fieldMark(doc, key) : null;
+        };
+        /** A confession lights up the flaw on the papers and the DENY stamp; the player still stamps. */
+        const flagConfession = (fan: Fan): void => {
+            if (!fan.flaw || s.stamp) return;
+            s.pair = fan.flaw.fields.map(markOf).filter((m): m is Mark => !!m);
+            s.pairLeft = 1e9; pairCaught = true;
+            if (fan.flaw.hidden) repaintDocs();
+            tag(t('shop.confessed.tag'), '#7fd8ff');
+            setPrompt(t('shop.confessed', { rule: ruleShort(fan.flaw.rule), n: CONFESS_DENY_BONUS })); hintLeft = 6;
+            game.sound.play('question');
+        };
+        const flagWink = (): void => { tag(t('shop.wink.tag'), '#ffd34d'); setPrompt(t('shop.wink')); hintLeft = 4.5; game.sound.play('select'); };
+
         // ---------------------------------------------------------------- fans
         const arrive = (type?: FanType | null, flawed?: boolean, kind?: string): void => {
             if (s.tut === 0) { type = 'home'; flawed = false; }
@@ -263,9 +304,13 @@ export const Play = {
             const wantKind = kind ?? run.nextFlawKind ?? undefined;
             run.nextFlawed = null;
             run.nextFlawKind = null;
-            const fan = makeFan(day, type ?? run.nextFan, wantFlawed, wantKind);
+            // El capo: a muchacho (or a fan a consequence planted) takes this place in the line, unless a debug control or the tutorial chose the fan
+            const planted = s.tut < 0 && (capo.forceNext || (!type && !run.nextFan && wantFlawed === undefined && wantKind === undefined)) ? capoFan(day) : null;
+            const fan = planted ?? makeFan(day, type ?? run.nextFan, wantFlawed, wantKind);
+            capo.today.arrivals++;   // El Turco's muchachos take numbered places in the line
             run.nextFan = null;
             pairCaught = false;
+            clearTag();
             thinkLeft = -1;
             s.fan = fan; s.stamp = null; s.bribeTaken = false; s.selected = null; s.pair = [];
             s.queue = Math.max(0, s.queue - 1);
@@ -278,12 +323,20 @@ export const Play = {
                 game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay: 0.35 + i * 0.08, ease: 'easeOutQuad' });
                 return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0 };
             });
+            // the photo of Leo Mattioli (upgrades.ts): a flawed fan may lose his nerve and confess, a capo muchacho may wink at it
+            if (s.tut < 0) {
+                const confession = rollConfession(fan);
+                const wink = confession ? null : rollWink(fan);
+                if (confession) { fan.hello = confession; fan.bribe = false; fan.revealed = true; game.after(0.9, () => { if (shift === s && s.fan === fan) flagConfession(fan); }); }
+                if (wink) { fan.hello = wink; game.after(0.9, () => { if (shift === s && s.fan === fan) flagWink(); }); }
+            }
             if (fan.bribe) {
                 s.bribe = game.spawn({ id: 'banknote', texture: 'banknote', x: 540, y: TRAY_Y + 14, layer: 'world', z: 18, scale: 0.7, alpha: 0 });
                 game.tween.to(s.bribe, { alpha: 1 }, { duration: 0.3, delay: 0.5 });
             }
             game.sound.play('paper');
             game.after(0.5, () => { if (shift === s) say(fan.hello); });
+            if (isSoplo(fan)) game.after(0.9, () => { if (shift === s && s.fan === fan) { setPrompt(t('capo.soplo')); hintLeft = 3.6; } });
             s.phase = 'inspect';
             checkTutorial();
         };
@@ -301,9 +354,14 @@ export const Play = {
             if (s.bribe?.alive && !s.bribeTaken) { const b = s.bribe; game.tween.to(b, { y: 330, alpha: 0 }, { duration: 0.35, onComplete: () => b.destroy() }); }
             s.bribe = null;
             game.sound.play('slide');
+            if (hasConfessed(s.fan)) { s.pair = []; s.pairLeft = 0; }
+            clearTag();
+            capoReaction = null;
             decide();
             const approved = s.stamp === 'approved';
-            say(game.rng.pick(tl(approved ? 'approved' : 'denied')), approved ? 'fan' : 'caught');
+            const reaction = capoReaction as { line: string; tone: 'fan' | 'caught' } | null;
+            if (reaction) say(reaction.line, reaction.tone);
+            else say(game.rng.pick(tl(approved ? 'approved' : 'denied')), approved ? 'fan' : 'caught');
             game.tween.to(fanSprite, approved ? { x: FAN_POS.x - 200, alpha: 0 } : { x: FAN_POS.x + 220, alpha: 0 }, { duration: 0.5, delay: 0.3, ease: 'easeInQuad' });
             game.after(0.85, () => {
                 fanSprite.visible = false;
@@ -321,20 +379,22 @@ export const Play = {
             const ft = game.text(t, x, y, { size: 28, font: 'mono-bold', color, stroke: { color: '#000000', width: 4 } });
             game.tween.to(ft, { y: y - 70, alpha: 0 }, { duration: 1.1, ease: 'easeOutQuad', onComplete: () => ft.destroy() });
         };
-        const citation = (missed: string): void => {
+        const citation = (missed: string, noWarning = false): void => {
             game.sound.play('buzz'); game.sound.play('print');
             game.feel.flash('#ff6a9a', 0.15);
             game.feel.shake(6, 0.25);
             run.today.missed.push(missed);
             let status: string;
             const practice = s.tut >= 0;
+            const warnings = capoWarnings(FREE_WARNINGS);   // an Inspection day has none; Vista gorda adds one
             if (run.infiniteCitations || practice) status = t(practice ? 'slip.practice' : 'slip.test');
+            else if (useProtection()) status = t('capo.protected');   // Proteccion: the barra squares this one
             else {
                 run.today.citations++; run.totalCitations++;
-                if (run.today.citations <= FREE_WARNINGS) status = t('slip.warning', { n: run.today.citations, max: FREE_WARNINGS });
+                if (!noWarning && run.today.citations <= warnings) status = t('slip.warning', { n: run.today.citations, max: warnings });
                 else {
                     run.today.dock += CITATION_DOCK; run.docked++;
-                    status = t('slip.docked', { pay: CITATION_DOCK, n: run.docked, max: DISMISS_LIMIT });
+                    status = t(noWarning ? 'capo.caught.status' : 'slip.docked', { pay: CITATION_DOCK, n: run.docked, max: DISMISS_LIMIT });
                 }
             }
             paintSlip(missed, status);
@@ -350,24 +410,40 @@ export const Play = {
             }
         };
         let slipLeft = 0;
+        let capoReaction: { line: string; tone: 'fan' | 'caught' } | null = null;
         const decide = (): void => {
             const fan = s.fan;
             if (!fan) return;
             run.today.fans++;
+            const muchacho = muchachoOf(fan);
+            if (muchacho && muchacho.id !== 'turco') {
+                if (s.stamp === 'approved') {   // let through: no pay and no slip for the flaw, but the police/club may catch it
+                    const { caught } = letThrough(fan);
+                    if (caught) { capoReaction = { line: capoLine('police.caught'), tone: 'caught' }; citation(t('capo.caught'), true); }
+                    else capoReaction = { line: capoLine(`muchacho.${muchacho.id}.approved`), tone: 'fan' };
+                    refreshHud();
+                    return;
+                }
+                denyMuchacho(fan);   // a correct denial: the normal pay and deny bonus below
+                capoReaction = { line: capoLine(`muchacho.${muchacho.id}.denied`), tone: 'caught' };
+            }
             const right = (s.stamp === 'approved') === (fan.flaw === null);
             if (right) {
-                const pay = PAY_PER_FAN + PAY_PER_EXTRA_DOC * Math.max(0, fan.docs.length - 2) + (s.rush ? RUSH_BONUS : 0);
+                const unpaid = s.stamp === 'approved' && unpaidAdmit();   // Sin paga: the shift's first admits pay nothing
+                const pay = unpaid ? 0 : PAY_PER_FAN + PAY_PER_EXTRA_DOC * Math.max(0, fan.docs.length - 2) + (s.rush ? RUSH_BONUS : 0);
                 run.today.pay += pay; run.today.correct++;
                 game.sound.play('coin'); game.sound.play('correct');
                 floatText(`+${pay}`, 70, 120, '#ffd34d');
                 // No reason-picker: denying a fan who actually has a flaw is the right reason.
                 if (s.stamp === 'denied' && fan.flaw) {
                     run.today.correctDenials++;
-                    floatText(`+${DENY_BONUS}`, 310, 86, '#ffd34d');
+                    const owed = hasConfessed(fan);   // Leo gets the credit: a confessed denial pays CONFESS_DENY_BONUS instead
+                    if (owed) { run.today.confessedDenials++; noteConfessedDenial(); }
+                    floatText(`+${owed ? CONFESS_DENY_BONUS : DENY_BONUS}`, 310, 86, '#ffd34d');
                 }
             } else {
                 run.today.wrong++;
-                citation(fan.flaw ? t('slip.missed', { rule: ruleShort(fan.flaw.rule) }) : t('slip.wrongDeny'));
+                citation(fan.flaw ? t('slip.missed', { rule: ruleShort(fan.flaw.rule) }) : t('slip.wrongDeny'), hasConfessed(fan));   // admitting a fan who just confessed: no warning
             }
             refreshHud();
         };
@@ -476,6 +552,7 @@ export const Play = {
 
         booth.spawnFan = (t, flawed, kind) => {
             if (s.phase === 'closed') return;
+            if (!s.started) startShift();
             if (s.phase === 'waiting') arrive(t, flawed, kind);
             else { run.nextFan = t; run.nextFlawed = flawed ?? (kind ? true : null); run.nextFlawKind = kind ?? null; }
         };
@@ -536,40 +613,110 @@ export const Play = {
             }
             setPrompt(TUTORIAL()[s.tut]);
         };
-        if (s.tut >= 0) setPrompt(TUTORIAL()[0]);
-
-        // ---------------------------------------------------------------- the morning
-        showBanner(t('banner.day', { n: day.n }), 2.4);
-        if (REAL_CLUBS) { venueText.text = stadiumLine(); venueText.scale = fitSize(venueText.text, 660, 20, 11) / 20; venueText.alpha = 1; venueLeft = 3.2; }
-        if (day.n > 1) game.after(1.2, () => shift === s && radioSay(t('radio.newtab', { tab: tabTitle(TABS[day.n - 1]) })));
-        game.after(5.2, () => shift === s && radioSay(t(day.derby ? 'radio.fixtureDerby' : day.n >= BAN_FROM_DAY ? 'radio.fixture' : 'radio.fixtureOpen',
-            { opp: day.opponent.name, stadium: stadiumName(), tag: day.derbyKind ? t(day.derbyKind === 'clasico' ? 'tag.clasico' : 'tag.caliente') : '' })));
-        if (day.sharedGround) game.after(11, () => shift === s && radioSay(t('radio.shared', { opp: day.opponent.name })));
         refreshHud();
+
+        // ---------------------------------------------------------------- the morning briefing: rules first, then the clock and the queue
+
+        // ---------------------------------------------------------------- El capo de la barra (capo.ts)
+        const ct = capo.today;
+        const capoToday = ct.day === day.n && s.tut < 0;
+        const requestNote = (): NoteSpec => ({ title: t('capo.title.note'), paras: [capoLine(ct.requestKey ?? 'capo.request.day3', 0)], button: t('capo.ok') });
+        const morningNotes = (): NoteSpec[] => {
+            const notes: NoteSpec[] = [];
+            if (ct.effects.inspeccion) notes.push({ title: t('capo.title.inspection'), paras: [capoLine('police.inspection', 0)], button: t('capo.ok') });
+            if (!ct.plan.length) return notes;
+            if (day.derby) {   // the only time El Turco comes himself
+                notes.push({ title: t('capo.title.window'), paras: [capoLine('turco.day8', 0)], button: t('capo.next') });
+                notes.push({ title: t('capo.title.window'), paras: [capoLine('turco.day8', 1)], button: t('capo.ok') });
+                return notes;
+            }
+            if (ct.intro) notes.push({ title: t('capo.title.note'), paras: [capoLine('capo.intro', 0)], button: t('capo.next') });
+            notes.push(requestNote());
+            return notes;
+        };
+        let noteIcon: Sprite | null = null;
+        if (capoToday && ct.plan.length) noteIcon = game.spawn({ id: 'capo-note', texture: paintNoteIcon(), x: 70, y: 624, layer: 'back', z: 13 });
+        const reopenNote = (): void => {   // the folded note on the desk: today's word again (on the derby, the morning's written request)
+            if (noteOpen()) return;
+            showNotes([{ ...requestNote(), title: t('capo.title.note') }]);
+        };
+        const startShift = (): void => {
+            if (s.started) return;
+            s.started = true;
+            closeBrief();
+            s.queue = START_QUEUE;
+            s.nextArrive = 1.6;
+            if (s.tut >= 0) setPrompt(TUTORIAL()[0]);
+            showBanner(t('banner.day', { n: day.n }), 2.4);
+            if (REAL_CLUBS) { venueText.text = stadiumLine(); venueText.scale = fitSize(venueText.text, 660, 20, 11) / 20; venueText.alpha = 1; venueLeft = 3.2; }
+            if (day.n > 1) game.after(1.2, () => shift === s && radioSay(t('radio.newtab', { tab: tabTitle(TABS[day.n - 1]) })));
+            game.after(5.2, () => shift === s && radioSay(t(day.derby ? 'radio.fixtureDerby' : day.n >= BAN_FROM_DAY ? 'radio.fixture' : 'radio.fixtureOpen',
+                { opp: day.opponent.name, stadium: stadiumName(), tag: day.derbyKind ? t(day.derbyKind === 'clasico' ? 'tag.clasico' : 'tag.caliente') : '' })));
+            if (day.sharedGround) game.after(11, () => shift === s && radioSay(t('radio.shared', { opp: day.opponent.name })));
+            if (capoToday) {
+                const notes = morningNotes();
+                if (notes.length) game.after(0.7, () => {
+                    if (shift !== s || s.phase !== 'waiting') return;
+                    const turco = day.derby && ct.plan.length ? makeTurco(day) : null;
+                    if (turco) {
+                        paintFan(turco);
+                        fanSprite.visible = true; fanSprite.alpha = 0; fanSprite.x = FAN_POS.x + 160; fanSprite.y = FAN_POS.y + 30;
+                        game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: 'easeOutBack' });
+                    }
+                    showNotes(notes, () => {
+                        s.nextArrive = Math.max(s.nextArrive, 1.2);
+                        if (turco && !s.fan) game.tween.to(fanSprite, { x: FAN_POS.x - 200, alpha: 0 }, { duration: 0.5, ease: 'easeInQuad', onComplete: () => { if (!s.fan) fanSprite.visible = false; } });
+                    });
+                });
+                if (ct.effects.inspeccion) game.after(8, () => shift === s && radioSay(t('capo.radio.inspection')));
+            }
+        };
+        showDayBrief({ day, lists: run.lists, onStart: startShift });
+        if (run.autopilot) startShift();
+        // the muchachos' tells in the line outside (capoArt.ts): one sprite per muchacho still to come, over his place in the queue
+        const queueTells = new Map<string, { sprite: Sprite; ahead: number }>();
+        const showQueueTells = (): void => {
+            const seen = new Set<string>();
+            const shown = Math.min(6, s.queue);
+            for (const u of upcoming()) {
+                const visible = s.phase !== 'closed' && u.ahead < shown;
+                const old = queueTells.get(u.id);
+                if (!visible) { if (old) { old.sprite.destroy(); queueTells.delete(u.id); } continue; }
+                seen.add(u.id);
+                const q = queue[u.ahead];
+                if (!old || old.ahead !== u.ahead) {
+                    old?.sprite.destroy();
+                    queueTells.set(u.id, { ahead: u.ahead, sprite: game.spawn({ id: 'capo-qtell', texture: queueTell(u.id, u.ahead % 4, day.derby), x: q.x, y: q.y, layer: 'back', z: 3 }) });
+                } else { old.sprite.x = q.x; old.sprite.y = q.y; }
+            }
+            for (const [id, v] of queueTells) if (!seen.has(id)) { v.sprite.destroy(); queueTells.delete(id); }
+        };
         if (booth.openPause) { booth.openPause = false; game.after(0.3, () => { if (game.scenes.current === 'play') game.scenes.push('pause'); }); }
 
         // the Pause menu's language switch: everything already on screen is said again in the new language
         booth.relang = () => {
             plaqueWord.text = t('plaque.gate');
             dayText.text = t('hud.day', { n: day.n }); setDayName(); refreshHud();
-            if (s.tut >= 0) setPrompt(TUTORIAL()[Math.min(s.tut, TUTORIAL_STEPS - 1)]);
+            if (s.tut >= 0 && s.started) setPrompt(TUTORIAL()[Math.min(s.tut, TUTORIAL_STEPS - 1)]);
             paintPage();
+            if (briefOpen()) refreshBrief();
             if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look());
         };
 
         // ---------------------------------------------------------------- input
         const press = (x: number, y: number): Held | null => {
-            // the topmost paper or the open book under the cursor
+            // the topmost paper or the open book under the cursor — papers win over the stamps and the closed book so a document can be picked up anywhere on the table
             const under: { z: number; held: Held }[] = [];
             for (const d of s.docs) if (inside(docRect(d), x, y) && s.phase !== 'leaving')
                 under.push({ z: d.sprite.z, held: { kind: 'doc', doc: d, sx: x, sy: y, ox: d.sprite.x - x, oy: d.sprite.y - y, moved: false } });
             if (s.bookOpen && inside(bookRect(), x, y)) under.push({ z: book.z, held: { kind: 'tap', sx: x, sy: y, moved: false, tap: () => tapBook(x, y) } });
+            if (under.length) return under.sort((a, b) => b.z - a.z)[0].held;
             for (const w of ['approve', 'deny'] as const) {
                 const sp = stamps[w];
                 if (Math.abs(x - sp.x) < 55 && Math.abs(y - sp.y) < 62) return { kind: 'stamp', which: w, sx: x, sy: y, moved: false };
             }
             if (Math.abs(x - bookClosed.x) < 75 && Math.abs(y - bookClosed.y) < 55) return { kind: 'tap', sx: x, sy: y, moved: false, tap: toggleBook };
-            if (under.length) return under.sort((a, b) => b.z - a.z)[0].held;
+            if (noteIcon && Math.abs(x - noteIcon.x) < 48 && Math.abs(y - noteIcon.y) < 32) return { kind: 'tap', sx: x, sy: y, moved: false, tap: reopenNote };
             const b = s.bribe;
             if (b?.alive && !s.bribeTaken && Math.abs(x - b.x) < 45 && Math.abs(y - b.y) < 25) return { kind: 'bribe', sx: x, sy: y, ox: b.x - x, oy: b.y - y, moved: false };
             if (s.fan && s.phase === 'inspect' && inside(fanMark().at(), x, y)) return { kind: 'tap', sx: x, sy: y, moved: false, tap: () => pick(fanMark()) };
@@ -629,7 +776,14 @@ export const Play = {
             duckLeft = Math.max(0, duckLeft - dt);
             const musicTarget = duckLeft > 0 ? MUSIC_LEVEL.booth * 0.3 : MUSIC_LEVEL.booth;
             if (Math.abs(musicTarget - musicLevel) > 0.002) { musicLevel += (musicTarget - musicLevel) * Math.min(1, dt * 5); setMusicLevel(musicLevel); }
-            if (booth.reopenPause) { booth.reopenPause = false; game.scenes.push('pause'); return; }
+            if (booth.reopenPause) { booth.reopenPause = false; if (briefOpen()) setBriefVisible(false); game.scenes.push('pause'); return; }
+            if (briefOpen()) {
+                setBriefVisible(true);
+                if (game.input.keyPressed('Escape') || game.input.keyPressed('KeyP') || padStart()) { setBriefVisible(false); game.scenes.push('pause'); return; }
+                if (game.input.keyPressed('Enter') || game.input.keyPressed('Space')) confirmBrief();
+                return;
+            }
+            if (noteOpen()) return;   // a note from El Turco (capoNote.ts) is up: the booth waits
             if (game.input.keyPressed('Escape') || game.input.keyPressed('KeyP') || padStart()) { game.scenes.push('pause'); return; }
             if (s.bookOpen) {   // the book's tabs from the keyboard as well
                 if (game.input.keyPressed('ArrowLeft') || game.input.keyPressed('KeyQ')) gotoTab(s.bookTab - 1);
@@ -650,7 +804,7 @@ export const Play = {
                     }
                 }
                 if (h.moved) {
-                    if (h.kind === 'doc') { h.doc.sprite.x = c.x + h.ox; h.doc.sprite.y = c.y + h.oy; }
+                    if (h.kind === 'doc') { h.doc.sprite.x = c.x + h.ox; h.doc.sprite.y = c.y + h.oy; clampDesk(h.doc); }
                     else if (h.kind === 'stamp' && s.phase === 'inspect') { stamps[h.which].x = c.x; stamps[h.which].y = c.y - 40; }
                     else if (h.kind === 'bribe' && s.bribe?.alive) { s.bribe.x = c.x + h.ox; s.bribe.y = c.y + h.oy; s.bribe.scale = 1; }
                 }
@@ -683,7 +837,7 @@ export const Play = {
                     if (s.clock <= 0) endShift();
                 }
                 s.queueTimer += dt;
-                const every = s.rush ? day.rushEvery : day.arriveEvery;
+                const every = (s.rush ? day.rushEvery : day.arriveEvery) / lineFaster();   // Fila caliente: a busier line
                 if (s.queueTimer >= every) { s.queueTimer = 0; s.queue = Math.min(MAX_QUEUE, s.queue + 1); }
                 if (s.phase === 'waiting' && !s.closing) {
                     s.nextArrive -= dt;
@@ -691,6 +845,7 @@ export const Play = {
                 }
             }
             queue.forEach((q, i) => { q.visible = i < Math.min(6, s.queue); q.y = QUEUE_Y + (i % 2) * 10 + (s.rush ? Math.sin(elapsed * 12 + i) * 3 : 0); });
+            showQueueTells();
 
             // timers for words on screen
             if (bubbleLeft > 0) { bubbleLeft -= dt; if (bubbleLeft <= 0) bubble.visible = false; }
@@ -721,8 +876,13 @@ export const Play = {
                 const frame = (r: Rect, color: string): void => { ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4); };
                 if (s.selected) { ctx.shadowColor = '#ffe040'; ctx.shadowBlur = 12; frame(s.selected.at(), '#ffe040'); ctx.shadowBlur = 0; }
                 for (const m of s.pair) frame(m.at(), pairCaught ? '#ff4040' : '#60c0ff');
+                if (s.fan && hasConfessed(s.fan) && !s.stamp && s.phase === 'inspect') {   // the confessed reason is pre-selected on the DENY stamp
+                    const d = STAMP_POS.deny;
+                    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(elapsed * 6); ctx.shadowColor = '#7fd8ff'; ctx.shadowBlur = 14;
+                    frame({ x: d.x - 55, y: d.y - 62, w: 110, h: 124 }, '#7fd8ff'); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+                }
                 // shift clock
-                const left = s.clock / day.shift;
+                const left = Math.min(1, s.clock / s.total);
                 ctx.fillStyle = '#0a1a10'; ctx.fillRect(284, 55, 176, 14);
                 ctx.fillStyle = left < 0.2 ? '#ff4040' : s.rush ? '#ff9a30' : '#e8e0c0';
                 ctx.fillRect(286, 57, 172 * left, 10);
@@ -737,6 +897,7 @@ export const Play = {
         void FAN_SIZE; void BUBBLE_SIZE;
     },
     exit(): void {
+        closeBrief();
         stopCrowd();
         stopRoar();
         stopCrowd = () => {};

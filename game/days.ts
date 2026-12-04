@@ -73,7 +73,7 @@ export const BAN_FROM_DAY = 3;
 
 export type RuleKey =
     | 'basic-docs' | 'ticket-date' | 'id-expiry' | 'names' | 'photo'
-    | 'gates' | 'ticket-crest' | 'rival-ban' | 'vax' | 'member' | 'guest-list' | 'press-list' | 'city-ban' | 'sections';
+    | 'gates' | 'ticket-crest' | 'rival-ban' | 'vax' | 'member' | 'guest-list' | 'press-list' | 'city-ban' | 'sections' | 'flares';
 
 export type Place = 'sunny' | 'dusk' | 'rain';
 
@@ -89,8 +89,20 @@ export const TABS: Tab[] = [
     { title: 'VIP', color: '#f0c040', rules: ['guest-list'] },
     { title: 'PRESS', color: '#6a96ec', rules: ['press-list'] },
     { title: 'FORGERY', color: '#c890ec', rules: ['city-ban'] },
-    { title: 'FINAL', color: '#f09a48', rules: ['sections'] },
+    { title: 'FINAL', color: '#f09a48', rules: ['sections', 'flares'] },   // flares: El Turco's derby job (capo.ts)
 ];
+
+/** Every rule the player must enforce on day n, in rulebook order, with the day's new tab marked. */
+export function rulesOnDay(n: number): { key: RuleKey; tab: Tab; isNew: boolean }[]
+{
+    const d = Math.max(1, Math.min(TABS.length, n));
+    const out: { key: RuleKey; tab: Tab; isNew: boolean }[] = [];
+    for (let i = 0; i < d; i++) {
+        const tab = TABS[i];
+        for (const key of tab.rules) out.push({ key, tab, isNew: i === d - 1 });
+    }
+    return out;
+}
 
 export type DayInfo = {
     n: number;
