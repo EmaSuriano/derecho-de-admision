@@ -10,8 +10,8 @@ export const Pause = {
     enter(): void {
         const W = game.screen.width, H = game.screen.height;
         game.ui.panel({ anchor: 'center', w: W, h: H, safeArea: false, style: { fill: '#000000a0', radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
-        // title 56 + pad 48 + 80+72+64+72+72 + 4*14 gaps = 520
-        const menu = game.ui.window({ anchor: 'center', w: Math.min(W - 96, 460), h: 520, title: t('pause.title'), titleHeight: 56, layout: { padding: 24, gap: 14, align: 'stretch' } });
+        // h: 'auto' grows with the five buttons and the Crypt skin's border/inset, so none sit on the frame.
+        const menu = game.ui.window({ anchor: 'center', w: Math.min(W - 96, 460), h: 'auto', title: t('pause.title'), titleHeight: 56, layout: { padding: 24, gap: 14, align: 'stretch' } });
         game.ui.button({ parent: menu, h: 80, text: t('pause.resume'), style: 'good', icon: 'play', onClick: () => game.scenes.pop() });
         muteToggle({ parent: menu });
         game.ui.button({ parent: menu, h: 64, text: t('btn.lang'), style: 'flat', onClick: () => { toggleLang(); booth.relang(); booth.reopenPause = true; game.scenes.pop(); } });
@@ -48,9 +48,8 @@ export const Pause = {
         const openLeaveConfirm = (): void => {
             if (leave) return;
             hideMenu(true);
-            // title 56 + pad 48 + 52+52+72+64 + 3*14 = 386
             const dlg = game.ui.window({
-                anchor: 'center', w: Math.min(W - 80, 500), h: 386,
+                anchor: 'center', w: Math.min(W - 80, 500), h: 'auto',
                 title: t('pause.leave.title'), titleHeight: 56,
                 layout: { padding: 24, gap: 14, align: 'stretch' },
             });
