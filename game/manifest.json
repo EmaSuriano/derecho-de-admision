@@ -151,6 +151,13 @@
     "assets/art/crests/union.png",
     "assets/art/crests/small/union.png",
     "assets/art/crests/velez.png",
-    "assets/art/crests/small/velez.png"
+    "assets/art/crests/small/velez.png",
+    "assets/art/view-seats-mask.png",
+    "assets/art/view-seats-mask-sunny.png",
+    "assets/art/view-seats-mask-dusk.png",
+    "assets/art/view-seats-mask-rain.png",
+    "assets/art/view-away-mask.png",
+    "assets/art/pennant-strip.png",
+    "assets/art/pennant-strip-secondary.png"
   ]
 }

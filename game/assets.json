@@ -569,6 +569,41 @@
         "kind": "binary",
         "key": "src-queue-fan",
         "url": "assets/art/queue-fan.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-view-seats-mask",
+        "url": "assets/art/view-seats-mask.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-view-seats-mask-sunny",
+        "url": "assets/art/view-seats-mask-sunny.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-view-seats-mask-dusk",
+        "url": "assets/art/view-seats-mask-dusk.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-view-seats-mask-rain",
+        "url": "assets/art/view-seats-mask-rain.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-view-away-mask",
+        "url": "assets/art/view-away-mask.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-pennant-strip",
+        "url": "assets/art/pennant-strip.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-pennant-strip-secondary",
+        "url": "assets/art/pennant-strip-secondary.png"
       }
     ]
   }

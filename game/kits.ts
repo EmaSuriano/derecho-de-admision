@@ -289,12 +289,12 @@ const AWAY_BLEND = 18;
 const SEAT_REF_V = 0.6;
 
 /**
- * Optional pictures from the Artist (assets-incoming/stadium-kits, then assets.json):
- *   view-seats-mask  600x360 — seat coverage: white (or the red channel) is fabric to tint, black is
- *                    sky / grass / concrete. Soft grey edges are welcome.
- *   view-away-mask   600x360 — white is the away end, black is the home end. If this is missing, a
- *                    soft falloff at the right-hand wrap is used.
- * Until those load, a soft mask is built from the sunny bowl's blue seats and gold bands.
+ * Artist masks (assets-incoming/stadium-kits, packed as src-* in assets.json):
+ *   view-seats-mask-{sunny,dusk,rain}  600x360 — preferred per-mood seat coverage (red/grey).
+ *   view-seats-mask                    600x360 — fallback if a mood mask did not load.
+ *   view-away-mask                     600x360 — 0 home, 255 away; multiply with the seat mask.
+ *   pennant-strip, pennant-strip-secondary — optional 240x30 bunting.
+ * If the masks have not loaded, a soft mask is built from the sunny bowl's blue seats and gold bands.
  */
 const MASK_SEATS = 'view-seats-mask';
 const MASK_AWAY = 'view-away-mask';
@@ -408,25 +408,73 @@ function heuristicSeats(): Uint8Array
 }
 
 type SeatMaps = { seat: Uint8Array; away: Uint8Array };
-let seatMaps: SeatMaps | null = null;
+const seatMapsByPlace: Partial<Record<'sunny' | 'dusk' | 'rain', SeatMaps>> = {};
 
-function seatMapsOf(): SeatMaps | null
+function seatMapsOf(place: 'sunny' | 'dusk' | 'rain'): SeatMaps | null
 {
-    if (seatMaps) return seatMaps;
+    const hit = seatMapsByPlace[place];
+    if (hit) return hit;
     if (typeof OffscreenCanvas === 'undefined') return null;
-    const art = originalOf(MASK_SEATS);
+    const art = originalOf('view-seats-mask-' + place) ?? originalOf(MASK_SEATS);
     const seat = art ? readCoverage(art, 'red') : heuristicSeats();
     const awayArt = originalOf(MASK_AWAY);
     const away = awayArt ? readCoverage(awayArt, 'luma') : awayRamp();
-    seatMaps = { seat, away };
-    return seatMaps;
+    const maps = { seat, away };
+    seatMapsByPlace[place] = maps;
+    return maps;
+}
+
+function pennantInk(kit: Kit, secondary: boolean): [number, number, number]
+{
+    let hex = secondary ? kit.secondary : kit.base;
+    if (hex === '#f4f4f0' || hex === '#ffffff') hex = '#d6dae2';
+    if (hex === '#141414' || hex === '#1a1a1e') hex = '#3a3a44';
+    return rgb(hex);
+}
+
+/** Home tier, right roof, and a short away run: integer 24-pixel steps, as the Artist placed them. */
+const PENNANT_RUNS: { x: number; y: number; w: number; end: 'home' | 'away' }[] = [
+    { x: 0, y: 96, w: 240, end: 'home' },
+    { x: 384, y: 78, w: 120, end: 'home' },
+    { x: 504, y: 66, w: 72, end: 'away' },
+];
+
+function blitPennants(ctx: Ctx, home: Kit, away: Kit | null): void
+{
+    const strip = originalOf('pennant-strip');
+    if (!strip) return;
+    const sheet = new OffscreenCanvas(240, 30), sc = sheet.getContext('2d')!;
+    sc.imageSmoothingEnabled = false;
+    sc.drawImage(strip, 0, 0);
+    const sd = sc.getImageData(0, 0, 240, 30).data;
+    const flag = originalOf('pennant-strip-secondary');
+    let fd: Uint8ClampedArray | null = null;
+    if (flag) { sc.clearRect(0, 0, 240, 30); sc.drawImage(flag, 0, 0); fd = sc.getImageData(0, 0, 240, 30).data; }
+    ctx.imageSmoothingEnabled = false;
+    for (const run of PENNANT_RUNS) {
+        const kit = run.end === 'away' ? away : home;
+        if (!kit) continue;
+        for (let y = 0; y < 30; y++) for (let x = 0; x < run.w; x++) {
+            const p = (y * 240 + (x % 240)) * 4;
+            if (sd[p + 3] === 0) continue;
+            const g = sd[p];
+            if (g < 40) {
+                ctx.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')';
+            } else {
+                const [cr, cg, cb] = pennantInk(kit, !!(fd && fd[p] > 200));
+                const k = g / 178;
+                ctx.fillStyle = 'rgb(' + Math.min(255, Math.round(cr * k)) + ',' + Math.min(255, Math.round(cg * k)) + ',' + Math.min(255, Math.round(cb * k)) + ')';
+            }
+            ctx.fillRect(run.x + x, run.y + y, 1, 1);
+        }
+    }
 }
 
 /**
  * Paint the stadium view in the home club's kit (and the right-hand end in the rival's). The original
  * view is the lighting: each seat keeps its value against the bowl's own mid blue, so dusk and rain
- * stay darker than a sunny day. Coverage is a soft mask (the Artist's, when it has loaded). Boca's
- * home end stays as the Artist drew it. Returns false when the view did not load.
+ * stay darker than a sunny day. Coverage is the Artist's per-mood mask when it has loaded. Pennants go on after the seats.
+ * Boca's home end stays as the Artist drew it. Returns false when the view did not load.
  */
 export function blitViewKit(ctx: Ctx, place: 'sunny' | 'dusk' | 'rain', home: Kit, away: Kit | null): boolean
 {
@@ -435,7 +483,7 @@ export function blitViewKit(ctx: Ctx, place: 'sunny' | 'dusk' | 'rain', home: Ki
     const c = new OffscreenCanvas(VIEW_W, VIEW_H), cc = c.getContext('2d')!;
     cc.imageSmoothingEnabled = false;
     cc.drawImage(src, 0, 0);
-    const maps = seatMapsOf();
+    const maps = seatMapsOf(place);
     if (maps) {
         const img = cc.getImageData(0, 0, VIEW_W, VIEW_H), d = img.data;
         const keepHome = home === KIT.boca;
@@ -465,6 +513,7 @@ export function blitViewKit(ctx: Ctx, place: 'sunny' | 'dusk' | 'rain', home: Ki
             d[p + 2] = Math.round(d[p + 2] * (1 - cov) + lb * cov);
         }
         cc.putImageData(img, 0, 0);
+        blitPennants(cc, home, away);
     }
     ctx.drawImage(c, 0, 0);
     return true;

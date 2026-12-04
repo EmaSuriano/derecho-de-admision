@@ -15,8 +15,9 @@ export const SOURCES = [
     'fan/fan-hair-1', 'fan/fan-hair-2', 'fan/fan-hair-3', 'fan/fan-hair-4',
     // the stadium through the window, again as a source: the booth repaints it with the home club's crest on the stand and its name on a banner
     'view-sunny', 'view-dusk', 'view-rain', 'queue-fan',
-    // optional Artist masks for the stands (kits.ts); skipped when the pack has not got them yet
-    'view-seats-mask', 'view-away-mask',
+    // Artist stadium masks and pennants (kits.ts); skipped when a pack has not got them
+    'view-seats-mask', 'view-seats-mask-sunny', 'view-seats-mask-dusk', 'view-seats-mask-rain',
+    'view-away-mask', 'pennant-strip', 'pennant-strip-secondary',
     // the real club crests (assets.json lists them only when REAL_CLUBS is on, see art-sets/switch.mjs): every club in clubs.ts
     ...CREST_SLUGS.flatMap(c => [`crest-${c}`, `crest-s-${c}`]),
 ];
