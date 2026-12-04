@@ -114,8 +114,11 @@ export function resetRun(tutorial: boolean, club?: string): void
     startDay(1);
 }
 
-export const VIP_NAMES = ['Ruben Castillo', 'Ines Bianchi', 'Carlos Ferro', 'Delfina Ortiz', 'Mauro Paz', 'Elena Vidal',
-    'Tomas Quiroga', 'Lara Montes', 'Victor Sanz', 'Pilar Rey'];
+export const VIP_SEX: Record<string, 'M' | 'F'> = {
+    'Ruben Castillo': 'M', 'Ines Bianchi': 'F', 'Carlos Ferro': 'M', 'Delfina Ortiz': 'F', 'Mauro Paz': 'M',
+    'Elena Vidal': 'F', 'Tomas Quiroga': 'M', 'Lara Montes': 'F', 'Victor Sanz': 'M', 'Pilar Rey': 'F',
+};
+export const VIP_NAMES = Object.keys(VIP_SEX);
 export const OUTLETS = ['OLE DIARIO', 'TYC RADIO', 'LA PELOTA', 'GOL TV', 'RADIO CANCHA', 'EL GRAFICO'];
 
 /** The morning of match day n: the tally starts at nothing and the day's lists are drawn up. */

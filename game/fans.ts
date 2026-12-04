@@ -1,15 +1,16 @@
 // The fans at the window and their papers: each fan's papers are all valid, or carry one planted flaw.
 import { game } from './engine.js';
-import { ALL_GATES, ALL_SECTIONS, BAN_FROM_DAY, CLUBS, type DayInfo, type RuleKey } from './days.js';
+import { ALL_GATES, ALL_SECTIONS, BAN_FROM_DAY, CLUBS, dayInfo, type DayInfo, type RuleKey } from './days.js';
 import { tk, tl, type ListKey } from './i18n.js';
-import { run, OUTLETS, VIP_NAMES, type FanType } from './run.js';
+import { run, OUTLETS, VIP_NAMES, VIP_SEX, type FanType } from './run.js';
 
+export type Sex = 'M' | 'F';
 export type Face = { skin: number; hair: number; style: number; mustache: boolean; glasses: boolean };
 export type DocKind = 'id' | 'ticket' | 'member' | 'vip' | 'press' | 'vax';
 export type Jersey = 'home' | 'away' | 'suit' | 'press';
 
 export type Papers = {
-    id: { name: string; birth: number; city: string; expiry: number; badge: string; photo: Face; faint: boolean };
+    id: { name: string; sex: Sex; birth: number; city: string; expiry: number; badge: string; photo: Face; faint: boolean };
     ticket: { name: string; date: number; gate: string; section: string; code: string; crest: string; club: string; away: boolean };   // crest: the club whose crest is printed (home unless forged); club: the side the holder supports; away: an away-sector ticket
     member: { name: string; number: string; renewal: number; crest: string };
     vip: { name: string; tier: string; host: string };
@@ -27,6 +28,7 @@ export type Flaw = {
 export type Fan = {
     type: FanType;
     name: string;
+    sex: Sex;
     face: Face;
     jersey: Jersey;
     club: string;           // an away fan's club (their jersey and ID badge); 'home' for everyone else
@@ -42,8 +44,9 @@ export const SKINS = ['#f1c9a5', '#d9a47a', '#b07850', '#7a5236'];
 export const HAIRS = ['#2a1a10', '#5a3a1a', '#c8a040', '#9a9a9a', '#a03a1a'];
 export const STYLES = 4;
 
-const FIRST = ['Lucas', 'Martina', 'Diego', 'Sofia', 'Matias', 'Valentina', 'Facundo', 'Camila', 'Gonzalo', 'Julieta',
-    'Santiago', 'Agustina', 'Nicolas', 'Florencia', 'Ezequiel', 'Lucia', 'Hernan', 'Paula', 'Joaquin', 'Rocio'];
+// First names are split by the sex they read as, so a DNI name always matches the fan at the window.
+export const FIRST_M = ['Lucas', 'Diego', 'Matias', 'Facundo', 'Gonzalo', 'Santiago', 'Nicolas', 'Ezequiel', 'Hernan', 'Joaquin'] as const;
+export const FIRST_F = ['Martina', 'Sofia', 'Valentina', 'Camila', 'Julieta', 'Agustina', 'Florencia', 'Lucia', 'Paula', 'Rocio'] as const;
 const LAST = ['Gomez', 'Fernandez', 'Rodriguez', 'Lopez', 'Diaz', 'Martinez', 'Perez', 'Sosa', 'Romero', 'Alvarez',
     'Torres', 'Ruiz', 'Benitez', 'Acosta', 'Medina', 'Herrera', 'Suarez', 'Aguirre', 'Molina', 'Ponce'];
 const CITIES = ['BUENOS AIRES', 'ROSARIO', 'LA PLATA', 'MENDOZA', 'SALTA', 'TUCUMAN', 'MAR DEL PLATA', 'CORDOBA'];
@@ -55,17 +58,71 @@ const TIERS = ['GOLD', 'PLATINUM', 'PALCO'];
 const rng = () => game.rng;
 const pick = <T>(a: ReadonlyArray<T>): T => rng().pick(a);
 
-export const fullName = (): string => `${pick(FIRST)} ${pick(LAST)}`;
-export const randomFace = (): Face => ({
-    skin: rng().int(0, SKINS.length - 1), hair: rng().int(0, HAIRS.length - 1), style: rng().int(0, STYLES - 1),
-    mustache: rng().chance(0.25), glasses: rng().chance(0.2),
-});
-/** A face that is clearly someone else, or, when subtle, the same face with one small change. */
+/** The first-name sex of a full name, or null if it is not in the game's pools. */
+export function sexOfName(name: string): Sex | null
+{
+    const full = name.trim();
+    if (VIP_SEX[full]) return VIP_SEX[full];
+    const first = full.split(/\s+/)[0] ?? '';
+    if ((FIRST_F as readonly string[]).includes(first)) return 'F';
+    if ((FIRST_M as readonly string[]).includes(first)) return 'M';
+    const vip = Object.entries(VIP_SEX).find(([n]) => n.startsWith(`${first} `));
+    return vip ? vip[1] : null;
+}
+
+/**
+ * The sex a face reads as: heads 2 and 3 (mustache, stubble) are male, head 4 (earrings) is female,
+ * and head 1 is female only with the long hairstyle. A mustache always reads male.
+ */
+export function sexOfFace(face: Face): Sex
+{
+    if (face.mustache) return 'M';
+    const skin = ((face.skin % 4) + 4) % 4;
+    if (skin === 1 || skin === 2) return 'M';
+    if (skin === 3) return 'F';
+    return ((face.style % 4) + 4) % 4 === 1 ? 'F' : 'M';
+}
+
+const MALE_SKINS = [0, 1, 2];
+const FEMALE_SKINS = [0, 3];
+const stylesFor = (sex: Sex, skin: number): number[] =>
+    sex === 'M' ? [0, 2, 3] : skin === 0 ? [1] : [0, 1, 2, 3];
+
+export const fullName = (sex: Sex): string => `${pick(sex === 'F' ? FIRST_F : FIRST_M)} ${pick(LAST)}`;
+export const randomFace = (sex: Sex = 'M'): Face =>
+{
+    const skin = pick(sex === 'F' ? FEMALE_SKINS : MALE_SKINS);
+    const style = pick(stylesFor(sex, skin));
+    // Head 1 only reads female with long hair; keep that pairing when it is rolled.
+    const skinFixed = sex === 'F' && style !== 1 && skin === 0 ? 3 : sex === 'M' && style === 1 ? pick([1, 2]) : skin;
+    return {
+        skin: skinFixed, hair: rng().int(0, HAIRS.length - 1), style,
+        mustache: sex === 'M' && rng().chance(0.25), glasses: rng().chance(0.2),
+    };
+};
+/** A face that is clearly someone else, or, when subtle, the same face with one small change, always of the same sex. */
 function otherFace(f: Face, subtle: boolean): Face
 {
-    // The photos use the Artist's four heads (skin) and four hairstyles (style): subtle is the same head with another hairstyle, a stranger is another head AND hairstyle.
-    if (subtle) return { ...f, style: (f.style + rng().int(1, STYLES - 1)) % STYLES };
-    return { ...f, skin: (f.skin + rng().int(1, SKINS.length - 1)) % SKINS.length, style: (f.style + rng().int(1, STYLES - 1)) % STYLES };
+    // The photos use the Artist's four heads (skin) and four hairstyles (style): subtle is the same head with another allowed hairstyle, a stranger is another head of the same sex.
+    const sex = sexOfFace(f);
+    const styles = stylesFor(sex, f.skin);
+    if (subtle) {
+        const options = styles.filter(s => s !== f.style);
+        if (options.length) return { ...f, style: pick(options), mustache: sex === 'M' && f.mustache };
+        // Head 1 as a woman only has the long style: switch to the other female head, so the photo is still a clear miss.
+        const skins = (sex === 'F' ? FEMALE_SKINS : MALE_SKINS).filter(s => s !== f.skin);
+        if (skins.length) {
+            const skin = pick(skins);
+            return { ...f, skin, style: pick(stylesFor(sex, skin)), mustache: sex === 'M' && f.mustache };
+        }
+        return { ...f, glasses: !f.glasses, hair: (f.hair + 1) % HAIRS.length };
+    }
+    const skins = (sex === 'F' ? FEMALE_SKINS : MALE_SKINS).filter(s => s !== f.skin);
+    const skin = skins.length ? pick(skins) : f.skin;
+    const newStyles = stylesFor(sex, skin);
+    let style = pick(newStyles);
+    if (skin === f.skin && style === f.style && newStyles.length > 1) style = pick(newStyles.filter(s => s !== f.style));
+    return { ...f, skin, style, mustache: sex === 'M' && rng().chance(0.25) };
 }
 function misspell(name: string): string
 {
@@ -101,7 +158,7 @@ const FLAWS: FlawMaker[] = [
     { kind: 'name', from: 1, fits: f => f.docs.length > 1, make: (f, _d, s) => {
         const other = f.docs.filter(k => k !== 'id');
         const doc = pick(other);
-        const changed = s ? misspell(f.name) : fullName();
+        const changed = s ? misspell(f.name) : fullName(f.sex);
         const p = f.papers;
         if (doc === 'ticket') p.ticket.name = changed; else if (doc === 'member') p.member.name = changed;
         else if (doc === 'vip') p.vip.name = changed; else if (doc === 'press') p.press.name = changed; else p.vax.name = changed;
@@ -144,7 +201,8 @@ const FLAWS: FlawMaker[] = [
         return { kind: 'no-member', rule: 'member', fields: ['rule:member', 'id:*'], hidden: false };
     } },
     { kind: 'unlisted', from: 5, fits: f => f.type === 'vip', make: f => {
-        const name = pick(VIP_NAMES.filter(n => !run.lists.guests.includes(n)));
+        const pool = VIP_NAMES.filter(n => !run.lists.guests.includes(n) && sexOfName(n) === f.sex);
+        const name = pick(pool.length ? pool : VIP_NAMES.filter(n => sexOfName(n) === f.sex));
         renameAll(f, name);
         return { kind: 'unlisted', rule: 'guest-list', fields: ['vip:name', 'rule:guest-list'], hidden: false };
     } },
@@ -202,12 +260,21 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
     // (and some away fans are of other clubs, who may enter); on the derby day the away fans are all the rival's, all barred.
     const others = CLUBS.filter(c => c.id !== 'home' && c.id !== day.opponent.id);
     const club = kind !== 'rival' ? 'home' : day.derby || n < BAN_FROM_DAY ? day.opponent.id : rng().chance(0.7) ? day.opponent.id : pick(others).id;
-    const face = randomFace();
+    let name: string;
+    let sex: Sex;
+    if (kind === 'vip') {
+        const guests = run.lists.guests.length ? run.lists.guests : [...VIP_NAMES];
+        name = pick(guests);
+        sex = sexOfName(name) ?? 'M';
+    } else {
+        sex = rng().chance(0.5) ? 'F' : 'M';
+        name = fullName(sex);
+    }
+    const face = randomFace(sex);
     if (kind === 'vip') face.glasses = true;
-    const name = kind === 'vip' ? pick(run.lists.guests.length ? run.lists.guests : VIP_NAMES) : fullName();
     const okCities = CITIES.filter(c => n < 7 || c !== 'CORDOBA');
     const papers: Papers = {
-        id: { name, birth: day.today - rng().int(18 * 365, 70 * 365), city: pick(okCities), expiry: day.today + rng().int(30, 3000),
+        id: { name, sex, birth: day.today - rng().int(18 * 365, 70 * 365), city: pick(okCities), expiry: day.today + rng().int(30, 3000),
             badge: club, photo: { ...face }, faint: false },
         ticket: { name, date: day.today, gate: pick(day.gates), section: pick(day.sections), code: code(), crest: 'home', club, away: kind === 'rival' },
         member: { name, number: `CEL-${rng().int(10000, 99999)}`, renewal: day.today + rng().int(20, 400), crest: 'home' },
@@ -222,7 +289,7 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
     if (n >= 3 && (kind === 'home' || kind === 'rival' || kind === 'bribe')) docs.push('member');
     if (n >= 4) docs.push('vax');
     const jersey: Jersey = kind === 'rival' ? 'away' : kind === 'vip' ? 'suit' : kind === 'press' ? 'press' : 'home';
-    const fan: Fan = { type: kind, name, face, jersey, club, papers, docs, flaw: null, bribe: kind === 'bribe', hello: pick(tl(`hello.${kind}` as ListKey)), revealed: false };
+    const fan: Fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === 'bribe', hello: pick(tl(`hello.${kind}` as ListKey)), revealed: false };
     if (kind === 'rival' && n >= BAN_FROM_DAY && club === day.opponent.id) {
         fan.flaw = rivalFlaw(fan, rng().chance(day.subtle), day.sharedGround);
         return fan;
@@ -248,6 +315,40 @@ export function answer(fan: Fan, a: string, b: string): { line: string; caught: 
         if (match(a) && match(b) && !(a.startsWith('id:') && b.startsWith('id:'))) return { line: tk(`confess.${flaw.kind === 'rival-hidden' ? 'rival' : flaw.kind}`), caught: true };
     }
     return { line: pick(tl(flaw ? 'bluff' : 'fine')), caught: false };
+}
+
+/** Names and faces that should match this fan's sex: the person, the DNI, the photo, and every paper. A planted name-mismatch still keeps the same sex. */
+export function genderMismatch(fan: Fan): string | null
+{
+    const sex = fan.sex;
+    const check = (label: string, got: Sex | null): string | null =>
+        got !== sex ? `${fan.name} (${label}=${got ?? '?'}, want ${sex}, skin=${fan.face.skin} style=${fan.face.style})` : null;
+    const hits = [
+        check('face', sexOfFace(fan.face)),
+        check('id.sex', fan.papers.id.sex),
+        check('id.photo', sexOfFace(fan.papers.id.photo)),
+        check('name', sexOfName(fan.name)),
+        check('id.name', sexOfName(fan.papers.id.name)),
+        check('ticket', sexOfName(fan.papers.ticket.name)),
+        check('member', sexOfName(fan.papers.member.name)),
+        check('vip', sexOfName(fan.papers.vip.name)),
+        check('press', sexOfName(fan.papers.press.name)),
+        check('press.photo', sexOfFace(fan.papers.press.photo)),
+        check('vax', sexOfName(fan.papers.vax.name)),
+    ].filter((x): x is string => x !== null);
+    return hits[0] ?? null;
+}
+
+/** Generate `count` fans across all eight days and report any name/face/sex mismatches. */
+export function auditFanGenders(count = 200): string
+{
+    const bad: string[] = [];
+    for (let i = 0; i < count; i++) {
+        const fan = makeFan(dayInfo((i % 8) + 1));
+        const err = genderMismatch(fan);
+        if (err) bad.push(err);
+    }
+    return bad.length ? `${bad.length}/${count} mismatches: ${bad.slice(0, 8).join(' | ')}` : `${count} fans, 0 mismatches`;
 }
 
 export const SECTIONS = ALL_SECTIONS;
