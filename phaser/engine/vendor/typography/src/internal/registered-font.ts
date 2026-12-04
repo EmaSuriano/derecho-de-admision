@@ -1,0 +1,104 @@
+/*
+MIT License
+
+Copyright (c) 2026 Poimandres
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+import type { RegisteredFont } from '../font.js';
+import type { Fingerprint } from '../identity.js';
+import type { JsonValue, RasterReference, RasterResourceResolver } from '../raster.js';
+
+export interface RegisteredBufferView {
+  readonly byteOffset: number;
+  readonly byteLength: number;
+}
+
+export interface RegisteredRasterSourceData {
+  reference: RasterReference;
+  extensionData?: JsonValue;
+  binaryBytes?: Uint8Array;
+  bufferViews?: readonly RegisteredBufferView[];
+  /** Complete authenticated external or runtime-generated raster artifact. Embedded rasters use the main artifact. */
+  artifactBytes?: Uint8Array<ArrayBuffer>;
+  artifactFingerprint?: string;
+  /** Content identities actually resolved while decoding this raster. */
+  readonly resourceIdentities: Set<string>;
+  readonly externalCandidates: RegisteredRasterExternalCandidate[];
+  readonly resourceCandidates: RegisteredRasterResourceCandidate[];
+}
+
+export interface RegisteredRasterResourceData {
+  readonly artifactFingerprint: string;
+  readonly byteLength: number;
+  readonly bytes: Uint8Array<ArrayBuffer>;
+}
+
+export interface RegisteredRasterExternalCandidate {
+  readonly source: Extract<RasterReference['source'], { readonly type: 'external' }>;
+  readonly artifactUrl?: string;
+  readonly fetch?: typeof fetch;
+}
+
+export interface RegisteredRasterResourceCandidate {
+  readonly artifactUrl?: string;
+  readonly fetch?: typeof fetch;
+  readonly resolveResource?: RasterResourceResolver;
+}
+
+export interface RegisteredFontData {
+  /** Complete immutable GLB backing. Every embedded payload is a view into this allocation. */
+  readonly artifactBytes: Uint8Array<ArrayBuffer>;
+  /** Content identity of the complete main GLB, independent of its locator or shaping payload. */
+  readonly artifactFingerprint: string;
+  readonly fontFaceIndex: number;
+  readonly sourceFingerprint: Fingerprint;
+  sourceBytes?: Uint8Array;
+  readonly sourceCandidates: RegisteredFontSourceCandidate[];
+  readonly shapingSfnt: Uint8Array;
+  readonly glyphExtents: Uint8Array;
+  readonly glyphExtentsAvailability: Uint8Array;
+  readonly rasterSources: Map<string, RegisteredRasterSourceData>;
+  /** Authenticated external resources shared by every raster through canonical content identity. */
+  readonly resources: Map<string, RegisteredRasterResourceData>;
+  readonly unicodeVersion: string;
+}
+
+export interface RegisteredFontSourceCandidate {
+  /** Fingerprint stamped for the exact source bytes available at this candidate. */
+  readonly sourceFingerprint: Fingerprint;
+  readonly sourceUrl: string;
+  readonly fetch?: typeof fetch;
+}
+
+const dataByFont = new WeakMap<RegisteredFont, RegisteredFontData>();
+
+export function setRegisteredFontData(font: RegisteredFont, data: RegisteredFontData): void {
+  dataByFont.set(font, data);
+}
+
+export function getRegisteredFontData(font: RegisteredFont): RegisteredFontData {
+  const data = dataByFont.get(font);
+  if (data === undefined) throw new TypeError('font is not registered by this package');
+  return data;
+}
+
+export function deleteRegisteredFontData(font: RegisteredFont): void {
+  dataByFont.delete(font);
+}

@@ -1,0 +1,377 @@
+/*
+MIT License
+
+Copyright (c) 2026 Poimandres
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+import {
+  FontArtifactValidationError,
+  evaluateExtensionSchema,
+  parseGlb,
+  validateWithKhronos,
+  type KhronosValidationReport,
+  type ParsedGlb,
+} from '../font-baker/validator.js';
+import { TypographyError } from '../typography-error.js';
+import {
+  KHR_DF_CHANNEL_RGBSDA_ALPHA,
+  KHR_DF_CHANNEL_RGBSDA_BLUE,
+  KHR_DF_CHANNEL_RGBSDA_GREEN,
+  KHR_DF_CHANNEL_RGBSDA_RED,
+  VK_FORMAT_R8G8B8A8_UNORM,
+} from 'ktx-parse';
+
+import msdfSchema from './schemas/glTF.PMNDRS_font_distance_field.schema.json' with { type: 'json' };
+import sourceSchema from './schemas/resourceSource.PMNDRS_font.schema.json' with { type: 'json' };
+import resourceSchema from './schemas/textureResource.PMNDRS_font.schema.json' with { type: 'json' };
+import type { RasterKey, Fingerprint } from '../identity.js';
+import {
+  RasterArtifactValidationError,
+  asArray,
+  asInteger,
+  checkedProduct,
+  claimCoreRasterViews,
+  claimOtherRasterExtensionViews,
+  claimRasterView,
+  fail,
+  isFingerprint,
+  requireNonArrayObject,
+  resolveRasterPageSource,
+  sliceRasterView,
+  stringArray,
+  validateDenseRasterRecords,
+  validateNativeKtx2,
+  validateRasterCoverage,
+  validateRasterCoverageRecords,
+  validateRasterBufferViews,
+  withSchemaId,
+  type RasterArtifactValidationIssue,
+} from '../internal/raster-artifact-validation.js';
+import { canonicalJson, compatibilityFingerprint } from '../internal/raster-identity.js';
+import { normalizeRasterCoverage } from '../raster-coverage.js';
+import {
+  MSDF_EXTENSION,
+  MSDF_FORMAT_VERSION,
+  msdfDescriptorConfiguration,
+  msdfDescriptor,
+  msdfDescriptorRasterKey,
+  type MsdfConfiguration,
+  type MsdfDescriptor,
+} from '../internal/msdf-contract.js';
+
+const RECORD_STRIDE = 20;
+const BYTES_PER_PIXEL = 4;
+const RGBA8_FORMAT = {
+  vkFormat: VK_FORMAT_R8G8B8A8_UNORM,
+  blockWidth: 1,
+  blockHeight: 1,
+  bytesPerBlock: BYTES_PER_PIXEL,
+  uncompressedChannelTypes: [
+    KHR_DF_CHANNEL_RGBSDA_RED,
+    KHR_DF_CHANNEL_RGBSDA_GREEN,
+    KHR_DF_CHANNEL_RGBSDA_BLUE,
+    KHR_DF_CHANNEL_RGBSDA_ALPHA,
+  ],
+} as const;
+
+export type MsdfArtifactValidationIssue = RasterArtifactValidationIssue;
+
+export interface MsdfArtifactValidationLimits {
+  readonly maxTextureDimension2D: number;
+  readonly maxGpuBytes: number;
+}
+
+export interface MsdfArtifactValidationContext {
+  readonly rasterKey: RasterKey | string;
+  readonly sourceFingerprint: Fingerprint | string;
+  readonly shapingFingerprint: Fingerprint | string;
+  readonly glyphCount: number;
+  readonly glyphIdWidth: 16;
+  readonly descriptor: MsdfDescriptor;
+  readonly limits?: Partial<MsdfArtifactValidationLimits>;
+}
+
+export interface ValidatedMsdfPage {
+  readonly width: number;
+  readonly height: number;
+  readonly bytes: Uint8Array;
+  readonly source: 'embedded' | 'external';
+  readonly uri?: string;
+}
+
+export interface ValidatedMsdfArtifact {
+  readonly document: Readonly<Record<string, unknown>>;
+  readonly rasterKey: RasterKey;
+  readonly shapingFingerprint: Fingerprint;
+  readonly glyphCount: number;
+  readonly records: Uint8Array;
+  readonly pages: readonly ValidatedMsdfPage[];
+  readonly khronos: KhronosValidationReport;
+}
+
+export class MsdfArtifactValidationError extends TypographyError<'artifact-invalid'> {
+  readonly issues: readonly MsdfArtifactValidationIssue[];
+
+  constructor(issues: readonly MsdfArtifactValidationIssue[]) {
+    super(
+      'artifact-invalid',
+      issues
+        .map((issue) => `${issue.code}${issue.path === undefined ? '' : ` ${issue.path}`}: ${issue.message}`)
+        .join('\n'),
+    );
+    this.name = 'MsdfArtifactValidationError';
+    this.issues = issues;
+  }
+}
+
+/** Validate one fixed V0 MSDF companion before registering or uploading it. */
+export async function validateMsdfArtifact(
+  bytes: Uint8Array,
+  context: MsdfArtifactValidationContext,
+): Promise<ValidatedMsdfArtifact> {
+  try {
+    const parsed = parseGlb(bytes);
+    const khronos = await validateWithKhronos(bytes, parsed.document);
+    return await validateMsdfSemantics(parsed, khronos, context);
+  } catch (error) {
+    if (error instanceof MsdfArtifactValidationError) throw error;
+    if (error instanceof FontArtifactValidationError || error instanceof RasterArtifactValidationError) {
+      throw new MsdfArtifactValidationError(error.issues);
+    }
+    throw error;
+  }
+}
+
+async function validateMsdfSemantics(
+  parsed: ParsedGlb,
+  khronos: KhronosValidationReport,
+  context: MsdfArtifactValidationContext,
+): Promise<ValidatedMsdfArtifact> {
+  requireNonArrayObject(context.descriptor, '/descriptor');
+  let configuration: MsdfConfiguration;
+  try {
+    configuration = msdfDescriptorConfiguration(context.descriptor);
+  } catch {
+    fail('MTSDF_DESCRIPTOR', 'descriptor is not a canonical MTSDF generation policy', '/descriptor');
+  }
+  const descriptorCoverage = normalizeRasterCoverage(context.descriptor.coverage);
+  const canonicalDescriptor = msdfDescriptor({
+    emSize: configuration.emSize,
+    pixelRange: configuration.pixelRange,
+    ...(descriptorCoverage === undefined ? {} : { coverage: descriptorCoverage }),
+  });
+  if (canonicalJson(context.descriptor) !== canonicalJson(canonicalDescriptor)) {
+    fail('MTSDF_DESCRIPTOR', 'descriptor is not in canonical MTSDF form', '/descriptor');
+  }
+  const expectedKey = msdfDescriptorRasterKey(context.descriptor);
+  if (context.rasterKey !== expectedKey) {
+    fail('RASTER_KEY', 'expected raster key does not match the MTSDF descriptor', '/rasterKey');
+  }
+  if (!isFingerprint(context.shapingFingerprint)) {
+    fail(
+      'SHAPING_FINGERPRINT',
+      'expected shaping fingerprint must be lowercase 128-bit hexadecimal',
+      '/shapingFingerprint',
+    );
+  }
+  if (!Number.isInteger(context.glyphCount) || context.glyphCount < 1 || context.glyphCount > 65_535) {
+    fail('GLYPH_COUNT', 'expected glyph count must be in 1..=65535', '/glyphCount');
+  }
+
+  const document = parsed.document;
+  const used = stringArray(document.extensionsUsed, '/extensionsUsed');
+  const required = stringArray(document.extensionsRequired, '/extensionsRequired');
+  const extensions = requireNonArrayObject(document.extensions, '/extensions');
+  const combined = extensions.PMNDRS_font !== undefined;
+  if (!used.includes(MSDF_EXTENSION) || (!combined && !required.includes(MSDF_EXTENSION))) {
+    fail(
+      'MTSDF_EXTENSION_REQUIRED',
+      'MTSDF GLB must use its extension, and a split companion must require it',
+      '/extensionsRequired',
+    );
+  }
+  const extensionPath = `/extensions/${MSDF_EXTENSION}`;
+  const extension = requireNonArrayObject(extensions[MSDF_EXTENSION], extensionPath);
+  const schemaIssues = evaluateExtensionSchema(
+    extension,
+    withSchemaId(
+      msdfSchema,
+      'extensions/PMNDRS_font_distance_field/schema/glTF.PMNDRS_font_distance_field.schema.json',
+    ),
+    extensionPath,
+    [
+      {
+        id: 'extensions/schema/resourceSource.PMNDRS_font.schema.json',
+        schema: sourceSchema,
+      },
+      {
+        id: 'extensions/schema/textureResource.PMNDRS_font.schema.json',
+        schema: resourceSchema,
+      },
+    ],
+  );
+  if (schemaIssues.length !== 0) throw new MsdfArtifactValidationError(schemaIssues);
+  if (
+    extension.version !== MSDF_FORMAT_VERSION ||
+    extension.rasterKey !== context.rasterKey ||
+    extension.fingerprint !==
+      compatibilityFingerprint({
+        glyphCount: context.glyphCount,
+        glyphIdWidth: context.glyphIdWidth,
+        kind: 'msdf',
+        rasterKey: context.rasterKey,
+        shaping: context.shapingFingerprint as string,
+        source: context.sourceFingerprint as string,
+        version: MSDF_FORMAT_VERSION,
+      })
+  ) {
+    fail(
+      'RECIPROCAL_IDENTITY',
+      'MTSDF extension identity does not match the selected core font/raster binding',
+      extensionPath,
+    );
+  }
+  if (
+    extension.encoding !== 'mtsdf' ||
+    extension.emSize !== configuration.emSize ||
+    extension.pixelRange !== configuration.pixelRange ||
+    extension.planeUnitsPerEm !== configuration.planeUnitsPerEm ||
+    extension.recordStride !== RECORD_STRIDE
+  ) {
+    fail('MTSDF_CONFIGURATION', 'artifact does not match its MTSDF descriptor', extensionPath);
+  }
+
+  const limits = resolveLimits(context.limits);
+  const views = validateRasterBufferViews(parsed, 'MSDF');
+  const claimedViews = new Set<number>();
+  if (combined) {
+    claimCoreRasterViews(extensions.PMNDRS_font, claimedViews, views.length, MSDF_EXTENSION, 'MSDF');
+  }
+  const coverage = validateRasterCoverage(
+    parsed,
+    extension,
+    descriptorCoverage,
+    views,
+    claimedViews,
+    context.glyphCount,
+    extensionPath,
+    'MSDF',
+  );
+  const recordView = asInteger(extension.recordBufferView, `${extensionPath}/recordBufferView`, 0, views.length - 1);
+  claimRasterView(claimedViews, views, recordView, `${extensionPath}/recordBufferView`, 'MSDF');
+  const expectedRecordBytes = checkedProduct(context.glyphCount, RECORD_STRIDE, `${extensionPath}/records`);
+  if (views[recordView]?.byteLength !== expectedRecordBytes) {
+    fail(
+      'RECORD_LENGTH',
+      'record view must contain exactly glyphCount × 20 bytes',
+      `${extensionPath}/recordBufferView`,
+    );
+  }
+
+  let textureArrayWidth = 0;
+  let textureArrayHeight = 0;
+  const pages: ValidatedMsdfPage[] = [];
+  const pageValues = asArray(extension.pages, `${extensionPath}/pages`);
+  for (let pageIndex = 0; pageIndex < pageValues.length; pageIndex += 1) {
+    const pagePath = `${extensionPath}/pages/${pageIndex}`;
+    const page = requireNonArrayObject(pageValues[pageIndex], pagePath);
+    const width = asInteger(page.width, `${pagePath}/width`, 1, limits.maxTextureDimension2D);
+    const height = asInteger(page.height, `${pagePath}/height`, 1, limits.maxTextureDimension2D);
+    textureArrayWidth = Math.max(textureArrayWidth, width);
+    textureArrayHeight = Math.max(textureArrayHeight, height);
+    if (page.mipLevelCount !== 1 || page.colorSpace !== 'linear') {
+      fail('PAGE_BASELINE', 'MSDF V0 pages must be single-level linear resources', pagePath);
+    }
+    const variants = asArray(page.variants, `${pagePath}/variants`);
+    if (variants.length !== 1) {
+      fail('VARIANT_COUNT', 'MSDF V0 pages must contain exactly one variant', `${pagePath}/variants`);
+    }
+    const variantPath = `${pagePath}/variants/0`;
+    const variant = requireNonArrayObject(variants[0], variantPath);
+    if (
+      variant.container !== 'ktx2' ||
+      variant.gpuFormat !== 'rgba8unorm' ||
+      variant.requiredFeature !== undefined ||
+      variant.quality !== 'lossless'
+    ) {
+      fail('VARIANT_CONTRACT', 'MSDF V0 requires one lossless native RGBA8 KTX2 variant', variantPath);
+    }
+    const source = requireNonArrayObject(variant.source, `${variantPath}/source`);
+    const resource = await resolveRasterPageSource(source, variantPath, parsed, views, claimedViews, 'MSDF');
+    validateNativeKtx2(resource.bytes, width, height, RGBA8_FORMAT, variantPath);
+    pages.push({
+      width,
+      height,
+      bytes: resource.bytes,
+      source: resource.source,
+      ...(resource.uri === undefined ? {} : { uri: resource.uri }),
+    });
+  }
+
+  const gpuBytes = checkedProduct(
+    checkedProduct(textureArrayWidth, textureArrayHeight, `${extensionPath}/pages`),
+    checkedProduct(pages.length, BYTES_PER_PIXEL, `${extensionPath}/pages`),
+    `${extensionPath}/pages`,
+  );
+  if (gpuBytes > limits.maxGpuBytes) {
+    fail(
+      'GPU_BUDGET',
+      'MSDF padded base texture array exceeds the configured GPU byte budget',
+      `${extensionPath}/pages`,
+    );
+  }
+
+  const records = sliceRasterView(parsed, views[recordView]!);
+  validateDenseRasterRecords(records, pages, context.glyphCount, extensionPath, 'MSDF', true);
+  validateRasterCoverageRecords(coverage, records, context.glyphCount, extensionPath, 'MSDF');
+  if (combined) {
+    claimOtherRasterExtensionViews(extensions, claimedViews, views.length, MSDF_EXTENSION);
+  }
+  if (claimedViews.size !== views.length) {
+    fail('BUFFER_VIEW_UNCLAIMED', 'MSDF artifact contains an unclaimed buffer view', '/bufferViews');
+  }
+
+  return {
+    document,
+    rasterKey: context.rasterKey as RasterKey,
+    shapingFingerprint: context.shapingFingerprint as Fingerprint,
+    glyphCount: context.glyphCount,
+    ...(coverage === undefined ? {} : { coverage }),
+    records,
+    pages,
+    khronos,
+  };
+}
+
+function resolveLimits(limits: Partial<MsdfArtifactValidationLimits> | undefined): MsdfArtifactValidationLimits {
+  const resolved = {
+    maxTextureDimension2D: limits?.maxTextureDimension2D ?? 16_384,
+    maxGpuBytes: limits?.maxGpuBytes ?? 256 * 1024 * 1024,
+  };
+  if (
+    !Number.isSafeInteger(resolved.maxTextureDimension2D) ||
+    resolved.maxTextureDimension2D < 1 ||
+    !Number.isSafeInteger(resolved.maxGpuBytes) ||
+    resolved.maxGpuBytes < 1
+  ) {
+    fail('VALIDATION_LIMIT', 'MSDF validation limits must be positive safe integers');
+  }
+  return resolved;
+}

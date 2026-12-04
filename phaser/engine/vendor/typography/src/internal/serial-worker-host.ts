@@ -1,0 +1,188 @@
+/*
+MIT License
+
+Copyright (c) 2026 Poimandres
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+export interface PreparedWorkerMessage<Message> {
+  readonly message: Message;
+  readonly transfer: Transferable[];
+}
+
+export interface SerialWorkerProtocol<Request, Message, Response, Result, Progress = never> {
+  readonly name: string;
+  readonly workerUrl: URL;
+  prepare(request: Request, id: number): PreparedWorkerMessage<Message>;
+  isResponse(value: unknown): value is Response;
+  responseId(response: Response): number;
+  resolve(response: Response): Result;
+  readonly progress?: {
+    isProgress(value: unknown): value is Progress;
+    progressId(progress: Progress): number;
+    report(request: Request, progress: Progress): void;
+  };
+}
+
+interface QueuedWorkerRequest<Request, Message, Result> {
+  readonly id: number;
+  readonly request: Request;
+  readonly message: Message;
+  readonly transfer: Transferable[];
+  readonly resolve: (value: Result) => void;
+  readonly reject: (reason: unknown) => void;
+  removeAbortListener(): void;
+}
+
+export class SerialWorkerHost<Request, Message, Response, Result, Progress = never> {
+  readonly #protocol: SerialWorkerProtocol<Request, Message, Response, Result, Progress>;
+  readonly #queue: QueuedWorkerRequest<Request, Message, Result>[] = [];
+  #active: QueuedWorkerRequest<Request, Message, Result> | undefined;
+  #nextId = 1;
+  #worker: Worker | undefined;
+
+  constructor(protocol: SerialWorkerProtocol<Request, Message, Response, Result, Progress>) {
+    this.#protocol = protocol;
+  }
+
+  run(request: Request, signal?: AbortSignal): Promise<Result> {
+    if (signal?.aborted === true) return Promise.reject(abortReason(signal));
+    const id = this.#nextId++;
+    let prepared: PreparedWorkerMessage<Message>;
+    try {
+      prepared = this.#protocol.prepare(request, id);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    return new Promise<Result>((resolve, reject) => {
+      const queued: QueuedWorkerRequest<Request, Message, Result> = {
+        id,
+        request,
+        ...prepared,
+        resolve,
+        reject,
+        removeAbortListener: () => {},
+      };
+      const abort = (): void => this.#cancel(queued, abortReason(signal));
+      queued.removeAbortListener = () => signal?.removeEventListener('abort', abort);
+      signal?.addEventListener('abort', abort, { once: true });
+      this.#queue.push(queued);
+      this.#startNext();
+    });
+  }
+
+  #startNext(): void {
+    if (this.#active !== undefined) return;
+    const next = this.#queue.shift();
+    if (next === undefined) {
+      this.#terminateWorker();
+      return;
+    }
+    this.#active = next;
+    try {
+      const worker = (this.#worker ??= this.#createWorker());
+      worker.postMessage(next.message, next.transfer);
+    } catch (error) {
+      this.#failAll(this.#worker, error);
+    }
+  }
+
+  #createWorker(): Worker {
+    const worker = new Worker(this.#protocol.workerUrl, {
+      name: this.#protocol.name,
+      type: 'module',
+    });
+    worker.addEventListener('message', (event: MessageEvent<unknown>) => {
+      this.#receive(worker, event.data);
+    });
+    worker.addEventListener('error', (event: ErrorEvent) => {
+      this.#failAll(worker, event.error ?? new Error(event.message || 'Worker failed'));
+    });
+    worker.addEventListener('messageerror', () => {
+      this.#failAll(worker, new TypeError(`${this.#protocol.name} returned an unreadable message`));
+    });
+    return worker;
+  }
+
+  #receive(worker: Worker, value: unknown): void {
+    if (worker !== this.#worker) return;
+    const active = this.#active;
+    if (active !== undefined && this.#protocol.progress?.isProgress(value) === true) {
+      if (this.#protocol.progress.progressId(value) !== active.id) {
+        this.#failAll(worker, new TypeError(`${this.#protocol.name} returned progress for the wrong request`));
+        return;
+      }
+      this.#protocol.progress.report(active.request, value);
+      return;
+    }
+    if (active === undefined || !this.#protocol.isResponse(value) || this.#protocol.responseId(value) !== active.id) {
+      this.#failAll(worker, new TypeError(`${this.#protocol.name} returned an invalid protocol message`));
+      return;
+    }
+    this.#active = undefined;
+    active.removeAbortListener();
+    try {
+      active.resolve(this.#protocol.resolve(value));
+    } catch (error) {
+      active.reject(error);
+    }
+    this.#startNext();
+  }
+
+  #cancel(job: QueuedWorkerRequest<Request, Message, Result>, reason: unknown): void {
+    if (job === this.#active) {
+      this.#active = undefined;
+      job.removeAbortListener();
+      job.reject(reason);
+      this.#terminateWorker();
+      this.#startNext();
+      return;
+    }
+    const index = this.#queue.indexOf(job);
+    if (index < 0) return;
+    this.#queue.splice(index, 1);
+    job.removeAbortListener();
+    job.reject(reason);
+  }
+
+  #failAll(worker: Worker | undefined, error: unknown): void {
+    if (worker !== undefined && worker !== this.#worker) return;
+    this.#terminateWorker();
+    const active = this.#active;
+    this.#active = undefined;
+    if (active !== undefined) {
+      active.removeAbortListener();
+      active.reject(error);
+    }
+    for (const queued of this.#queue.splice(0)) {
+      queued.removeAbortListener();
+      queued.reject(error);
+    }
+  }
+
+  #terminateWorker(): void {
+    const worker = this.#worker;
+    this.#worker = undefined;
+    worker?.terminate();
+  }
+}
+
+function abortReason(signal: AbortSignal | undefined): unknown {
+  return signal?.reason ?? new DOMException('The operation was aborted', 'AbortError');
+}

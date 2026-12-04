@@ -1,6 +1,23 @@
+# Dependencies (engine tools are installed in CI from phaser/package-lock.json)
 node_modules/
+phaser/node_modules/
+phaser/examples/
+
+# Phaser AE packs the bake step needs
+!game/node_modules/
+!game/node_modules/@phaser-ae/
+!game/node_modules/@phaser-ae/**
+
+# Local build output and Phaser AE state
 dist/
-phaser/
 game/shots/
 game/play/
 .phaser/
+
+# Scratch files
+*.tar
+shots-tmp.png
+simcmd.txt
+simout*.txt
+work-v6/
+.claude/

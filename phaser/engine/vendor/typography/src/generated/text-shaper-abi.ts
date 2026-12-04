@@ -1,0 +1,919 @@
+/*
+MIT License
+
+Copyright (c) 2026 Poimandres
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+// Generated from Rust compiler layout facts. Do not edit.
+export const textShaperAbi = {
+  "codec": {
+    "batchFields": {
+      "clip": 16,
+      "depth": 32,
+      "material": 8,
+      "order": 64,
+      "program": 4,
+      "resource": 2,
+      "technique": 1,
+      "transform": 128
+    },
+    "bufferUsage": {
+      "copyDst": 4,
+      "storage": 2,
+      "vertex": 1
+    },
+    "capabilityFlags": {
+      "aliasVec2": 4,
+      "aliasVec4": 8,
+      "indirectDraws": 2,
+      "orderedDirect": 16,
+      "storageBuffers": 1
+    },
+    "inputScopes": {
+      "glyph": 2,
+      "resource": 3,
+      "semantic": 1,
+      "strike": 4
+    },
+    "opcodes": {
+      "addF32": 5,
+      "constantF32": 3,
+      "constantU32": 4,
+      "convertU32ToF32": 10,
+      "lessThanF32": 8,
+      "loadF32": 1,
+      "loadU32": 2,
+      "multiplyF32": 7,
+      "selectF32": 9,
+      "storeF32": 11,
+      "storeU16": 13,
+      "storeU32": 12,
+      "subtractF32": 6
+    },
+    "scalarTypes": {
+      "f32": 1,
+      "u16": 3,
+      "u32": 2
+    }
+  },
+  "endianness": "little",
+  "engine": {
+    "axisModes": {
+      "atMost": 2,
+      "exact": 3,
+      "unconstrained": 1
+    },
+    "blockAlignments": {
+      "center": 2,
+      "end": 3,
+      "start": 1
+    },
+    "bufferStrategies": {
+      "orderedDirect": 1,
+      "sessionShared": 3
+    },
+    "decorationFlags": {
+      "all": 15,
+      "lineThrough": 4,
+      "overline": 2,
+      "skipInk": 8,
+      "underline": 1
+    },
+    "decorationStyles": {
+      "dashed": 4,
+      "dotted": 3,
+      "double": 2,
+      "none": 0,
+      "solid": 1,
+      "wavy": 5
+    },
+    "defaultRootTextCapacity": 1024,
+    "dropCapAlignments": {
+      "baseline": 2,
+      "textTop": 1
+    },
+    "dropCapSides": {
+      "inlineEnd": 2,
+      "inlineStart": 1
+    },
+    "exclusionWrapSides": {
+      "both": 1,
+      "inlineEnd": 3,
+      "inlineStart": 2,
+      "largest": 4
+    },
+    "flowShapeKinds": {
+      "polygon": 2,
+      "rectangle": 1
+    },
+    "frameFlags": {
+      "compositingIndependent": 1
+    },
+    "glyphFlags": {
+      "produced": 3,
+      "unsafeToBreak": 1,
+      "unsafeToConcat": 2
+    },
+    "inlineAlignments": {
+      "center": 2,
+      "end": 3,
+      "justify": 4,
+      "start": 1
+    },
+    "inlineObjectBaselines": {
+      "alphabetic": 1,
+      "middle": 3,
+      "textBottom": 4,
+      "textTop": 2
+    },
+    "internalBufferBindings": {
+      "placement": 65534
+    },
+    "internalBufferIds": {
+      "placement": 2147483647
+    },
+    "lastLinePolicies": {
+      "auto": 1,
+      "justify": 2
+    },
+    "measurementFlags": {
+      "inkBounds": 2,
+      "overflowed": 1
+    },
+    "overflowModes": {
+      "clip": 2,
+      "ellipsis": 3,
+      "visible": 1
+    },
+    "paragraphMutationOpcodes": {
+      "remove": 2,
+      "upsert": 1
+    },
+    "patchOpcodes": {
+      "allocateOrResize": 1,
+      "copy": 4,
+      "fill": 3,
+      "retire": 5,
+      "write": 2
+    },
+    "primitiveKinds": {
+      "clip": 4,
+      "codec": 5,
+      "decoration": 2,
+      "glyph": 1,
+      "inlineObject": 3
+    },
+    "resourceActions": {
+      "create": 1,
+      "retain": 3,
+      "update": 2
+    },
+    "resultFlags": {
+      "checkpoint": 1
+    },
+    "retirementKinds": {
+      "buffer": 2,
+      "outputBytes": 4,
+      "resource": 1,
+      "slotRange": 3
+    },
+    "semanticF32Fields": {
+      "blockExtent": 3,
+      "blockOrigin": 7,
+      "blockStart": 1,
+      "fontSize": 4,
+      "foregroundAlpha": 11,
+      "foregroundBlue": 10,
+      "foregroundGreen": 9,
+      "foregroundRed": 8,
+      "inlineExtent": 2,
+      "inlineOrigin": 6,
+      "inlineStart": 0,
+      "inverseFontSize": 12,
+      "outlineWidthEm": 13,
+      "rasterPixelRatio": 5,
+      "shadowOffsetXEm": 14,
+      "shadowOffsetYEm": 15
+    },
+    "semanticKinds": {
+      "caret": 5,
+      "cluster": 4,
+      "fragment": 2,
+      "glyph": 9,
+      "insertedGlyph": 7,
+      "line": 1,
+      "paragraphMeasurement": 8,
+      "run": 3,
+      "selection": 6
+    },
+    "semanticU32Fields": {
+      "clusterId": 1,
+      "flowThreadId": 3,
+      "foregroundRgba": 0,
+      "outlineRgba": 6,
+      "placementSlot": 8,
+      "regionId": 2,
+      "shadowRgba": 7,
+      "stableGlyphId": 5,
+      "transformIndex": 4
+    },
+    "semanticViewMasks": {
+      "all": 3,
+      "borrowedLayout": 4,
+      "layoutInspection": 2,
+      "measurement": 1
+    },
+    "styleFields": {
+      "all": 65535,
+      "baselineShift": 256,
+      "decoration": 4096,
+      "direction": 1024,
+      "features": 8,
+      "fontSize": 16,
+      "fontStack": 1,
+      "foreground": 2048,
+      "language": 4,
+      "letterSpacing": 64,
+      "lineHeight": 32,
+      "material": 2,
+      "opacity": 8192,
+      "outline": 16384,
+      "rasterPixelRatio": 512,
+      "shadow": 32768,
+      "wordSpacing": 128
+    },
+    "styleFlags": {
+      "root": 1
+    },
+    "styleMutationOpcodes": {
+      "remove": 2,
+      "upsert": 1
+    },
+    "textEncodings": {
+      "utf16Le": 1
+    },
+    "textMutationOpcodes": {
+      "replaceUtf16": 1
+    },
+    "textOrientations": {
+      "mixed": 1,
+      "sideways": 3,
+      "upright": 2
+    },
+    "wrapModes": {
+      "character": 3,
+      "none": 1,
+      "word": 2
+    },
+    "writingModes": {
+      "horizontalTb": 1,
+      "verticalLr": 3,
+      "verticalRl": 2
+    }
+  },
+  "functions": {
+    "allocate": "gb_typography_shaper_alloc",
+    "borrowParagraphGlyph": "gb_typography_engine_borrow_paragraph_glyph",
+    "borrowParagraphLayout": "gb_typography_engine_borrow_paragraph_layout",
+    "codecCount": "gb_typography_engine_codec_count",
+    "copyDecorations": "gb_typography_engine_copy_decorations",
+    "copyGlyphs": "gb_typography_engine_copy_glyphs",
+    "createRoot": "gb_typography_engine_create_root",
+    "deallocate": "gb_typography_shaper_dealloc",
+    "disposeCodec": "gb_typography_engine_dispose_codec",
+    "disposeFont": "gb_typography_shaper_dispose_font",
+    "disposeFontBinding": "gb_typography_engine_dispose_font_binding",
+    "disposeFontStack": "gb_typography_engine_dispose_font_stack",
+    "disposeRoot": "gb_typography_engine_dispose_root",
+    "fontBindingCount": "gb_typography_engine_font_binding_count",
+    "fontCount": "gb_typography_shaper_font_count",
+    "fontStackCount": "gb_typography_engine_font_stack_count",
+    "initialize": "gb_typography_shaper_initialize",
+    "measureParagraph": "gb_typography_engine_measure_paragraph",
+    "registerCodec": "gb_typography_engine_register_codec",
+    "registerFont": "gb_typography_shaper_register_font",
+    "registerFontBinding": "gb_typography_engine_register_font_binding",
+    "registerFontStack": "gb_typography_engine_register_font_stack",
+    "requestCapacity": "gb_typography_engine_request_capacity",
+    "requestPointer": "gb_typography_engine_request_ptr",
+    "reserveRoot": "gb_typography_engine_reserve_root",
+    "reserveUpdateBatch": "gb_typography_engine_reserve_update_batch",
+    "retainedFontBytes": "gb_typography_shaper_retained_font_bytes",
+    "rootCount": "gb_typography_engine_root_count",
+    "shapePlanCount": "gb_typography_shaper_shape_plan_count",
+    "textUpdate": "gb_typography_engine_update",
+    "textUpdateBatch": "gb_typography_engine_update_batch",
+    "updateBatchCapacity": "gb_typography_engine_update_batch_capacity",
+    "updateBatchPointer": "gb_typography_engine_update_batch_ptr"
+  },
+  "layouts": {
+    "borrowedGlyph": {
+      "alignment": 4,
+      "bidiLevel": 16,
+      "blockOrigin": 28,
+      "cluster": 8,
+      "flags": 14,
+      "fontHandle": 4,
+      "fontSize": 20,
+      "glyphId": 12,
+      "inkBlockExtent": 48,
+      "inkBlockStart": 40,
+      "inkInlineExtent": 44,
+      "inkInlineStart": 36,
+      "inlineAdvance": 32,
+      "inlineOrigin": 24,
+      "size": 52,
+      "stableId": 0
+    },
+    "borrowedLayoutDescriptor": {
+      "alignment": 4,
+      "generation": 0,
+      "glyphCount": 12,
+      "paragraphId": 8,
+      "rootId": 4,
+      "size": 16
+    },
+    "codecBuffer": {
+      "alignment": 4,
+      "capacityClass": 12,
+      "id": 0,
+      "reserved0": 14,
+      "scalar": 2,
+      "size": 16,
+      "stride": 6,
+      "usage": 8,
+      "vectorWidth": 3
+    },
+    "codecCapabilitySet": {
+      "alignment": 4,
+      "coalesceGapBytes": 16,
+      "flags": 4,
+      "fragmentationBudget": 30,
+      "id": 0,
+      "maxBufferBytes": 8,
+      "maxBuffersPerDraw": 24,
+      "maxIndirectDraws": 28,
+      "maxResourcesPerDraw": 26,
+      "rangeCallPenaltyBytes": 20,
+      "reserved": 34,
+      "size": 40,
+      "updateAlignment": 12,
+      "wholeBufferThresholdBasisPoints": 32
+    },
+    "codecInput": {
+      "alignment": 2,
+      "field": 1,
+      "reserved": 2,
+      "scope": 0,
+      "size": 4
+    },
+    "codecOperation": {
+      "alignment": 4,
+      "immediate0": 4,
+      "immediate1": 8,
+      "immediate2": 12,
+      "opcode": 0,
+      "operand0": 2,
+      "operand1": 3,
+      "size": 16,
+      "target": 1
+    },
+    "codecProgram": {
+      "alignment": 4,
+      "bufferCount": 42,
+      "bufferStart": 32,
+      "capabilitySetId": 8,
+      "compositingCapabilities": 28,
+      "drawKeyMask": 52,
+      "f32InputCount": 48,
+      "inputCount": 60,
+      "inputStart": 56,
+      "operationCount": 44,
+      "operationStart": 36,
+      "paintCapabilities": 24,
+      "primitiveKind": 50,
+      "programId": 4,
+      "reserved0": 46,
+      "reserved1": 62,
+      "resourceKindMask": 12,
+      "semanticViewMask": 16,
+      "size": 64,
+      "storageKeyMask": 20,
+      "techniqueId": 0,
+      "u32InputCount": 49,
+      "variant": 40
+    },
+    "codecRequest": {
+      "alignment": 4,
+      "bufferCount": 24,
+      "buffersOffset": 20,
+      "byteLength": 0,
+      "capabilitySetCount": 8,
+      "capabilitySetsOffset": 4,
+      "inputCount": 40,
+      "inputsOffset": 36,
+      "operationCount": 32,
+      "operationsOffset": 28,
+      "programCount": 16,
+      "programsOffset": 12,
+      "size": 44
+    },
+    "engineBuffer": {
+      "alignment": 4,
+      "byteLength": 28,
+      "capacityRecords": 24,
+      "codecBufferId": 12,
+      "flags": 18,
+      "generation": 4,
+      "id": 0,
+      "liveRecords": 20,
+      "programId": 8,
+      "scalarType": 14,
+      "size": 32,
+      "strategy": 16,
+      "vectorWidth": 15
+    },
+    "engineConstraint": {
+      "align": 47,
+      "alignment": 4,
+      "blockAlign": 49,
+      "dropCapAlignment": 82,
+      "dropCapLines": 81,
+      "dropCapMarginBlock": 88,
+      "dropCapMarginInline": 84,
+      "dropCapReserved": 98,
+      "dropCapSide": 83,
+      "dropCapVertexCount": 96,
+      "dropCapVerticesOffset": 92,
+      "firstLineIndent": 56,
+      "flags": 50,
+      "flowThreadId": 0,
+      "geometryRevision": 4,
+      "height": 12,
+      "heightMode": 45,
+      "justifyLetterSpaceExpansion": 76,
+      "justifyMaxWordSpaceRatio": 72,
+      "justifyMinWordSpaceRatio": 68,
+      "lastLine": 80,
+      "maxLines": 28,
+      "overflow": 48,
+      "paragraphId": 52,
+      "regionCount": 40,
+      "regionStart": 32,
+      "resumeBlockOffset": 24,
+      "resumeCluster": 36,
+      "resumeRegion": 42,
+      "size": 100,
+      "spaceAfter": 64,
+      "spaceBefore": 60,
+      "viewportBlockEnd": 20,
+      "viewportBlockStart": 16,
+      "width": 8,
+      "widthMode": 44,
+      "wrap": 46
+    },
+    "engineDiagnostic": {
+      "alignment": 4,
+      "code": 0,
+      "durationNanosHigh": 20,
+      "durationNanosLow": 16,
+      "phase": 3,
+      "severity": 2,
+      "size": 24,
+      "subjectId": 4,
+      "value0": 8,
+      "value1": 12
+    },
+    "engineDraw": {
+      "alignment": 4,
+      "bufferCount": 40,
+      "bufferStart": 36,
+      "clipId": 16,
+      "depthKey": 20,
+      "flags": 10,
+      "id": 0,
+      "materialId": 12,
+      "orderToken": 52,
+      "primitiveCount": 32,
+      "primitiveStart": 28,
+      "programId": 4,
+      "programVariant": 8,
+      "resourceCount": 48,
+      "resourceStart": 44,
+      "size": 56,
+      "transformId": 24
+    },
+    "engineExclusion": {
+      "alignment": 4,
+      "blockEnd": 36,
+      "blockStart": 28,
+      "flags": 18,
+      "geometryRevision": 8,
+      "id": 0,
+      "inlineEnd": 32,
+      "inlineStart": 24,
+      "marginBlock": 44,
+      "marginInline": 40,
+      "regionId": 4,
+      "reserved0": 22,
+      "shape": 20,
+      "size": 48,
+      "vertexCount": 16,
+      "verticesOffset": 12,
+      "wrapSide": 21
+    },
+    "engineFlowVertex": {
+      "alignment": 4,
+      "block": 4,
+      "inline": 0,
+      "size": 8
+    },
+    "engineInlineObject": {
+      "alignment": 4,
+      "baselineAlignment": 52,
+      "baselineOffset": 32,
+      "blockExtent": 28,
+      "contentRevision": 4,
+      "flags": 53,
+      "id": 0,
+      "inlineExtent": 24,
+      "marginBlockEnd": 48,
+      "marginBlockStart": 44,
+      "marginInlineEnd": 40,
+      "marginInlineStart": 36,
+      "materialId": 12,
+      "paragraphId": 56,
+      "reserved0": 54,
+      "resourceGeneration": 20,
+      "resourceId": 16,
+      "size": 60,
+      "textOffset": 8
+    },
+    "engineParagraphMutation": {
+      "alignment": 4,
+      "flags": 1,
+      "opcode": 0,
+      "order": 8,
+      "paragraphId": 4,
+      "reserved0": 2,
+      "size": 12
+    },
+    "engineParagraphOrderMutation": {
+      "alignment": 8,
+      "orderRank": 8,
+      "orderScope": 4,
+      "paragraphId": 0,
+      "size": 16
+    },
+    "enginePatch": {
+      "alignment": 4,
+      "bufferGeneration": 8,
+      "bufferId": 4,
+      "byteLength": 16,
+      "destinationOffset": 12,
+      "fillValue": 32,
+      "flags": 2,
+      "opcode": 0,
+      "payloadOffset": 20,
+      "size": 36,
+      "sourceBufferId": 24,
+      "sourceOffset": 28
+    },
+    "enginePrimitive": {
+      "alignment": 4,
+      "blockExtent": 60,
+      "blockStart": 52,
+      "bufferId": 28,
+      "clipId": 40,
+      "flags": 6,
+      "id": 0,
+      "inlineExtent": 56,
+      "inlineStart": 48,
+      "kind": 4,
+      "logicalOrder": 36,
+      "programId": 20,
+      "programVariant": 24,
+      "recordCount": 26,
+      "recordIndex": 32,
+      "resourceGeneration": 16,
+      "resourceId": 12,
+      "semanticId": 44,
+      "size": 64,
+      "techniqueId": 8
+    },
+    "engineRegion": {
+      "alignment": 4,
+      "blockEnd": 40,
+      "blockStart": 32,
+      "clipBlockEnd": 56,
+      "clipBlockStart": 48,
+      "clipInlineEnd": 52,
+      "clipInlineStart": 44,
+      "exclusionCount": 20,
+      "exclusionStart": 18,
+      "flags": 22,
+      "geometryRevision": 4,
+      "id": 0,
+      "inlineEnd": 36,
+      "inlineStart": 28,
+      "reserved0": 27,
+      "shape": 24,
+      "size": 60,
+      "textOrientation": 26,
+      "transformIndex": 8,
+      "vertexCount": 16,
+      "verticesOffset": 12,
+      "writingMode": 25
+    },
+    "engineResource": {
+      "action": 14,
+      "alignment": 4,
+      "auxiliary0": 32,
+      "auxiliary1": 36,
+      "flags": 16,
+      "generation": 4,
+      "id": 0,
+      "lowerBound": 24,
+      "referenceId": 20,
+      "resourceKind": 12,
+      "size": 40,
+      "techniqueId": 8,
+      "upperBound": 28
+    },
+    "engineResult": {
+      "abiVersion": 0,
+      "alignment": 16,
+      "bufferCount": 88,
+      "buffersOffset": 84,
+      "byteLength": 4,
+      "capabilitySet": 56,
+      "codecFingerprintHigh": 64,
+      "codecFingerprintLow": 60,
+      "codecHandle": 52,
+      "diagnosticCount": 128,
+      "diagnosticsOffset": 124,
+      "drawCount": 112,
+      "drawsOffset": 108,
+      "engineRevision": 20,
+      "faultParagraphId": 132,
+      "faultStyleId": 136,
+      "flags": 12,
+      "patchCount": 96,
+      "patchesOffset": 92,
+      "primitiveCount": 104,
+      "primitivesOffset": 100,
+      "publicationGeneration": 32,
+      "requestCapacity": 36,
+      "requiredBaseRevision": 28,
+      "requiredRequestCapacity": 40,
+      "requiredResultCapacity": 48,
+      "resourceCount": 80,
+      "resourcesOffset": 76,
+      "resultCapacity": 44,
+      "retirementCount": 120,
+      "retirementsOffset": 116,
+      "revision": 24,
+      "rootId": 16,
+      "semanticViewCount": 72,
+      "semanticViewsOffset": 68,
+      "size": 144,
+      "status": 8
+    },
+    "engineRetirement": {
+      "alignment": 4,
+      "byteLength": 16,
+      "byteOffset": 12,
+      "flags": 2,
+      "generation": 8,
+      "id": 4,
+      "kind": 0,
+      "size": 20
+    },
+    "engineSemanticView": {
+      "alignment": 4,
+      "ascent": 64,
+      "blockExtent": 40,
+      "blockStart": 32,
+      "flags": 6,
+      "id": 0,
+      "inkBlockExtent": 60,
+      "inkBlockStart": 52,
+      "inkInlineExtent": 56,
+      "inkInlineStart": 48,
+      "inlineAdvance": 44,
+      "inlineExtent": 36,
+      "inlineStart": 28,
+      "itemCount": 24,
+      "itemStart": 20,
+      "kind": 4,
+      "maxContentWidth": 72,
+      "minContentWidth": 68,
+      "parentId": 8,
+      "size": 76,
+      "textEnd": 16,
+      "textStart": 12
+    },
+    "engineStyleMutation": {
+      "alignment": 4,
+      "baselineShift": 60,
+      "cascadeOrder": 8,
+      "decorationFlags": 76,
+      "decorationOffset": 84,
+      "decorationRgba": 72,
+      "decorationStyle": 2,
+      "decorationThickness": 80,
+      "direction": 1,
+      "featureCount": 38,
+      "featuresOffset": 40,
+      "fieldMask": 12,
+      "flags": 3,
+      "fontSize": 44,
+      "fontStackHandle": 24,
+      "foregroundRgba": 68,
+      "languageLength": 36,
+      "languageOffset": 32,
+      "letterSpacing": 52,
+      "lineHeight": 48,
+      "materialId": 28,
+      "opacity": 88,
+      "opcode": 0,
+      "outlineRgba": 92,
+      "outlineWidth": 96,
+      "paragraphId": 112,
+      "rasterPixelRatio": 64,
+      "shadowOffsetX": 104,
+      "shadowOffsetY": 108,
+      "shadowRgba": 100,
+      "size": 116,
+      "styleId": 4,
+      "textEnd": 20,
+      "textStart": 16,
+      "wordSpacing": 56
+    },
+    "engineTextMutation": {
+      "alignment": 4,
+      "deleteCount": 8,
+      "encoding": 1,
+      "insertCount": 16,
+      "insertOffset": 12,
+      "opcode": 0,
+      "paragraphId": 20,
+      "reserved0": 2,
+      "size": 24,
+      "textStart": 4
+    },
+    "engineUpdateBatchEntry": {
+      "alignment": 4,
+      "requestLength": 4,
+      "resultPointer": 8,
+      "rootId": 0,
+      "size": 16,
+      "status": 12
+    },
+    "engineUpdateRequest": {
+      "abiVersion": 0,
+      "acknowledgedPublicationGeneration": 20,
+      "alignment": 4,
+      "byteLength": 4,
+      "capabilitySet": 28,
+      "codecHandle": 24,
+      "codecParametersLength": 120,
+      "codecParametersOffset": 116,
+      "constraintCount": 88,
+      "constraintsOffset": 84,
+      "consumedRevision": 16,
+      "exclusionCount": 104,
+      "exclusionsOffset": 100,
+      "expectedEngineRevision": 12,
+      "flags": 32,
+      "inlineObjectCount": 112,
+      "inlineObjectsOffset": 108,
+      "maxClusters": 40,
+      "maxExclusions": 52,
+      "maxInlineObjects": 56,
+      "maxLines": 44,
+      "maxOutputBytes": 64,
+      "maxParagraphs": 124,
+      "maxRegions": 48,
+      "maxSlotsPerBand": 60,
+      "paragraphMutationCount": 132,
+      "paragraphMutationsOffset": 128,
+      "paragraphOrderMutationCount": 140,
+      "paragraphOrderMutationsOffset": 136,
+      "regionCount": 96,
+      "regionsOffset": 92,
+      "rootId": 8,
+      "semanticViewMask": 36,
+      "size": 144,
+      "styleMutationCount": 80,
+      "styleMutationsOffset": 76,
+      "textMutationCount": 72,
+      "textMutationsOffset": 68
+    },
+    "feature": {
+      "alignment": 4,
+      "end": 12,
+      "size": 16,
+      "start": 8,
+      "tag": 0,
+      "value": 4
+    },
+    "fontBindingRequest": {
+      "abiVersion": 0,
+      "alignment": 4,
+      "byteLength": 4,
+      "glyphCount": 16,
+      "glyphF32FieldCount": 28,
+      "glyphF32Offset": 48,
+      "glyphU32FieldCount": 29,
+      "glyphU32Offset": 52,
+      "programVariant": 12,
+      "reserved0": 14,
+      "reserved1": 34,
+      "reserved2": 72,
+      "resourceCount": 24,
+      "resourceF32FieldCount": 32,
+      "resourceF32Offset": 64,
+      "resourceIndicesOffset": 44,
+      "resourceU32FieldCount": 33,
+      "resourceU32Offset": 68,
+      "resourcesOffset": 40,
+      "size": 76,
+      "strikeCount": 20,
+      "strikeF32FieldCount": 30,
+      "strikeF32Offset": 56,
+      "strikeU32FieldCount": 31,
+      "strikeU32Offset": 60,
+      "strikesOffset": 36,
+      "techniqueId": 8
+    },
+    "fontBindingResource": {
+      "alignment": 4,
+      "generation": 4,
+      "id": 0,
+      "kind": 8,
+      "reference": 12,
+      "reserved": 10,
+      "size": 16
+    },
+    "fontBindingStrike": {
+      "alignment": 4,
+      "ppem": 0,
+      "reserved": 4,
+      "size": 8
+    }
+  },
+  "memory": "memory",
+  "name": "gb-typography-shaper",
+  "pointerWidth": 32,
+  "status": {
+    "codecConflict": 8,
+    "codecMissing": 9,
+    "fontInUse": 14,
+    "fontMetricsMissing": 19,
+    "fontMissing": 5,
+    "fontStackMissing": 13,
+    "handleConflict": 4,
+    "invalidExtents": 3,
+    "invalidFont": 2,
+    "invalidHandle": 1,
+    "invalidRequest": 6,
+    "ok": 0,
+    "registrationInUse": 20,
+    "resultTooLarge": 7,
+    "revisionConflict": 12,
+    "rootConflict": 10,
+    "rootMissing": 11,
+    "styleNestingInvalid": 17,
+    "styleRangeInvalid": 15,
+    "styleRootInvalid": 18,
+    "styleSplitsCluster": 16
+  },
+  "version": 0,
+  "versions": {
+    "fontFormat": 0,
+    "harfrust": "0.12.0",
+    "harfrustCommit": "60b28ea22b5261710018d69c168a762bcb28794c",
+    "shaper": "0.0.0",
+    "unicode": "17.0.0"
+  }
+} as const
+
+export type TextShaperAbi = typeof textShaperAbi

@@ -1,0 +1,100 @@
+/*
+MIT License
+
+Copyright (c) 2026 Poimandres
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+import { graphemeSegments } from 'unicode-segmenter/grapheme';
+
+/** Extended grapheme cluster boundaries (UTF-16 units), pinned to the same Unicode version as the Rust shaper's `cluster_state.rs` segmenter. Use this, not `Intl.Segmenter`, wherever boundaries must agree with the engine's grid — host ICU versions drift. */
+export function findGraphemeBoundaries(text: string): Uint32Array {
+  assertWellFormed(text);
+  // A grapheme is never shorter than one code unit, so the text length bounds the boundary count and the result is
+  // sliced to what was written. Accumulating into a plain array and converting copied every boundary twice.
+  let boundaries = new Uint32Array(text.length + 1);
+  let count = 1;
+  for (const segment of graphemeSegments(text)) {
+    if (count === boundaries.length) {
+      const grown = new Uint32Array(boundaries.length * 2);
+      grown.set(boundaries);
+      boundaries = grown;
+    }
+    boundaries[count] = segment.index + segment.segment.length;
+    count += 1;
+  }
+  return boundaries.subarray(0, count);
+}
+
+export function assertWellFormed(text: string): void {
+  if (!isWellFormed(text)) throw new RangeError('paragraph text must be well-formed UTF-16');
+}
+
+/** The two offsets any styled range carries, whatever else it states. */
+export type ClusterAlignableRange = Readonly<{ start: number; end: number }>;
+
+/** Moves boundaries forward to their cluster's end (the base takes the style); both ends move the
+ *  same direction so adjacent ranges stay adjacent. A collapsed-to-empty range is KEPT — dropping it would delete a caller's style and shift later indices. */
+export function alignRangesToClusters<Range extends ClusterAlignableRange>(
+  ranges: readonly Range[],
+  clusterBoundaries: Uint32Array,
+): readonly Range[] {
+  let aligned: Range[] | undefined;
+  for (const [index, range] of ranges.entries()) {
+    const start = clusterEndAtOrAfter(clusterBoundaries, range.start);
+    const alignedEnd = clusterEndAtOrAfter(clusterBoundaries, range.end);
+    // Clamping keeps a well-formed range from inverting when its start moves past its end. An
+    // already-inverted range is a caller arithmetic error with its own owner, so it is left
+    // inverted: clamping would turn it into an empty range that the empty-span filter discards,
+    // which would hide the fault instead of reporting it.
+    const end = range.start <= range.end ? Math.max(start, alignedEnd) : alignedEnd;
+    if (start === range.start && end === range.end) {
+      aligned?.push(range);
+      continue;
+    }
+    aligned ??= ranges.slice(0, index);
+    aligned.push({ ...range, start, end });
+  }
+  return aligned ?? ranges;
+}
+
+/** Segments `text` once and resolves every range boundary onto its cluster grid — the D-265 rule every span-boundary caller (`compose`, `flattenText`, `alignSpansToClusters`) shares rather than restates. Resolving the whole array together is what makes nesting correct; malformed UTF-16 has no grid and ranges pass through untouched. */
+export function resolveRangesToClusters<Range extends ClusterAlignableRange>(
+  text: string,
+  ranges: readonly Range[],
+): readonly Range[] {
+  if (ranges.length === 0 || !isWellFormed(text)) return ranges;
+  return alignRangesToClusters(ranges, findGraphemeBoundaries(text));
+}
+
+/** End of the cluster containing `offset`, or `offset` itself when it is already a boundary or lies outside the text's range. */
+function clusterEndAtOrAfter(clusterBoundaries: Uint32Array, offset: number): number {
+  const textLength = clusterBoundaries[clusterBoundaries.length - 1] ?? 0;
+  if (!Number.isSafeInteger(offset) || offset <= 0 || offset >= textLength) return offset;
+  let low = 0;
+  let high = clusterBoundaries.length - 1;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (clusterBoundaries[middle]! < offset) low = middle + 1;
+    else high = middle;
+  }
+  return clusterBoundaries[low] ?? offset;
+}
+
+function isWellFormed(text:string):boolean { return !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(text); }

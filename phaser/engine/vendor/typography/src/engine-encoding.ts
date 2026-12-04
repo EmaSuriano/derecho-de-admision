@@ -1,0 +1,349 @@
+/*
+MIT License
+
+Copyright (c) 2026 Poimandres
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+import type { ParagraphSpan } from './formatted-text.js';
+import type { RasterFormatMetadata } from './config/raster-format.js';
+import type { AxisConstraint, Constraints, ParagraphLayout, TextStyle } from './text-properties.js';
+import type {
+  PlannerConstraint,
+  PlannerDecoration,
+  PlannerFrameLimits,
+  PlannerRegion,
+  PlannerStyleValue,
+} from './internal/frame-wire.js';
+import type { HandleIdFactory, ParagraphId, StyleId } from './internal/typography-id.js';
+
+/** Single implementation of the Text-to-engine encodings shared by every host — every TypographyConfig integration compiles through these functions so hosts cannot drift. */
+
+export function normalizedColumns(
+  layout: ParagraphLayout | undefined,
+  constraints: Constraints | undefined,
+): {
+  count: number;
+  gap: number;
+} {
+  const columns = layout?.columns;
+  if (columns === undefined) return { count: 1, gap: 0 };
+  const gap = columns.gap ?? 0;
+  if (!Number.isSafeInteger(columns.count) || columns.count < 1 || columns.count > 16) {
+    throw new RangeError('layout columns count must be an integer between 1 and 16');
+  }
+  if (!Number.isFinite(gap) || gap < 0) {
+    throw new RangeError('layout columns gap must be a nonnegative finite number');
+  }
+  if (columns.count > 1 && constraints?.width?.mode !== 'exact') {
+    throw new TypeError('layout columns require an exact width constraint to derive the column measure');
+  }
+  // Ordered columns advance only at the height bound; an unbounded height would keep every line in the first column.
+  if (columns.count > 1 && constraints?.height === undefined) {
+    throw new TypeError('layout columns require a bounded height constraint to fill columns in order');
+  }
+  return { count: columns.count, gap };
+}
+
+export function compileEngineGeometry(
+  id: HandleIdFactory,
+  paragraphId: ParagraphId,
+  transformIndex: number,
+  geometryRevision: number,
+  layout: ParagraphLayout | undefined,
+  constraints: Constraints | undefined,
+  regionStart: number,
+): { readonly constraint: PlannerConstraint; readonly regions: readonly PlannerRegion[] } {
+  const width = axis(constraints?.width);
+  const height = axis(constraints?.height);
+  const columns = normalizedColumns(layout, constraints);
+  const inlineEnd = width.mode === 'unconstrained' ? 0x01_00_00_00 : width.size;
+  const blockEnd = height.mode === 'unconstrained' ? 0x01_00_00_00 : height.size;
+  const maxLines = layout?.maxLines ?? 0;
+  const dropCap = layout?.dropCap;
+  const encodedDropCap = (() => {
+    if (dropCap === undefined) return undefined;
+    const { contour, ...values } = dropCap;
+    return {
+      ...values,
+      ...(contour === undefined ? {} : { contour: contour.map(([inline, block]) => ({ inline, block })) }),
+    };
+  })();
+  const columnWidth = (inlineEnd - columns.gap * (columns.count - 1)) / columns.count;
+  if (columns.count > 1 && columnWidth <= 0) {
+    throw new RangeError('layout columns and gap leave no positive column measure');
+  }
+  return {
+    constraint: {
+      paragraphId,
+      flowThreadId: id.flowThread(`paragraph/${paragraphId}`),
+      geometryRevision,
+      width: width.size,
+      height: height.size,
+      viewportBlockStart: 0,
+      viewportBlockEnd: blockEnd,
+      resumeBlockOffset: 0,
+      maxLines,
+      regionStart,
+      resumeCluster: 0,
+      regionCount: columns.count,
+      resumeRegion: 0,
+      widthMode: width.mode,
+      heightMode: height.mode,
+      wrap: layout?.wrap ?? 'word',
+      align: layout?.align ?? 'start',
+      overflow: layout?.overflow ?? 'visible',
+      blockAlign: 'start',
+      ...(layout?.firstLineIndent === undefined ? {} : { firstLineIndent: layout.firstLineIndent }),
+      ...(layout?.spaceBefore === undefined ? {} : { spaceBefore: layout.spaceBefore }),
+      ...(layout?.spaceAfter === undefined ? {} : { spaceAfter: layout.spaceAfter }),
+      ...(layout?.justify === undefined ? {} : { justify: layout.justify }),
+      ...(layout?.lastLine === undefined ? {} : { lastLine: layout.lastLine }),
+      ...(encodedDropCap === undefined ? {} : { dropCap: encodedDropCap }),
+    },
+    regions: Array.from({ length: columns.count }, (_, column) => {
+      const inlineStart = column * (columnWidth + columns.gap);
+      const columnInlineEnd = column === columns.count - 1 ? inlineEnd : inlineStart + columnWidth;
+      return {
+        id: id.region(`paragraph/${paragraphId}/column/${column}`),
+        geometryRevision,
+        transformIndex,
+        shape: 'rectangle' as const,
+        exclusionStart: 0,
+        exclusionCount: 0,
+        writingMode: 'horizontal-tb' as const,
+        textOrientation: 'mixed' as const,
+        inlineStart,
+        blockStart: 0,
+        inlineEnd: columnInlineEnd,
+        blockEnd,
+        clipInlineStart: inlineStart,
+        clipBlockStart: 0,
+        clipInlineEnd: columnInlineEnd,
+        clipBlockEnd: blockEnd,
+      };
+    }),
+  };
+}
+
+export function engineStyleId(id: HandleIdFactory, paragraphId: ParagraphId, index: number): StyleId {
+  if (!Number.isSafeInteger(index) || index < 1) throw new RangeError('style index must be a positive integer');
+  return id.style(`paragraph/${paragraphId}/style/${index}`);
+}
+
+export function axis(value: AxisConstraint | undefined): {
+  readonly mode: 'unconstrained' | 'at-most' | 'exact';
+  readonly size: number;
+} {
+  if (value === undefined || value.mode === 'unconstrained') return { mode: 'unconstrained', size: 0 };
+  return { mode: value.mode, size: value.size };
+}
+
+export function engineLimits(
+  paragraphCount: number,
+  textLength: number,
+  maximumParagraphTextLength: number,
+  regionCount: number,
+  maxOutputBytes: number,
+  mutationRecordCount = 0,
+): PlannerFrameLimits {
+  return {
+    maxParagraphs: Math.max(1, paragraphCount),
+    maxClusters: Math.max(1, textLength * 2, mutationRecordCount),
+    // Rust applies this limit while composing each paragraph. Using aggregate batch text here makes every paragraph
+    // reserve enough line scratch for the whole TextGroup, multiplying retained memory by paragraph count.
+    maxLines: Math.max(1, maximumParagraphTextLength),
+    maxRegions: Math.max(1, regionCount),
+    maxExclusions: 1,
+    maxInlineObjects: 1,
+    maxSlotsPerBand: 8,
+    maxOutputBytes,
+  };
+}
+
+export function engineStyleValue(
+  style: TextStyle,
+  start: number,
+  end: number,
+  base: PlannerStyleValue,
+): PlannerStyleValue {
+  return {
+    ...base,
+    ...(style.fontSize === undefined ? {} : { fontSize: style.fontSize }),
+    ...(style.lineHeight === undefined ? {} : { lineHeight: style.lineHeight }),
+    ...(style.letterSpacing === undefined ? {} : { letterSpacing: style.letterSpacing }),
+    ...(style.wordSpacing === undefined ? {} : { wordSpacing: style.wordSpacing }),
+    ...(style.language === undefined ? {} : { language: style.language }),
+    ...(style.direction === undefined ? {} : { direction: style.direction }),
+    ...(style.features === undefined
+      ? {}
+      : {
+          features: style.features.map((feature) => ({
+            tag: feature.tag,
+            value: feature.value ?? 1,
+            start: feature.start ?? start,
+            end: feature.end ?? end,
+          })),
+        }),
+    ...(style.color === undefined ? {} : { foregroundRgba: packedColor(style.color) }),
+    ...(style.opacity === undefined ? {} : { opacity: style.opacity }),
+    ...(style.outline === undefined
+      ? {}
+      : { outline: { rgba: packedColor(style.outline.color), width: style.outline.width } }),
+    ...(style.shadow === undefined
+      ? {}
+      : {
+          shadow: {
+            rgba: packedColor(style.shadow.color),
+            offsetX: style.shadow.offset[0],
+            offsetY: style.shadow.offset[1],
+          },
+        }),
+    ...(style.decoration === undefined ? {} : { decoration: engineDecoration(style.decoration, style) }),
+  };
+}
+
+/** @internal Reject effects at the public call that accepted a style. */
+export function assertTextEffectsSupported(
+  style: TextStyle,
+  formats: readonly RasterFormatMetadata[],
+  label: string,
+): void {
+  for (const format of formats) {
+    if (style.outline !== undefined && !format.textEffects.includes('outline')) {
+      throw new TypeError(`raster format ${format.id} does not support outline in ${label}`);
+    }
+    if (style.shadow !== undefined && !format.textEffects.includes('shadow')) {
+      throw new TypeError(`raster format ${format.id} does not support shadow in ${label}`);
+    }
+  }
+}
+
+function engineDecoration(decoration: NonNullable<TextStyle['decoration']>, style: TextStyle): PlannerDecoration {
+  if (decoration.style !== undefined && decoration.style !== 'solid') {
+    throw new TypeError(`'${decoration.style}' decoration lines are not implemented yet; only 'solid' is supported`);
+  }
+  return {
+    style: decoration.style ?? 'solid',
+    rgba: packedForeground(decoration.color === undefined ? style : { color: decoration.color }),
+    ...(decoration.underline === undefined ? {} : { underline: decoration.underline }),
+    ...(decoration.overline === undefined ? {} : { overline: decoration.overline }),
+    ...(decoration.lineThrough === undefined ? {} : { lineThrough: decoration.lineThrough }),
+    thickness: decoration.thickness ?? 0,
+    offset: decoration.offset ?? 0,
+  };
+}
+
+/** Drops only empty spans (start === end) — the engine's style resolution can't advance across a zero-width scope and fails the frame otherwise (`style_state.rs::resolve`); style ids must stay contiguous with the emitted order. */
+export function styledSpans<Span extends ParagraphSpan<RasterFormatMetadata>>(
+  spans: readonly Span[] | undefined,
+): readonly Span[] {
+  // Drop only collapsed spans. Range validation must reject inverted spans instead of silently publishing them.
+  return spans === undefined ? [] : spans.filter((span) => span.start !== span.end);
+}
+
+export function packedForeground(style: TextStyle): number {
+  const opacity = style.opacity ?? 1;
+  if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
+    throw new RangeError('opacity must be in [0, 1]');
+  }
+  const rgba = colorBytes(style.color ?? '#ffffff');
+  const alpha = Math.round(rgba[3] * opacity);
+  return (rgba[0] | (rgba[1] << 8) | (rgba[2] << 16) | (alpha << 24)) >>> 0;
+}
+
+function packedColor(input: NonNullable<TextStyle['color']>): number {
+  const rgba = colorBytes(input);
+  return (rgba[0] | (rgba[1] << 8) | (rgba[2] << 16) | (rgba[3] << 24)) >>> 0;
+}
+
+function colorBytes(input: NonNullable<TextStyle['color']>): readonly [number, number, number, number] {
+  return typeof input === 'string' ? parseHexColorBytes(input) : linearColorBytes(input);
+}
+
+function parseHexColorBytes(value: string): readonly [number, number, number, number] {
+  const match = /^#([0-9a-f]{6}|[0-9a-f]{8})$/iu.exec(value);
+  if (match === null) throw new TypeError('colors must be #rrggbb, #rrggbbaa, or linear RGBA');
+  const hex = match[1]!;
+  return [
+    Number.parseInt(hex.slice(0, 2), 16),
+    Number.parseInt(hex.slice(2, 4), 16),
+    Number.parseInt(hex.slice(4, 6), 16),
+    hex.length === 8 ? Number.parseInt(hex.slice(6), 16) : 255,
+  ];
+}
+
+function linearColorBytes(color: readonly number[]): readonly [number, number, number, number] {
+  if (color.length !== 4 || color.some((value) => !Number.isFinite(value) || value < 0 || value > 1)) {
+    throw new TypeError('linear RGBA colors must contain four finite channels in [0, 1]');
+  }
+  const srgbByte = (value: number): number => {
+    const srgb = value <= 0.003_130_8 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055;
+    return Math.round(srgb * 255);
+  };
+  return [srgbByte(color[0]!), srgbByte(color[1]!), srgbByte(color[2]!), Math.round(color[3]! * 255)];
+}
+
+/** Replacing text without stating spans clears the previous spans — retaining them would reinterpret old formatting against unrelated text. */
+export function replacedContent<Update extends { readonly text?: unknown; readonly spans?: unknown }>(
+  update: Update,
+): Update {
+  if (!('text' in update) || 'spans' in update) return update;
+  if (typeof update.text !== 'string') return update;
+  return { ...update, spans: [] };
+}
+
+export interface EngineTextMutation {
+  readonly start: number;
+  readonly deleteCount: number;
+  readonly insert: string;
+}
+
+/** Derives the smallest Unicode-scalar-aligned replace that turns `previous` into `next`. */
+export function minimalTextMutation(previous: string, next: string): EngineTextMutation | undefined {
+  if (previous === next) return undefined;
+  const shared = Math.min(previous.length, next.length);
+  let start = 0;
+  while (start < shared) {
+    const previousCodePoint = previous.codePointAt(start)!;
+    if (previousCodePoint !== next.codePointAt(start)) break;
+    start += previousCodePoint > 0xffff ? 2 : 1;
+  }
+  let previousEnd = previous.length;
+  let nextEnd = next.length;
+  while (previousEnd > start && nextEnd > start) {
+    const previousStart = previousScalarStart(previous, previousEnd);
+    const nextStart = previousScalarStart(next, nextEnd);
+    if (previous.codePointAt(previousStart) !== next.codePointAt(nextStart)) break;
+    previousEnd = previousStart;
+    nextEnd = nextStart;
+  }
+  return {
+    start,
+    deleteCount: previousEnd - start,
+    insert: next.slice(start, nextEnd),
+  };
+}
+
+function previousScalarStart(value: string, end: number): number {
+  const last = end - 1;
+  const unit = value.charCodeAt(last);
+  const previous = value.charCodeAt(last - 1);
+  return unit >= 0xdc00 && unit <= 0xdfff && last > 0 && previous >= 0xd800 && previous <= 0xdbff ? last - 1 : last;
+}
