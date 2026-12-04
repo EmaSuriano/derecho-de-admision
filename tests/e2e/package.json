@@ -1,0 +1,15 @@
+{
+  "name": "derecho-de-admision-e2e",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end regression tests for Derecho de Admisión (Playwright, WebKit). Kept apart from the game's own package.json so it never touches the Phaser AE build.",
+  "scripts": {
+    "test": "playwright test",
+    "install-browsers": "playwright install webkit",
+    "install-browsers:ci": "playwright install --with-deps webkit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "pngjs": "7.0.0"
+  }
+}

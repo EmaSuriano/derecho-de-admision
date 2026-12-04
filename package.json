@@ -11,6 +11,8 @@
     "check": "node phaser/bin/bake.mjs check game",
     "bake": "node phaser/bin/bake.mjs game",
     "typecheck": "node phaser/node_modules/typescript/bin/tsc -p game --noEmit",
+    "test:e2e:install": "npm --prefix tests/e2e ci && npm --prefix tests/e2e run install-browsers",
+    "test:e2e": "npm --prefix tests/e2e test --",
     "packs": "node phaser/cli/bin/phaser-ae.mjs packs",
     "serve": "node phaser/cli/bin/phaser-ae.mjs serve",
     "changes": "node phaser/cli/bin/phaser-ae.mjs changes",

@@ -13,8 +13,9 @@ import { paintNoteIcon, queueTell } from '../capoArt.js';
 import { noteOpen, showNotes, type NoteSpec } from '../capoNote.js';
 import { briefOpen, closeBrief, confirmBrief, refreshBrief, setBriefVisible, showDayBrief } from '../dayBrief.js';
 import { CONFESS_DENY_BONUS } from '../upgrades-data.js';
+import { spawnPerks, type Perks } from '../perkProps.js';
 import { hasConfessed, logShiftStart, noteConfessedDenial, rollConfession, rollWink, shiftBonus } from '../upgrades.js';
-import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PLAQUE, PRINTER_POS, QUEUE_Y, RADIO_POS,
+import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PRINTER_POS, QUEUE_Y, RADIO_POS,
     SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW, W, H } from '../desk/layout.js';
 
 /**
@@ -58,6 +59,7 @@ export let shift: Shift | null = null;
 export const booth = {
     spawnFan: (_t: FanType, _flawed?: boolean, _kind?: string): void => {},
     rush: (): void => {},
+    perks: null as Perks | null,   // the desk props for what you own (perkProps.ts); the debug controls drive them
     winDay: (): void => {},
     loseCitation: (): void => {},
     openPause: false,
@@ -108,9 +110,6 @@ export const Play = {
         }
         game.spawn({ id: 'window-frame', texture: 'window-frame', x: VIEW.x, y: VIEW.y, layer: 'back', z: 8 });
         game.spawn({ id: 'desk', texture: 'desk', x: 360, y: 873, layer: 'back', z: 10 });
-        // the blank plaque on the Artist's turnstile block says which gate this is
-        const plaqueWord = game.text(t('plaque.gate'), PLAQUE.x, PLAQUE.y - 16, { size: 13, font: 'mono-bold', color: '#c8c0a0' });
-        game.text(`#${day.n}`, PLAQUE.x, PLAQUE.y + 12, { size: 26, font: 'mono-bold', color: '#f2c218' });
         if (has('desk-lamp')) {
             game.spawn({ id: 'lamp-glow', texture: 'lamp-glow', x: 260, y: 820, layer: 'back', z: 11, scale: 1.5 });
             game.spawn({ id: 'lamp', texture: 'lamp', x: LAMP_POS.x, y: LAMP_POS.y, layer: 'back', z: 12 });
@@ -122,6 +121,9 @@ export const Play = {
             approve: game.spawn({ id: 'stamp-approve', texture: 'stamp-approve', x: STAMP_POS.approve.x, y: STAMP_POS.approve.y, layer: 'world', z: 5000 }),
             deny: game.spawn({ id: 'stamp-deny', texture: 'stamp-deny', x: STAMP_POS.deny.x, y: STAMP_POS.deny.y, layer: 'world', z: 5000 }),
         };
+        // the booth perks you own, as props on the booth; the estampita is greyed out the morning after it saved you (upgrades.ts)
+        const perks = spawnPerks(stamps, run.day);
+        booth.perks = perks;
         const bookClosed = game.spawn({ id: 'book-closed', texture: 'book-closed', x: BOOK_POS.x, y: BOOK_POS.y, layer: 'world', z: 4999 });
         const tabs = TABS.slice(0, run.day);
         const paintPage = (): void => {
@@ -297,10 +299,11 @@ export const Play = {
             s.pairLeft = 1e9; pairCaught = true;
             if (fan.flaw.hidden) repaintDocs();
             tag(t('shop.confessed.tag'), '#7fd8ff');
+            perks.confess();
             setPrompt(t('shop.confessed', { rule: ruleShort(fan.flaw.rule), n: CONFESS_DENY_BONUS })); hintLeft = 6;
             game.sound.play('question');
         };
-        const flagWink = (): void => { tag(t('shop.wink.tag'), '#ffd34d'); setPrompt(t('shop.wink')); hintLeft = 4.5; game.sound.play('select'); };
+        const flagWink = (): void => { perks.wink(); tag(t('shop.wink.tag'), '#ffd34d'); setPrompt(t('shop.wink')); hintLeft = 4.5; game.sound.play('select'); };
 
         // ---------------------------------------------------------------- fans
         const arrive = (type?: FanType | null, flawed?: boolean, kind?: string): void => {
@@ -473,6 +476,7 @@ export const Play = {
                     s.stamp = which === 'approve' ? 'approved' : 'denied';
                     repaintDocs();
                     game.sound.play('stamp'); game.sound.play('thud');
+                    perks.thump(which);
                     game.feel.shake(5, 0.12);
                     game.particles.burst({ x: tx, y: ty + 36, count: 14, layer: 'front', frame: 'particle:square', speed: [60, 160], lifespan: [0.2, 0.4],
                         color: which === 'approve' ? ['#18c840', '#8af0a0'] : ['#e02828', '#ff9a9a'] });
@@ -650,6 +654,8 @@ export const Play = {
             if (s.started) return;
             s.started = true;
             closeBrief();
+            perks.shiftStart();   // the estampita snuffs out / relights once the rules are confirmed (perkProps.ts)
+            if (shiftBonus() > 0) game.after(0.7, () => floatText(`+${shiftBonus()}s`, 138, 350, '#8fd8ff'));
             s.queue = START_QUEUE;
             s.nextArrive = 1.6;
             if (s.tut >= 0) setPrompt(TUTORIAL()[0]);
@@ -701,7 +707,6 @@ export const Play = {
 
         // the Pause menu's language switch: everything already on screen is said again in the new language
         booth.relang = () => {
-            plaqueWord.text = t('plaque.gate');
             setDayLabel(); setDayName(); refreshHud();
             if (s.tut >= 0 && s.started) setPrompt(TUTORIAL()[Math.min(s.tut, TUTORIAL_STEPS - 1)]);
             paintPage();
@@ -910,6 +915,6 @@ export const Play = {
         stopRoar = () => {};
         shift = null;
         booth.spawnFan = () => {}; booth.rush = () => {}; booth.winDay = () => {}; booth.loseCitation = () => {}; booth.relang = () => {}; booth.reopenPause = false; booth.docSheet = () => 0;
-        booth.queueShout = () => {}; booth.stamp = () => {}; booth.lastBubble = null;
+        booth.queueShout = () => {}; booth.stamp = () => {}; booth.perks = null; booth.lastBubble = null;
     },
 };
