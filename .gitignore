@@ -1,6 +1,31 @@
+# Dependencies
 node_modules/
+
+# Build output
+/dist/
 dist/
-phaser/
 game/shots/
 game/play/
+
+# Phaser AE engine, packs, and local state (installed locally and in CI)
+phaser/
 .phaser/
+
+# Secrets and env
+.env
+.env.*
+!.env.example
+
+# Scratch, backups, archives
+work*/
+*backup*/
+*.tar
+shots-tmp.png
+simcmd.txt
+simout*.txt
+.claude/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+*.log

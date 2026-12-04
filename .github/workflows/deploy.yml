@@ -1,0 +1,60 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # The engine and packs are not in the repo. @phaser-ae/cli downloads
+      # them with PHASER_AE_TOKEN, then the project's build script bakes dist.
+      - name: Install Phaser AE engine and packs
+        env:
+          PHASER_AE_TOKEN: ${{ secrets.PHASER_AE_TOKEN }}
+        run: |
+          npm install --no-save @phaser-ae/cli@0.8.1
+          node scripts/ci-setup.mjs
+
+      - name: Build
+        run: npm run -s build
+
+      - name: Prepare Pages artifact
+        run: touch dist/.nojekyll
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
