@@ -1,0 +1,370 @@
+{
+  "meta": {
+    "game": "Stamp the Barra",
+    "title_es": "Sellá la Barra",
+    "mechanic": "Booth upgrades / Mejoras de la boletería",
+    "source": "upgrades-design.md (Game designer, 4 Dec 2026)",
+    "voice": "Argentine rioplatense voseo and lunfardo, rude and funny football banter. English is localized terrace talk, not a literal translation. Never call the clerk 'portero' / 'goalkeeper' / 'porter': it is el de la boletería / the ticket booth guy. Purchase barks are the booth guy talking to himself when he buys. Confession lines are a flawed normal fan who sees the photo of Leo Mattioli (el León Santafesino) and backs down. Wink lines are a capo muchacho outing himself, never his flaw. Keep flavor words: mate, termo, yerba, Gauchito Gil, estampita, el León, el León Santafesino, Leo, Mattioli, DNI, muchachos, boletería, choripán. Nods to Mattioli's songs and persona are affectionate; never mock his death. No slurs.",
+    "i18n_format": "i18n.ts stores UI strings as T[key] = [en, es] and list pools as L[key] = [en[], es[]], index-aligned so a pick by index is the same in both languages. This file uses {es, en} per line for readability. To drop a list into L, build [ [line.en for line in lines], [line.es for line in lines] ].",
+    "brand_tokens": "In i18n.ts, brand() rewrites CELESTE / Celeste / ESTADIO CELESTE to the player's chosen club. Leave those tokens in place if the line is dropped into t() / tl(). These lines do not use brand tokens.",
+    "ids": "Shop item ids match upgrades-design.md: termo-mate, termo-mate-ii, estampita-gauchito, foto-mattioli, foto-autografiada. Confession line ids are mattioli.confess.<kind> and the kind field matches game/fans.ts FLAWS exactly (expired-id, name, ticket-crest, no-ticket, ticket-date, photo, member-old, no-vax). Wink ids are mattioli.wink.1–3. The Gauchito save stamp and flavor use estampita-gauchito.save.",
+    "gauchito_stamp_note": "upgrades-design.md greys the cancelled card with 'El Gauchito te cuido'. That is ungrammatical 1st person. These lines use the natural past 'El Gauchito te cuidó' / 'Gauchito Gil looked after you' for the stamp overlay.",
+    "mattioli_note": "Leo Mattioli, el León Santafesino, is a beloved late cumbia singer. Nods ('No te creas tan importante', 'Me va a extrañar', 'La ola', the mate, the stare) are respectful and affectionate. No death jokes. Muchachos never confess; they may only wink. Infiltrados and day-8 flare muchachos are immune and have no lines here.",
+    "counts": {
+      "shop_items": 5,
+      "shop_names": 5,
+      "shop_descriptions": 5,
+      "purchase_barks": 10,
+      "gauchito_save_lines": 1,
+      "gauchito_stamps": 1,
+      "mattioli_confessions": 8,
+      "muchacho_winks": 3
+    }
+  },
+  "shop": [
+    {
+      "id": "termo-mate",
+      "tier": 1,
+      "night": 1,
+      "cost": 12,
+      "effect": "shift +10s",
+      "name": {
+        "es": "Termo y mate",
+        "en": "Termo y mate"
+      },
+      "description": {
+        "es": "El termo humeando en la ventanilla. Te regala +10 segundos por turno, antes de que arranque la avalancha.",
+        "en": "A thermos of mate — the hot yerba brew in a gourd — on the booth desk. Gives you +10 seconds per shift, before the rush hits.",
+        "adapted": true,
+        "adapt_note": "Kept termo and mate in the English name; the description lightly explains mate as the hot yerba brew in a gourd. avalancha → the rush (the design's rush length stays fixed; only the calm part gets longer)."
+      },
+      "purchase_barks": [
+        {
+          "id": "upgrade.termo-mate.bark.1",
+          "speaker": "el de la boletería",
+          "es": "Por fin un mate de verdad en la boletería. Que se vengan todos, ahora aguanto hasta el segundo tiempo.",
+          "en": "At last, a proper mate in the ticket booth. Let the whole line come — I can last until the second half.",
+          "adapted": true,
+          "adapt_note": "Kept mate; boletería → ticket booth; segundo tiempo → second half (football clock, not 'second time')."
+        },
+        {
+          "id": "upgrade.termo-mate.bark.2",
+          "speaker": "el de la boletería",
+          "es": "Doce mangos el termo, che. Si me lo afanan juro que cierro la ventanilla, la puta madre.",
+          "en": "Twelve coins for a thermos, pal. If somebody nicks it I swear I'm shutting the window, for fuck's sake.",
+          "adapted": true,
+          "adapt_note": "mangos → coins (game currency, not 'mangoes' or 'bucks'); che → pal; afanan → nicks; la puta madre → for fuck's sake (same mapping as fan-lines / capo-lines)."
+        }
+      ],
+      "detail": {
+        "es": "Qué hace: +10 segundos en cada turno, en la parte tranquila antes de la avalancha. La avalancha dura lo mismo.\nCuesta 12 · Desde la noche 1 · Es para siempre.",
+        "en": "What it does: +10 seconds every shift, in the calm part before the rush. The rush itself stays the same length.\nCosts 12 · From night 1 · Permanent."
+      }
+    },
+    {
+      "id": "termo-mate-ii",
+      "tier": 2,
+      "requires": "termo-mate",
+      "night": 3,
+      "cost": 20,
+      "effect": "shift +10s more (+20s total)",
+      "name": {
+        "es": "Termo y mate II",
+        "en": "Termo y mate II"
+      },
+      "description": {
+        "es": "Más yerba, termo más grande. Otros +10 segundos, +20 en total. El mate no se termina y vos tampoco.",
+        "en": "More yerba, a bigger thermos. Another +10 seconds, +20 in all. The mate doesn't run out, and neither do you.",
+        "adapted": true,
+        "adapt_note": "Kept yerba and mate; 'vos tampoco' → 'neither do you' (the booth guy lasting longer, not a literal 'you don't finish either')."
+      },
+      "purchase_barks": [
+        {
+          "id": "upgrade.termo-mate-ii.bark.1",
+          "speaker": "el de la boletería",
+          "es": "Ahora sí, termo de litro. Me va a durar más que el aliento de esta fila.",
+          "en": "That's more like it — a litre thermos. It'll outlast the breath on this line.",
+          "adapted": true,
+          "adapt_note": "Ahora sí → That's more like it; el aliento de esta fila → the breath on this line (the close, shouting queue)."
+        },
+        {
+          "id": "upgrade.termo-mate-ii.bark.2",
+          "speaker": "el de la boletería",
+          "es": "Veinte más. Inversión de crack, che: más mate, menos gritos, y yo llego a cobrar unos cuantos de más.",
+          "en": "Another twenty. Smart money, pal: more mate, fewer shouts, and I get to stamp a few extra and actually get paid.",
+          "adapted": true,
+          "adapt_note": "Inversión de crack → Smart money (Arg. 'crack' = a brilliant move; MUST NOT be literal 'crack', which reads as drugs in English). cobrar unos cuantos de más → stamp a few extra and actually get paid (the design's extra calm-shift fans / coins, without naming the mechanic)."
+        }
+      ],
+      "detail": {
+        "es": "Qué hace: otros +10 segundos por turno (+20 en total con el primero). La avalancha dura lo mismo.\nNecesitás: Termo y mate.\nCuesta 20 · Desde la noche 3 · Es para siempre.",
+        "en": "What it does: another +10 seconds per shift (+20 total with the first one). The rush stays the same length.\nRequires: Termo y mate.\nCosts 20 · From night 3 · Permanent."
+      }
+    },
+    {
+      "id": "estampita-gauchito",
+      "tier": 1,
+      "night": 4,
+      "cost": 30,
+      "effect": "one charge per night; auto-cancels the worst rolled bad consequence card",
+      "name": {
+        "es": "Estampita del Gauchito Gil",
+        "en": "Gauchito Gil prayer card"
+      },
+      "description": {
+        "es": "Una estampita del Gauchito. Una vez por noche te cancela la peor consecuencia que te toque. Él cubre, vos laburás.",
+        "en": "A prayer card of Gauchito Gil, the folk saint of the roadside. Once a night he cancels the worst consequence that lands. He covers you, you keep working.",
+        "adapted": true,
+        "adapt_note": "estampita → prayer card (the little holy card, not a postage 'stamp', which would clash with the game's sello). Gauchito Gil kept and lightly explained as the folk saint of the roadside. laburás → keep working."
+      },
+      "purchase_barks": [
+        {
+          "id": "upgrade.estampita-gauchito.bark.1",
+          "speaker": "el de la boletería",
+          "es": "Gauchito, yo te prendo una velita si me cubrís el pellejo. Trato hecho, santo.",
+          "en": "Gauchito, I'll light you a candle if you cover my hide. We've got a deal, saint.",
+          "adapted": true,
+          "adapt_note": "Kept Gauchito; velita → a candle (the classic offering); me cubrís el pellejo → cover my hide; Trato hecho → We've got a deal."
+        },
+        {
+          "id": "upgrade.estampita-gauchito.bark.2",
+          "speaker": "el de la boletería",
+          "es": "Treinta mangos la estampita, pero si me salva el cuero una sola vez, ya está paga. Amén, che.",
+          "en": "Thirty coins for a prayer card, but if it saves my skin even once, it's already paid for. Amen, pal.",
+          "adapted": true,
+          "adapt_note": "mangos → coins; estampita → prayer card; me salva el cuero → saves my skin; ya está paga (agrees with estampita) → it's already paid for; che → pal."
+        }
+      ],
+      "detail": {
+        "es": "Qué hace: una vez por noche anula la peor consecuencia mala que te toque (amenaza, multa, vidrio roto...).\nNo te salva de: que te agarren en la ventanilla, tus propios errores, ni el alquiler o la familia. El respeto y la confianza se mueven igual.\nCuesta 30 · Desde la noche 4 · Es para siempre.",
+        "en": "What it does: once per night, it cancels the worst bad consequence you draw (threat, fine, smashed window...).\nDoesn't cover: getting caught at the window, your own mistakes, or rent and family. Respect and trust still move.\nCosts 30 · From night 4 · Permanent."
+      }
+    },
+    {
+      "id": "foto-mattioli",
+      "tier": 1,
+      "night": 2,
+      "cost": 20,
+      "effect": "15% chance a flawed normal fan confesses at the window",
+      "name": {
+        "es": "Foto de Leo Mattioli",
+        "en": "Photo of Leo Mattioli"
+      },
+      "description": {
+        "es": "El León Santafesino, con el mate, mirando la fila. Un 15% de los vivos se arrepienten y te lo confiesan en la ventanilla.",
+        "en": "El León Santafesino — Leo Mattioli, the beloved cumbia singer — with his mate, watching the line. A 15% chance a sneak loses their nerve and confesses at the window.",
+        "adapted": true,
+        "adapt_note": "Kept El León Santafesino, Leo Mattioli, and mate; English adds a light gloss (beloved cumbia singer) so players who don't know him still feel the affection. vivos se arrepienten → a sneak loses their nerve (Ema's 'se arrepiente' mechanic, not a church 'repent'). ventanilla → window."
+      },
+      "purchase_barks": [
+        {
+          "id": "upgrade.foto-mattioli.bark.1",
+          "speaker": "el de la boletería",
+          "es": "El León en la mesa, hermano. A ver si estos vivos se dan cuenta de que acá se labura con dignidad.",
+          "en": "The León on the desk, brother. Let's see if these sneaks remember that in this booth we work with a bit of dignity.",
+          "adapted": true,
+          "adapt_note": "Kept León; vivos → sneaks; se labura → we work; 'en la boletería' folded into 'in this booth'."
+        },
+        {
+          "id": "upgrade.foto-mattioli.bark.2",
+          "speaker": "el de la boletería",
+          "es": "Lo pongo mirando a la fila. El que se quiere colar, que le vaya a explicar al Santafesino, no a mí.",
+          "en": "I'm pointing him at the line. Anybody trying to sneak in can explain it to the guy from Santa Fe, not to me.",
+          "adapted": true,
+          "adapt_note": "colar → sneak in; al Santafesino → the guy from Santa Fe (unfolds the nickname once, without a lecture)."
+        }
+      ],
+      "detail": {
+        "es": "Qué hace: 15% de chance de que un hincha con algo trucho se arrepienta y te lo confiese. Te marca el error y la razón, pero el sello lo ponés vos. Ese rechazo paga +3 en vez de +5, y el que confiesa no te ofrece coima.\nLos muchachos del capo no confiesan, pero a veces (20%) le guiñan al León y quedan regalados. Los infiltrados y los de las bengalas ni lo miran.\nCuesta 20 · Desde la noche 2 · Es para siempre.",
+        "en": "What it does: 15% chance a fan with something fishy changes his mind and confesses. It flags the flaw and picks the reason, but you still stamp. That denial pays +3 instead of +5, and a confessing fan never offers a bribe.\nThe capo's muchachos never confess, but sometimes (20%) they wink at the León and give themselves away. Infiltrators and the flare crew ignore him.\nCosts 20 · From night 2 · Permanent."
+      }
+    },
+    {
+      "id": "foto-autografiada",
+      "tier": 2,
+      "requires": "foto-mattioli",
+      "night": 5,
+      "cost": 25,
+      "effect": "25% confession chance; muchacho wink chance rises to 35%",
+      "name": {
+        "es": "Foto autografiada",
+        "en": "Autographed photo"
+      },
+      "description": {
+        "es": "La misma foto, firmada por el León. Los vivos se quebrantan más seguido: 25% de confesiones.",
+        "en": "The same photo, signed by the León himself. The sneaks fold more often: 25% chance of a confession.",
+        "adapted": true,
+        "adapt_note": "Kept León; se quebrantan → fold (lose their nerve, not 'break'); más seguido → more often."
+      },
+      "purchase_barks": [
+        {
+          "id": "upgrade.foto-autografiada.bark.1",
+          "speaker": "el de la boletería",
+          "es": "Firmada, papá. Esto no se toca ni con el sello. El León me cuida la ventanilla.",
+          "en": "Signed, and all. Nobody touches this, not even with the stamp. The León's looking after my window.",
+          "adapted": true,
+          "adapt_note": "papá as interjection → and all (not 'dad'); no se toca ni con el sello → not even with the stamp (booth flavor); me cuida la ventanilla → looking after my window."
+        },
+        {
+          "id": "upgrade.foto-autografiada.bark.2",
+          "speaker": "el de la boletería",
+          "es": "Autografiada y todo, che. Si con el León firmando no se arrepienten, son de piedra.",
+          "en": "Autographed and everything, pal. If they don't back down with the León's name on it, they're made of stone.",
+          "adapted": true,
+          "adapt_note": "y todo → and everything; se arrepienten → back down (the mechanic); son de piedra → made of stone; che → pal."
+        }
+      ],
+      "detail": {
+        "es": "Qué hace: sube la chance de confesión al 25%, y la del guiño de los muchachos al 35%.\nNecesitás: Foto de Leo Mattioli.\nCuesta 25 · Desde la noche 5 · Es para siempre.",
+        "en": "What it does: raises the confession chance to 25%, and the muchachos' wink chance to 35%.\nRequires: Photo of Leo Mattioli.\nCosts 25 · From night 5 · Permanent."
+      }
+    }
+  ],
+  "gauchito_save": {
+    "id": "estampita-gauchito.save",
+    "note": "Shown when the estampita auto-cancels the worst bad consequence card of the night roll. Does not fire for a citation caught at the window, player mistakes, or rent / family neglect. Respeto and Confianza still move; only the card's effect is cancelled. The card is greyed out with the stamp line.",
+    "stamp": {
+      "es": "El Gauchito te cuidó",
+      "en": "Gauchito Gil looked after you",
+      "adapted": true,
+      "adapt_note": "Corrected the design typo 'te cuido' (1st person) to 'te cuidó' (he looked after you), which is what people say after a close call. English lightly keeps the name and uses 'looked after you' instead of a churchy 'protected thee'."
+    },
+    "es": "El Gauchito te cuidó, che. Esta noche esa carta no te toca. Prendéle una velita y no seas ingrato.",
+    "en": "Gauchito Gil looked after you, pal — the folk saint of the road. That card doesn't land tonight. Light him a candle, and don't be ungrateful.",
+    "adapted": true,
+    "adapt_note": "Kept Gauchito and added a short gloss (folk saint of the road) so English players get who just saved them. esa carta no te toca → that card doesn't land tonight (the cancelled consequence); velita → a candle; no seas ingrato → don't be ungrateful; che → pal."
+  },
+  "mattioli_confessions": [
+    {
+      "id": "mattioli.confess.expired-id",
+      "kind": "expired-id",
+      "flaw_label_es": "DNI vencido",
+      "flaw_label_en": "Expired ID card",
+      "es": "Para, para... con el León mirándome no puedo, jefe. El DNI está vencido. Rebotame y listo, no le falto el respeto al Santafesino.",
+      "en": "Hang on, hang on... I can't do it with the León watching me, boss. The DNI's expired. Bounce me and we're done — I won't disrespect the guy from Santa Fe.",
+      "adapted": true,
+      "adapt_note": "Kept DNI, León; al Santafesino → the guy from Santa Fe (nickname unfolded once). Rebotame → Bounce me (stadium refusal slang, same as capo-lines). no le falto el respeto → I won't disrespect (affection for Leo, not piety)."
+    },
+    {
+      "id": "mattioli.confess.name",
+      "kind": "name",
+      "flaw_label_es": "Los nombres no coinciden",
+      "flaw_label_en": "Names did not match",
+      "es": "Che, no me creo tan importante. El nombre no es el mío, es del hermano. El León me está mirando y se me fueron las ganas de chamuyar.",
+      "en": "Pal, I don't think I'm that important. The name isn't mine, it's my brother's. The León's looking at me and I lost all taste for the story.",
+      "adapted": true,
+      "adapt_note": "'no me creo tan importante' is an affectionate nod to Mattioli's song 'No Te Creas Tan Importante', not a lyric quote. chamuyar → the story (the excuse, not 'chat'); che → pal; kept León."
+    },
+    {
+      "id": "mattioli.confess.ticket-crest",
+      "kind": "ticket-crest",
+      "flaw_label_es": "Escudo trucho en la entrada",
+      "flaw_label_en": "Forged ticket crest",
+      "es": "Ya fue, el escudo está trucho. Lo saqué en un kiosco. Con el León en la mesa no puedo hacer pasar un papelito de mentira, hermano.",
+      "en": "Alright, I'm done — the crest is fake. I got it at a kiosk. With the León on the desk I can't slide a phony little ticket past you, brother.",
+      "adapted": true,
+      "adapt_note": "Ya fue → Alright, I'm done (backing down, not 'it already went'); trucho → fake; papelito de mentira → phony little ticket; hacer pasar → slide past you; kept León."
+    },
+    {
+      "id": "mattioli.confess.no-ticket",
+      "kind": "no-ticket",
+      "flaw_label_es": "Faltaba un papel obligatorio",
+      "flaw_label_en": "Missing a required paper",
+      "es": "Me arrepiento, jefe. No tengo entrada. Vi al León con el mate y se me hizo un nudo... sellame el no y no jodo más.",
+      "en": "I changed my mind, boss. I haven't got a ticket. I saw the León with his mate and it tied a knot in me... stamp the no, and I won't trouble you again.",
+      "adapted": true,
+      "adapt_note": "Me arrepiento → I changed my mind (Ema's verb, not a church 'I repent'). Kept mate (the drink in the photo). se me hizo un nudo → tied a knot in me. sellame el no → stamp the no (the DENY reason is pre-selected; the player still stamps). no jodo más → I won't trouble you again (same mapping as El Tano)."
+    },
+    {
+      "id": "mattioli.confess.ticket-date",
+      "kind": "ticket-date",
+      "flaw_label_es": "Entrada de otro partido",
+      "flaw_label_en": "Ticket not for today",
+      "es": "Te lo confieso: la entrada es de otro partido. Bueno, la tribuna me va a extrañar, pero el León no cantaba para los vivos. Hoy me toca irme.",
+      "en": "I'll come clean: the ticket's for another match. Well, the terrace will miss me, but the León didn't sing for sneaks. Today's my day to walk.",
+      "adapted": true,
+      "adapt_note": "'la tribuna me va a extrañar' is an affectionate nod to the song 'Me Va a Extrañar', spoken as the fan leaving the ground — never as a death joke. tribuna → terrace; vivos → sneaks; Hoy me toca irme → Today's my day to walk."
+    },
+    {
+      "id": "mattioli.confess.photo",
+      "kind": "photo",
+      "flaw_label_es": "La foto no coincide",
+      "flaw_label_en": "Photo did not match",
+      "es": "Esa foto no soy yo, se la pedí al primo. Pero mirá al León... él no se escondía atrás de nadie. ¿Yo qué me creo, che?",
+      "en": "That photo isn't me — I borrowed it from my cousin. But look at the León... he never hid behind anybody. Who do I think I am, pal?",
+      "adapted": true,
+      "adapt_note": "él no se escondía atrás de nadie is about Leo's upfront lion persona, not his death. ¿Yo qué me creo? carries the same humility as the 'No te creas tan importante' nod. se la pedí al primo → I borrowed it from my cousin; che → pal."
+    },
+    {
+      "id": "mattioli.confess.member-old",
+      "kind": "member-old",
+      "flaw_label_es": "Carnet de socio inválido (cuota vencida)",
+      "flaw_label_en": "Membership not valid (renewal passed)",
+      "es": "La cuota del carnet está vencida, no te miento más. El León me clava esos ojitos y me da vergüenza, la puta madre.",
+      "en": "The membership dues lapsed, I won't lie to you any more. The León's giving me those eyes and I'm ashamed, for fuck's sake.",
+      "adapted": true,
+      "adapt_note": "cuota del carnet → membership dues (the renewal date has passed, kind member-old). me clava esos ojitos → giving me those eyes (the stare from the photo, with the mate). la puta madre → for fuck's sake."
+    },
+    {
+      "id": "mattioli.confess.no-vax",
+      "kind": "no-vax",
+      "flaw_label_es": "Vacunación no válida (falta el carnet)",
+      "flaw_label_en": "Vaccination not valid (missing card)",
+      "es": "El carnet de vacunación no lo traje, jefe. Lo juro por el León: se me quedó en casa. Hoy no entro, qué le vamos a hacer.",
+      "en": "I didn't bring the vaccination card, boss. I swear it on the León: I left it at home. I'm not going in today — what can you do.",
+      "adapted": true,
+      "adapt_note": "Lo juro por el León → I swear it on the León (affectionate oath, not a death omen). se me quedó en casa → I left it at home; qué le vamos a hacer → what can you do (a shrug, not a plea to be let in)."
+    }
+  ],
+  "muchacho_winks": [
+    {
+      "id": "mattioli.wink.1",
+      "speaker": "muchacho",
+      "note": "Outs the speaker as a capo muchacho. Does not reveal the flaw. Design flavor: 'el Leo sabe'.",
+      "es": "Le hice la ola al León, ¿viste? Un guiñito y ya está. Él sabe de qué palo soy; el papel, miralo vos.",
+      "en": "I gave the León a little wave — you see? One wink and that's enough. He knows what side I'm on; the papers, you can look for yourself.",
+      "adapted": true,
+      "adapt_note": "'Le hice la ola' is an affectionate nod to the song 'La Ola' and also a wave/wink at the photo. de qué palo soy → what side I'm on (affiliation with the barra, not the specific flaw). el papel, miralo vos → the papers, you can look for yourself (the tell is 'this is a muchacho'; the flaw stays hidden)."
+    },
+    {
+      "id": "mattioli.wink.2",
+      "speaker": "muchacho",
+      "note": "Outs the speaker as a capo muchacho. Does not reveal the flaw. Design flavor: 'el Leo sabe'.",
+      "es": "El Leo sabe, jefe. Yo también. Un guiño y no me preguntes más: soy de los muchachos, el resto es cuento.",
+      "en": "Leo knows, boss. So do I. One wink and don't ask me more: I'm one of the muchachos. The rest is noise.",
+      "adapted": true,
+      "adapt_note": "Kept the design's 'El Leo sabe' almost intact, and kept muchachos. el resto es cuento → the rest is noise (not 'the rest is a story', which could sound like a bluff about the papers)."
+    },
+    {
+      "id": "mattioli.wink.3",
+      "speaker": "muchacho",
+      "note": "Outs the speaker as a capo muchacho. Does not reveal the flaw.",
+      "es": "Mirá qué lindo el Santafesino, che. Le guiñé porque somos de la misma vereda. Vos fijate los papeles, si querés; yo ya saludé.",
+      "en": "Look how lovely the Santafesino is, pal. I winked because we're on the same side of the street. Check the papers if you want; I've already said hello.",
+      "adapted": true,
+      "adapt_note": "de la misma vereda → on the same side of the street (barra affiliation, not the flaw). yo ya saludé → I've already said hello (the wink was the greeting). Affectionate toward Leo, not oily. che → pal."
+    }
+  ],
+  "shop_ui": {
+    "info_button": {
+      "es": "¿Qué hace?",
+      "en": "What does it do?"
+    },
+    "locked": {
+      "es": "Se desbloquea la noche {night}",
+      "en": "Unlocks on night {night}"
+    },
+    "needs": {
+      "es": "Primero comprá: {item}",
+      "en": "Buy this first: {item}"
+    },
+    "owned": {
+      "es": "Ya lo tenés",
+      "en": "Owned"
+    },
+    "cant_afford": {
+      "es": "No te alcanza, rata",
+      "en": "Can't afford it, cheapskate"
+    }
+  }
+}

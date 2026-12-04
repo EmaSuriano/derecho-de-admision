@@ -1,3 +1,5 @@
+> **Outdated:** this is the original v1 design export, kept for history. See [docs/README.md](../README.md) for the current design docs.
+
 # Stamp the Barra
 
 Work the ticket booth at an Argentinian football stadium, checking fans' IDs and match papers against a rulebook that grows every day, then approve or deny entry. Earn match-day pay, avoid citations, and spend your wages on rent, food and heat to keep your family alive across eight match days.
