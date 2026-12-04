@@ -1,5 +1,5 @@
 import { game, type Sprite } from '../engine.js';
-import { REAL_CLUBS, stadiumLine, stadiumName } from '../config.js';
+import { DENY_BONUS, REAL_CLUBS, stadiumLine, stadiumName } from '../config.js';
 import { BAN_FROM_DAY, CLUBS, dayInfo, ruleShort, ruleText, tabTitle, TABS, type DayInfo } from '../days.js';
 import { fitSize, t, tl } from '../i18n.js';
 import { MUSIC_LEVEL, playTheme, setMusicLevel } from '../sounds.js';
@@ -48,7 +48,7 @@ export type Shift = {
 export let shift: Shift | null = null;
 /** What the debug controls ask of the booth. Set while the booth is up. */
 export const booth = {
-    spawnFan: (_t: FanType): void => {},
+    spawnFan: (_t: FanType, _flawed?: boolean): void => {},
     rush: (): void => {},
     winDay: (): void => {},
     loseCitation: (): void => {},
@@ -235,7 +235,9 @@ export const Play = {
         const arrive = (type?: FanType | null, flawed?: boolean, kind?: string): void => {
             if (s.tut === 0) { type = 'home'; flawed = false; }
             if (s.tut === 4) { type = 'home'; flawed = true; kind = 'name'; }
-            const fan = makeFan(day, type ?? run.nextFan, flawed, kind);
+            const wantFlawed = flawed ?? run.nextFlawed ?? undefined;
+            run.nextFlawed = null;
+            const fan = makeFan(day, type ?? run.nextFan, wantFlawed, kind);
             run.nextFan = null;
             pairCaught = false;
             thinkLeft = -1;
@@ -331,6 +333,11 @@ export const Play = {
                 run.today.pay += pay; run.today.correct++;
                 game.sound.play('coin'); game.sound.play('correct');
                 floatText(`+${pay}`, 70, 120, '#ffd34d');
+                // No reason-picker: denying a fan who actually has a flaw is the right reason.
+                if (s.stamp === 'denied' && fan.flaw) {
+                    run.today.correctDenials++;
+                    floatText(`+${DENY_BONUS}`, 310, 86, '#ffd34d');
+                }
             } else {
                 run.today.wrong++;
                 citation(fan.flaw ? t('slip.missed', { rule: ruleShort(fan.flaw.rule) }) : t('slip.wrongDeny'));
@@ -440,9 +447,10 @@ export const Play = {
             else hint(t('hint.last'));
         };
 
-        booth.spawnFan = t => {
+        booth.spawnFan = (t, flawed) => {
             if (s.phase === 'closed') return;
-            if (s.phase === 'waiting') arrive(t); else run.nextFan = t;
+            if (s.phase === 'waiting') arrive(t, flawed);
+            else { run.nextFan = t; run.nextFlawed = flawed ?? null; }
         };
         booth.rush = startRush;
         let sheetObjs: { destroy: () => void }[] = [];

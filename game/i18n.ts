@@ -186,6 +186,7 @@ const T = {
     'ledger.title': ['END OF DAY {n} · {name}', 'FIN DE LA FECHA {n} · {name}'],
     'ledger.pay': ['PAY EARNED', 'LO QUE GANASTE'],
     'ledger.bribes': ['BRIBES', 'COIMAS'],
+    'ledger.denials': ['CORRECT DENIALS × {n}', 'RECHAZOS CORRECTOS × {n}'],
     'ledger.citations': ['CITATIONS ({n})', 'ACTAS ({n})'],
     'ledger.strikes': ['STRIKES (DISMISSED AT {max})', 'FALTAS (DESPIDO A LAS {max})'],
     'ledger.handled': ['FANS HANDLED {n} · RIGHT {ok}', 'HINCHAS ATENDIDOS {n} · BIEN {ok}'],

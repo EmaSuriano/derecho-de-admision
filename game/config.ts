@@ -20,3 +20,6 @@ export const stadiumName = (): string => (REAL_CLUBS ? (homeClub().stadium?.shor
 export const stadiumLine = (): string => (REAL_CLUBS ? `${stadiumName()} · ${homeClub().stadium?.province ?? ''}` : stadiumName());
 /** The home club's name and stadium in a line of text written with CELESTE. */
 export const brand = (s: string): string => (REAL_CLUBS ? s.replace(/ESTADIO CELESTE/g, stadiumName()).replace(/CELESTE/g, homeName()).replace(/Celeste/g, homeProper()) : s);
+
+/** Coins awarded on top of normal pay when the player denies a fan who actually has a flaw. There is no reason-picker: any correct denial counts. */
+export const DENY_BONUS = 5;

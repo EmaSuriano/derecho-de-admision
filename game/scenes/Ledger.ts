@@ -1,7 +1,7 @@
 import { game } from '../engine.js';
 import { MUSIC_LEVEL, playTheme } from '../sounds.js';
 import { dayInfo } from '../days.js';
-import { REAL_CLUBS, stadiumLine } from '../config.js';
+import { DENY_BONUS, REAL_CLUBS, stadiumLine } from '../config.js';
 import { fitSize, t as tr } from '../i18n.js';
 import { DAYS, DISMISS_LIMIT, EVICT_AFTER, FAMILY_STATES, FOOD_COST_EACH, MEDICINE_COST, MEMBERS, UPGRADE_COST, alive, applyNight, costs, familyNote, familyState, has, net, run, startDay,
     type Upgrade } from '../run.js';
@@ -15,7 +15,7 @@ const TALLY_STEP = 0.06;
 
 export function ledgerRows(): { need: 'rent' | 'food' | 'heat'; y: number }[]
 {
-    return [{ need: 'rent', y: 380 }, { need: 'food', y: 444 }, { need: 'heat', y: 508 }];
+    return [{ need: 'rent', y: 392 }, { need: 'food', y: 456 }, { need: 'heat', y: 520 }];
 }
 
 export const Ledger = {
@@ -37,16 +37,17 @@ export const Ledger = {
         if (!today.banked) {
             today.banked = true;
             run.savings += net();
-            run.log.push({ day: run.day, fans: today.fans, correct: today.correct, wrong: today.wrong, income: net(), cost: c.rent + FOOD_COST_EACH * MEMBERS.length + c.heat, strikes: run.docked });
+            run.log.push({ day: run.day, fans: today.fans, correct: today.correct, wrong: today.wrong, correctDenials: today.correctDenials, income: net(), cost: c.rent + FOOD_COST_EACH * MEMBERS.length + c.heat, strikes: run.docked });
             if (run.log.length > 400) run.log.shift();
         }
         t(tr('ledger.pay'), 110, 178); const payText = t('0', 620, 178, 20, '#7a5a00', 'right');
         t(tr('ledger.bribes'), 110, 202); t(`+${today.bribes}`, 620, 202, 20, '#2a6a2a', 'right');
-        t(tr('ledger.citations', { n: today.citations }), 110, 226); t(`-${today.dock}`, 620, 226, 20, '#a02020', 'right');
-        t(tr('ledger.strikes', { max: DISMISS_LIMIT }), 110, 250, 20, run.docked >= DISMISS_LIMIT - 1 ? '#a02020' : ink);
-        t(`${run.docked}/${DISMISS_LIMIT}`, 620, 250, 20, run.docked >= DISMISS_LIMIT - 1 ? '#a02020' : ink, 'right');
-        t(tr('ledger.handled', { n: today.fans, ok: today.correct }), 110, 276, 16, '#5a4a38');
-        t(tr('ledger.savings'), 110, 308, 22); const saveText = t(String(run.savings), 620, 308, 22, ink, 'right');
+        t(tr('ledger.denials', { n: today.correctDenials }), 110, 226); t(`+${today.correctDenials * DENY_BONUS}`, 620, 226, 20, '#2a6a2a', 'right');
+        t(tr('ledger.citations', { n: today.citations }), 110, 250); t(`-${today.dock}`, 620, 250, 20, '#a02020', 'right');
+        t(tr('ledger.strikes', { max: DISMISS_LIMIT }), 110, 274, 20, run.docked >= DISMISS_LIMIT - 1 ? '#a02020' : ink);
+        t(`${run.docked}/${DISMISS_LIMIT}`, 620, 274, 20, run.docked >= DISMISS_LIMIT - 1 ? '#a02020' : ink, 'right');
+        t(tr('ledger.handled', { n: today.fans, ok: today.correct }), 110, 298, 16, '#5a4a38');
+        t(tr('ledger.savings'), 110, 328, 22); const saveText = t(String(run.savings), 620, 328, 22, ink, 'right');
         let shown = 0;
         let gone = false;
         const tally = game.every(TALLY_STEP, () => {
@@ -65,8 +66,8 @@ export const Ledger = {
         // pay what the savings cover, rent first
         let left = run.savings;
         for (const k of ['rent', 'food', 'heat'] as const) { if (c[k] > left) paid[k] = false; else left -= c[k]; }
-        t(tr('ledger.tonight'), 110, 346, 22);
-        const afterText = t('', 620, 346, 20, ink, 'right');
+        t(tr('ledger.tonight'), 110, 360, 22);
+        const afterText = t('', 620, 360, 20, ink, 'right');
         const evictText = t('', 110, 962, 15, '#a02020');
         const refresh = (): void => {
             afterText.text = tr('ledger.left', { n: run.savings - spend() });
@@ -86,16 +87,16 @@ export const Ledger = {
             } });
         }
         // medicine for the sick: without it a sick member never gets better than sick
-        t(sickCount ? tr('ledger.medicine', { n: MEDICINE_COST }) : tr('ledger.nomed'), 168, 572, sickCount ? 20 : 16, sickCount ? ink : '#8a7a68');
-        game.spawn({ id: 'icon-medicine', texture: 'icon-medicine', x: 128, y: 572, layer: 'world' });
-        const mg = game.ui.toggle({ anchor: 'top-left', x: 520, y: 552, w: 96, h: 40, value: 0, disabled: sickCount === 0, onChange: v => {
+        t(sickCount ? tr('ledger.medicine', { n: MEDICINE_COST }) : tr('ledger.nomed'), 168, 584, sickCount ? 20 : 16, sickCount ? ink : '#8a7a68');
+        game.spawn({ id: 'icon-medicine', texture: 'icon-medicine', x: 128, y: 584, layer: 'world' });
+        const mg = game.ui.toggle({ anchor: 'top-left', x: 520, y: 564, w: 96, h: 40, value: 0, disabled: sickCount === 0, onChange: v => {
             const want = v >= 0.5;
             if (want && run.savings - spend() < MEDICINE_COST) { mg.ui.value = 0; game.sound.play('buzz'); return; }
             paid.med = want; game.sound.play('select'); refresh();
         } });
 
         // the family
-        t(tr('ledger.family'), 110, 634, 22);
+        t(tr('ledger.family'), 110, 646, 22);
         MEMBERS.forEach((m, i) => {
             const x = 150 + i * 200;
             const p = game.spawn({ id: `portrait-${m}`, texture: `portrait-${m}`, x, y: 754, layer: 'world' });
