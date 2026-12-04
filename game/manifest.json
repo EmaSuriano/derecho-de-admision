@@ -178,6 +178,24 @@
     "assets/art/fan/fan-hair-m2.png",
     "assets/art/fan/fan-hair-m3.png",
     "assets/art/fan/fan-hair-m4.png",
-    "assets/art/fan/parts.json"
+    "assets/art/fan/parts.json",
+    "assets/art/perks/perk-photo-1.png",
+    "assets/art/perks/perk-photo-2.png",
+    "assets/art/perks/perk-estampita-ready.png",
+    "assets/art/perks/perk-estampita-spent.png",
+    "assets/art/perks/perk-estampita-snuff.png",
+    "assets/art/perks/perk-termo-1.png",
+    "assets/art/perks/perk-termo-2.png",
+    "assets/art/perks/perk-steam-1.png",
+    "assets/art/perks/perk-steam-2.png",
+    "assets/art/perks/perk-stamp-fast.png",
+    "assets/art/perks/fx-photo-glint.png",
+    "assets/art/perks/fx-photo-glint-wink.png",
+    "assets/art/perks/fx-photo-halo.png",
+    "assets/art/perks/fx-photo-halo-wink.png",
+    "assets/art/perks/fx-check.png",
+    "assets/art/perks/fx-star.png",
+    "assets/art/perks/fx-ledger-flash.png",
+    "assets/art/perks/fx-estampita-fly.png"
   ]
 }

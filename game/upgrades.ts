@@ -21,6 +21,8 @@ export const upgrades = {
     stats: new Map<number, NightStats>(),
     force: null as null | 'confess' | 'wink' | 'none',   // debug: every roll hits ('confess'/'wink') or misses ('none')
     gauchitoUsed: 0,                                     // charges spent tonight (refilled each night)
+    lastSavedNight: 0,                                   // the night the estampita last cancelled a card (0 = never): the booth greys it out the morning after
+    boothShown: null as null | 'ready' | 'spent',        // what the booth last showed for the estampita, so it snuffs or relights once at a shift's start
 };
 const confessed = new WeakSet<Fan>();
 const winked = new WeakSet<Fan>();
@@ -31,6 +33,8 @@ export function resetUpgrades(): void
     upgrades.stats.clear();
     upgrades.force = null;
     upgrades.gauchitoUsed = 0;
+    upgrades.lastSavedNight = 0;
+    upgrades.boothShown = null;
 }
 const statsOf = (day = run.day): NightStats => {
     let s = upgrades.stats.get(day);
@@ -152,10 +156,28 @@ export function gauchitoPick<T extends { id: string }>(landing: readonly T[]): T
 export function gauchitoUsed(day: number, id: string): void
 {
     upgrades.gauchitoUsed++;
+    upgrades.lastSavedNight = day;
     statsOf(day).blocked.push(id);
     dbg(`night ${day}: the estampita cancelled ${id}`);
 }
 export const newNightCharges = (): void => { upgrades.gauchitoUsed = 0; };
+
+/**
+ * What the booth shows for the estampita at the start of the shift of `day`. The charge itself is spent and refilled in capoNight() (once per
+ * night, as designed); the booth only mirrors it: the card is greyed out ('spent') on the shift after the night it saved you and lit ('ready')
+ * otherwise. 'snuff' / 'relight' are the one-off change from one to the other at the start of that shift. A purely visual state: it never decides a block.
+ */
+export type EstampitaLook = 'hidden' | 'ready' | 'spent' | 'snuff' | 'relight';
+export function estampitaLook(day: number): EstampitaLook
+{
+    if (!owns('estampita-gauchito')) { upgrades.boothShown = null; return 'hidden'; }
+    const want = upgrades.lastSavedNight > 0 && upgrades.lastSavedNight === day - 1 ? 'spent' : 'ready';
+    const was = upgrades.boothShown;
+    upgrades.boothShown = want;
+    if (was === 'ready' && want === 'spent') return 'snuff';
+    if (was === 'spent' && want === 'ready') return 'relight';
+    return want;
+}
 export const gauchitoStamp = (): string => brand(GAUCHITO_SAVE.stamp[idx()]);
 export const gauchitoLine = (): string => brand(GAUCHITO_SAVE.line[idx()]);
 

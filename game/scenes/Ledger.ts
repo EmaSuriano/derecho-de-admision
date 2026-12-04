@@ -9,6 +9,7 @@ import { showNote, type NotePara } from '../capoNote.js';
 import { openShop, resetShop, shopBridge } from '../shop.js';
 import { gauchitoLine, gauchitoStamp, logNight, shopOpen } from '../upgrades.js';
 import { paintSaveStamp } from '../upgradeArt.js';
+import { SAVE_FX, ledgerSaveFx } from '../perkProps.js';
 import { DAYS, DISMISS_LIMIT, EVICT_AFTER, FAMILY_STATES, FOOD_COST_EACH, MEDICINE_COST, MEMBERS, alive, applyNight, costs, denyBonusTotal, familyNote, familyState, net, run, startDay } from '../run.js';
 
 /**
@@ -123,8 +124,20 @@ export const Ledger = {
             capoLines.push(`${tr('capo.ledger')}: ${parts.length ? parts.join(' · ') : tr('capo.ledger.none')}`);
         }
         if (night?.stamp) game.spawn({ id: 'capo-stamp', texture: paintClubStamp(night.stamp, tr(`capo.stamp.${night.stamp}` as 'capo.stamp.low')), x: 455, y: 304, layer: 'world', z: 2, scale: 0.8 });
-        if (night?.cards.some(c => c.saved)) game.spawn({ id: 'up-save-stamp', texture: paintSaveStamp(gauchitoStamp().toUpperCase()), x: 500, y: 944, layer: 'world', z: 3, scale: 0.9 });
-        [...capoLines, ...run.lastNotes].slice(0, 3).forEach((n, i) => t(n, 110, 903 + i * 21, fitSize(n, 540, 15, 10), i < capoLines.length ? '#2a3a6a' : '#8a2a1a'));
+        const savedCard = night?.cards.find(c => c.saved);
+        const lineTexts = [...capoLines, ...run.lastNotes].slice(0, 3).map((n, i) => t(n, 110, 903 + i * 21, fitSize(n, 540, 15, 10), i < capoLines.length ? '#2a3a6a' : '#8a2a1a'));
+        // the Estampita del Gauchito Gil cancelled a card: its card flies onto that card's name on the line, a flash, the line greys out, the stamp thuds in (perkProps.ts)
+        let saveFx = false;
+        if (savedCard && capoLines.length) {
+            const line = lineTexts[0], full = capoLines[0], part = `${savedCard.title} (${tr('shop.ledger.cancelled')})`;
+            const charW = line.width / Math.max(1, full.length), from = Math.max(0, full.indexOf(part));
+            const stamp = game.spawn({ id: 'up-save-stamp', texture: paintSaveStamp(gauchitoStamp().toUpperCase()), x: 500, y: 944, layer: 'world', z: 3, scale: 0.9, visible: false });
+            saveFx = !run.autopilot;
+            if (saveFx) ledgerSaveFx({ x: 110 + (from + part.length / 2) * charW, y: line.y }, 110 + (from + part.length) * charW,
+                () => { line.alpha = 0.45; },
+                () => { stamp.visible = true; stamp.scale = 1.4; game.tween.to(stamp, { scale: 0.9 }, { duration: 0.18, ease: 'easeOutQuad' }); });
+            else stamp.visible = true;
+        }
 
         // booth upgrades: the shop (shop.ts) opens over the ledger; it sells what the coins left after the bills can buy, nights 1-7
         shopBridge.ctx = null; resetShop();
@@ -143,7 +156,7 @@ export const Ledger = {
                     ? [{ text: `${c.title.toUpperCase()}: ${c.text}`, color: '#8c8c8c' }, { text: `★ ${gauchitoLine()}`, color: '#e8c25a' }]
                     : [`${c.title.toUpperCase()}${c.coins ? ` (${c.coins > 0 ? '+' : ''}${c.coins})` : ''}: ${c.text}${c.extra && !/^\d/.test(c.extra) ? ` ${tr('capo.removed', { what: c.extra })}` : ''}`]),
             ];
-            game.after(0.4, () => { if (!gone) showNote({ title: tr('capo.title.night'), paras, button: tr('capo.ok') }); });
+            game.after(saveFx ? SAVE_FX.noteAt : 0.4, () => { if (!gone) showNote({ title: tr('capo.title.night'), paras, button: tr('capo.ok') }); });
         }
 
         // on to the next day
