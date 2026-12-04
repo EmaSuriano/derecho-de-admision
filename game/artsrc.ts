@@ -86,7 +86,7 @@ const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3)
 /** Which of the Artist's pictures carry the home club's blue and gold, and the value (0-1) of the blue they were drawn with. */
 // title-art, book-closed and the rulebook page stay AFA (celeste and white) and are deliberately not in this list
 // fan-body-home and queue-fan are painted with the club's real kit pattern (kits.ts), so they stay as the Artist drew them
-const TINTED: Record<string, number> = { 'doc-ticket': 0.71, 'doc-member': 0.86, 'view-sunny': 0.6, 'view-dusk': 0.6, 'view-rain': 0.6 };
+const TINTED: Record<string, number> = { 'doc-ticket': 0.71, 'doc-member': 0.86 };   // the views are painted with the club's kit pattern in kits.ts
 let tintedFor = '';
 
 /**

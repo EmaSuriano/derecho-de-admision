@@ -75,6 +75,12 @@ export function plainShirt(seed: string): boolean
     return (h >>> 0) % 5 === 0;
 }
 
+/** The kit colour at a normalised point on the shirt (or a stand, a flag). */
+export function kitColor(kit: Kit, nx: number, ny: number, plain = false): [number, number, number]
+{
+    return atPattern(kit, nx, ny, plain);
+}
+
 function atPattern(kit: Kit, nx: number, ny: number, plain: boolean): [number, number, number]
 {
     const base = rgb(kit.base), sec = rgb(kit.secondary);
@@ -271,5 +277,130 @@ export function blitQueueKit(ctx: Ctx, kit: Kit): boolean
     );
     cc.putImageData(img, 0, 0);
     ctx.drawImage(c, 0, 0, 240, 110);
+    return true;
+}
+
+
+// ------------------------------------------------------------------ the stadium through the window
+const VIEW_W = 600, VIEW_H = 360;
+/** The right-hand wrap of the bowl: the away end, painted in the classic rival's kit. */
+const AWAY_X = 508;
+
+function hueSatVal(r: number, g: number, b: number): [number, number, number]
+{
+    const R = r / 255, G = g / 255, B = b / 255;
+    const mx = Math.max(R, G, B), mn = Math.min(R, G, B), d = mx - mn;
+    const v = mx, sat = mx === 0 ? 0 : d / mx;
+    let h = 0;
+    if (d !== 0) {
+        if (mx === R) h = 60 * (((G - B) / d) % 6);
+        else if (mx === G) h = 60 * ((B - R) / d + 2);
+        else h = 60 * ((R - G) / d + 4);
+        if (h < 0) h += 360;
+    }
+    return [h, sat, v];
+}
+
+/** Seat fabric on the Artist's sunny bowl: Boca blue seats and the gold bands. Sky, grass and concrete are left out. */
+function isSeatPixel(r: number, g: number, b: number, a: number): boolean
+{
+    if (a === 0) return false;
+    const [h, sat, v] = hueSatVal(r, g, b);
+    if (h >= 195 && h <= 262 && sat > 0.35 && v > 0.12) return true;
+    if (h >= 38 && h <= 62 && sat > 0.45 && v > 0.2) return true;
+    return false;
+}
+
+let seatMask: Uint8Array | null = null;   // 1 = a seat pixel, taken once from view-sunny
+
+function seatMaskOf(): Uint8Array | null
+{
+    if (seatMask) return seatMask;
+    const src = originalOf('view-sunny');
+    if (!src || typeof OffscreenCanvas === 'undefined') return null;
+    const c = new OffscreenCanvas(VIEW_W, VIEW_H), cc = c.getContext('2d')!;
+    cc.drawImage(src, 0, 0);
+    const d = cc.getImageData(0, 0, VIEW_W, VIEW_H).data;
+    const m = new Uint8Array(VIEW_W * VIEW_H);
+    for (let i = 0, p = 0; i < m.length; i++, p += 4) {
+        if (isSeatPixel(d[p], d[p + 1], d[p + 2], d[p + 3])) m[i] = 1;
+    }
+    seatMask = m;
+    return m;
+}
+
+function roofY(mask: Uint8Array, x: number): number
+{
+    for (let y = 0; y < VIEW_H - 16; y++) {
+        let n = 0;
+        for (let k = 0; k < 16; k++) if (mask[y * VIEW_W + x] || mask[(y + k) * VIEW_W + x]) n++;
+        if (n >= 8) return y;
+    }
+    return -1;
+}
+
+function fillPennant(ctx: Ctx, x: number, y: number, kit: Kit): void
+{
+    ctx.fillStyle = '#1a1410';
+    ctx.fillRect(x + 10, y, 2, 22);
+    for (let fy = 0; fy < 24; fy++) {
+        const half = Math.floor(10 * (1 - fy / 24));
+        for (let fx = 10 - half; fx < 10 + half; fx++) {
+            const [r, g, b] = kitColor(kit, fx / 20, fy / 24);
+            ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+            ctx.fillRect(x + fx, y + fy, 1, 1);
+        }
+    }
+}
+
+/**
+ * Paint the stadium view in the home club's kit (and the right-hand end in the rival's): the seats keep
+ * the Artist's shading, and a line of pennants along the roof carries the same pattern. Boca's home
+ * end stays as the Artist drew it (already a blue stand with a gold band). Returns false when the
+ * view did not load.
+ */
+export function blitViewKit(ctx: Ctx, place: 'sunny' | 'dusk' | 'rain', home: Kit, away: Kit | null): boolean
+{
+    const src = originalOf('view-' + place);
+    if (!src || typeof OffscreenCanvas === 'undefined') return false;
+    const c = new OffscreenCanvas(VIEW_W, VIEW_H), cc = c.getContext('2d')!;
+    cc.imageSmoothingEnabled = false;
+    cc.drawImage(src, 0, 0);
+    const mask = seatMaskOf();
+    if (mask) {
+        const img = cc.getImageData(0, 0, VIEW_W, VIEW_H), d = img.data;
+        const lums: number[] = [];
+        for (let i = 0, p = 0; i < mask.length; i++, p += 4) {
+            if (mask[i]) lums.push(lum(d[p], d[p + 1], d[p + 2]));
+        }
+        lums.sort((a, b) => a - b);
+        const ref = lums.length ? lums[lums.length >> 1] : 80;
+        const keepHome = home === KIT.boca;
+        for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+            const i = y * VIEW_W + x;
+            if (!mask[i]) continue;
+            const isAway = !!(away && x >= AWAY_X);
+            if (keepHome && !isAway) continue;
+            const kit = isAway ? away! : home;
+            const x0 = isAway ? AWAY_X : 0, x1 = isAway ? VIEW_W - 1 : AWAY_X - 1;
+            const nx = (x - x0) / Math.max(1, x1 - x0);
+            const ny = (y - 45) / Math.max(1, 290 - 45);
+            const [cr, cg, cb] = kitColor(kit, nx, ny);
+            const p = i * 4, L = lum(d[p], d[p + 1], d[p + 2]);
+            const k = Math.max(0.35, Math.min(1.3, L / ref));
+            d[p] = Math.min(255, Math.round(cr * k));
+            d[p + 1] = Math.min(255, Math.round(cg * k));
+            d[p + 2] = Math.min(255, Math.round(cb * k));
+        }
+        cc.putImageData(img, 0, 0);
+        for (let x = 16; x < VIEW_W - 28; x += 40) {
+            if (x >= 230 && x <= 400) continue;   // leave the crest clear
+            const y = roofY(mask, x + 10);
+            if (y < 70 || y > 140) continue;
+            const kit = (away && x >= AWAY_X) ? away : home;
+            fillPennant(cc, x, Math.max(4, y - 22), kit);
+        }
+    }
+    ctx.drawImage(c, 0, 0);
     return true;
 }

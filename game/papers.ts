@@ -1,12 +1,12 @@
 // The papers, painted in code: each kind is one picture, painted again for every fan, with the rectangles of its
 // fields so a tap can tell which field it landed on.
 import { game } from './engine.js';
-import { clubOf, colorsOf, formatDate, type Club } from './days.js';
+import { clubOf, colorsOf, formatDate, rivalOf, type Club } from './days.js';
 import { fitSize, t, tk } from './i18n.js';
 import { REAL_CLUBS, homeName, homeNow, stadiumName } from './config.js';
 import { HAIRS, SKINS, type DocKind, type Face, type Fan } from './fans.js';
 import { blit, blitCrop, blitRecolored, hasSource } from './artsrc.js';
-import { blitKit, blitQueueKit, kitOf, plainShirt } from './kits.js';
+import { blitKit, blitQueueKit, blitViewKit, kitOf, plainShirt } from './kits.js';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Field = Rect & { key: string };
@@ -416,7 +416,8 @@ export function paintBook(tabs: { title: string; color: string }[], open: number
 
 // ------------------------------------------------------------------ the stadium through the window
 /**
- * Paint the view (sunny / dusk / rain) for the home club: its colours (artsrc.ts tint), its crest on the stand where the Artist drew Boca's,
+ * Paint the view (sunny / dusk / rain) for the home club: the stands and pennants in its kit (kits.ts),
+ * the right-hand end in the classic rival's kit, its crest on the stand where the Artist drew Boca's,
  * and a banner with the stadium's name. Returns the picture's name (the plain view when the source did not load).
  */
 export function paintView(place: 'sunny' | 'dusk' | 'rain'): string
@@ -425,20 +426,25 @@ export function paintView(place: 'sunny' | 'dusk' | 'rain'): string
     if (!hasSource(src)) return src;
     const out = `view-${place}-club`;
     const real = REAL_CLUBS, club = clubOf('home');
+    const kit = kitOf('home');
+    const away = real ? kitOf(rivalOf(homeNow.slug).slug) : null;
     game.paint(out, 600, 360, ctx => {
         ctx.imageSmoothingEnabled = false;
-        blit(ctx, src, 0, 0, 600, 360);
+        if (!kit || !blitViewKit(ctx, place, kit, away)) blit(ctx, src, 0, 0, 600, 360);
         if (real && homeNow.slug !== 'boca' && club.crest) {
-            blitCrop(ctx, src, 102, 99, 141, 141, 246, 99, 141, 141);   // the stand's own seats over Boca's crest
+            ctx.drawImage(ctx.canvas, 102, 99, 141, 141, 246, 99, 141, 141);   // the stand's own seats over Boca's crest
             blit(ctx, `crest-${club.crest}`, 267, 123, 96, 96);
         }
-        if (real) {   // the banner on the stand: the stadium's name
+        if (real) {   // the banner on the stand: the stadium's name, in the home kit's colours
             const name = stadiumName();
             const size = fitSize(name, 176, 13, 8), tw = Math.min(190, name.length * size * 0.62 + 18);
+            const ink = kit && !isLight(kit.base) ? kit.base : '#140a0c';
+            const trim = kit ? kit.secondary : '#c9a063';
+            const letter = isLight(ink) ? '#140a0c' : '#f0d28a';
             ctx.fillStyle = '#000000a0'; ctx.fillRect(34, 58, tw + 4, 26);
-            ctx.fillStyle = '#140a0c'; ctx.fillRect(32, 56, tw + 4, 26);
-            ctx.strokeStyle = '#c9a063'; ctx.lineWidth = 2; ctx.strokeRect(33, 57, tw + 2, 24);
-            ctx.fillStyle = '#f0d28a'; ctx.font = `bold ${size}px monospace`; ctx.textAlign = 'center'; ctx.fillText(name, 32 + (tw + 4) / 2, 74); ctx.textAlign = 'left';
+            ctx.fillStyle = ink; ctx.fillRect(32, 56, tw + 4, 26);
+            ctx.strokeStyle = trim; ctx.lineWidth = 2; ctx.strokeRect(33, 57, tw + 2, 24);
+            ctx.fillStyle = letter; ctx.font = `bold ${size}px monospace`; ctx.textAlign = 'center'; ctx.fillText(name, 32 + (tw + 4) / 2, 74); ctx.textAlign = 'left';
         }
     });
     return out;
