@@ -39519,17 +39519,12 @@ var brand = (s) => REAL_CLUBS ? s.replace(/ESTADIO CELESTE/g, stadiumName()).rep
 var DENY_BONUS = 5;
 
 // game/i18n.ts
-var current = "en";
+var current = "es";
 var lang = () => current;
 var idx = () => current === "es" ? 1 : 0;
 function initLang() {
   const saved = game.save.read("lang", "");
-  if (saved === "en" || saved === "es") {
-    current = saved;
-    return;
-  }
-  const nav = typeof navigator !== "undefined" ? navigator.languages?.[0] ?? navigator.language ?? "" : "";
-  current = /^es\b/i.test(nav) ? "es" : "en";
+  current = saved === "en" || saved === "es" ? saved : "es";
 }
 function setLang(l) {
   current = l;
@@ -39538,8 +39533,9 @@ function setLang(l) {
 var toggleLang = () => setLang(current === "es" ? "en" : "es");
 var T2 = {
   // title and menus
-  "title.1": ["STAMP THE", "SELL\xC1 LA"],
-  "title.2": ["BARRA", "BARRA"],
+  "title.full": ["Right of Admission", "Derecho de Admisi\xF3n"],
+  "title.1": ["RIGHT OF", "DERECHO DE"],
+  "title.2": ["ADMISSION", "ADMISI\xD3N"],
   "title.sub": ["A match-day desk at the stadium gate", "El puesto de la puerta, un d\xEDa de partido"],
   "btn.start": ["Start", "Empezar"],
   "btn.how": ["How to Play", "C\xF3mo se juega"],
@@ -40004,6 +40000,9 @@ var SOURCES = [
   "view-dusk",
   "view-rain",
   "queue-fan",
+  // optional Artist masks for the stands (kits.ts); skipped when the pack has not got them yet
+  "view-seats-mask",
+  "view-away-mask",
   // the real club crests (assets.json lists them only when REAL_CLUBS is on, see art-sets/switch.mjs): every club in clubs.ts
   ...CREST_SLUGS.flatMap((c) => [`crest-${c}`, `crest-s-${c}`])
 ];
@@ -40787,6 +40786,10 @@ function blitQueueKit(ctx, kit) {
 var VIEW_W = 600;
 var VIEW_H = 360;
 var AWAY_X = 508;
+var AWAY_BLEND = 18;
+var SEAT_REF_V = 0.6;
+var MASK_SEATS = "view-seats-mask";
+var MASK_AWAY = "view-away-mask";
 function hueSatVal(r, g, b) {
   const R = r / 255, G = g / 255, B = b / 255;
   const mx = deterministicMath.max(R, G, B), mn = deterministicMath.min(R, G, B), d = mx - mn;
@@ -40800,47 +40803,102 @@ function hueSatVal(r, g, b) {
   }
   return [h, sat, v];
 }
-function isSeatPixel(r, g, b, a) {
-  if (a === 0) return false;
-  const [h, sat, v] = hueSatVal(r, g, b);
-  if (h >= 195 && h <= 262 && sat > 0.35 && v > 0.12) return true;
-  if (h >= 38 && h <= 62 && sat > 0.45 && v > 0.2) return true;
-  return false;
-}
-var seatMask = null;
-function seatMaskOf() {
-  if (seatMask) return seatMask;
-  const src = originalOf("view-sunny");
-  if (!src || typeof OffscreenCanvas === "undefined") return null;
+function readCoverage(src, channel) {
   const c = new OffscreenCanvas(VIEW_W, VIEW_H), cc = c.getContext("2d");
   cc.drawImage(src, 0, 0);
   const d = cc.getImageData(0, 0, VIEW_W, VIEW_H).data;
   const m = new Uint8Array(VIEW_W * VIEW_H);
   for (let i = 0, p = 0; i < m.length; i++, p += 4) {
-    if (isSeatPixel(d[p], d[p + 1], d[p + 2], d[p + 3])) m[i] = 1;
+    m[i] = channel === "red" ? d[p] : deterministicMath.round(lum(d[p], d[p + 1], d[p + 2]));
   }
-  seatMask = m;
   return m;
 }
-function roofY(mask, x) {
-  for (let y = 0; y < VIEW_H - 16; y++) {
-    let n = 0;
-    for (let k = 0; k < 16; k++) if (mask[y * VIEW_W + x] || mask[(y + k) * VIEW_W + x]) n++;
-    if (n >= 8) return y;
+function awayRamp() {
+  const m = new Uint8Array(VIEW_W * VIEW_H);
+  for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+    const t2 = (x - (AWAY_X - AWAY_BLEND)) / (AWAY_BLEND * 2);
+    m[y * VIEW_W + x] = deterministicMath.round(255 * deterministicMath.max(0, deterministicMath.min(1, t2)));
   }
-  return -1;
+  return m;
 }
-function fillPennant(ctx, x, y, kit) {
-  ctx.fillStyle = "#1a1410";
-  ctx.fillRect(x + 10, y, 2, 22);
-  for (let fy = 0; fy < 24; fy++) {
-    const half = deterministicMath.floor(10 * (1 - fy / 24));
-    for (let fx = 10 - half; fx < 10 + half; fx++) {
-      const [r, g, b] = kitColor(kit, fx / 20, fy / 24);
-      ctx.fillStyle = "rgb(" + r + "," + g + "," + b + ")";
-      ctx.fillRect(x + fx, y + fy, 1, 1);
+function dilate(src, radius) {
+  const out = new Uint8Array(src.length);
+  for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+    let m = 0;
+    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < VIEW_W && yy < VIEW_H) m = deterministicMath.max(m, src[yy * VIEW_W + xx]);
     }
+    out[y * VIEW_W + x] = m;
   }
+  return out;
+}
+function erode(src, radius) {
+  const out = new Uint8Array(src.length);
+  for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+    let m = 255;
+    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < VIEW_W && yy < VIEW_H) m = deterministicMath.min(m, src[yy * VIEW_W + xx]);
+      else m = 0;
+    }
+    out[y * VIEW_W + x] = m;
+  }
+  return out;
+}
+function boxBlur(src) {
+  const tmp = new Uint8Array(src.length), out = new Uint8Array(src.length);
+  for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+    let s = 0, n = 0;
+    for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx;
+      if (xx >= 0 && xx < VIEW_W) {
+        s += src[y * VIEW_W + xx];
+        n++;
+      }
+    }
+    tmp[y * VIEW_W + x] = deterministicMath.round(s / n);
+  }
+  for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+    let s = 0, n = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      const yy = y + dy;
+      if (yy >= 0 && yy < VIEW_H) {
+        s += tmp[yy * VIEW_W + x];
+        n++;
+      }
+    }
+    out[y * VIEW_W + x] = deterministicMath.round(s / n);
+  }
+  return out;
+}
+function heuristicSeats() {
+  const src = originalOf("view-sunny");
+  const m = new Uint8Array(VIEW_W * VIEW_H);
+  if (!src) return m;
+  const c = new OffscreenCanvas(VIEW_W, VIEW_H), cc = c.getContext("2d");
+  cc.drawImage(src, 0, 0);
+  const d = cc.getImageData(0, 0, VIEW_W, VIEW_H).data;
+  for (let i = 0, p = 0; i < m.length; i++, p += 4) {
+    if (d[p + 3] === 0) continue;
+    const [h, sat, v] = hueSatVal(d[p], d[p + 1], d[p + 2]);
+    let w = 0;
+    if (h >= 195 && h <= 262 && v > 0.08) w = deterministicMath.max(0, deterministicMath.min(1, (sat - 0.22) / 0.2)) * (0.4 + 0.6 * deterministicMath.min(1, v / 0.4));
+    else if (h >= 36 && h <= 70 && v > 0.15) w = deterministicMath.max(0, deterministicMath.min(1, (sat - 0.28) / 0.25));
+    m[i] = deterministicMath.round(w * 255);
+  }
+  return boxBlur(dilate(erode(dilate(m, 2), 2), 1));
+}
+var seatMaps = null;
+function seatMapsOf() {
+  if (seatMaps) return seatMaps;
+  if (typeof OffscreenCanvas === "undefined") return null;
+  const art = originalOf(MASK_SEATS);
+  const seat = art ? readCoverage(art, "red") : heuristicSeats();
+  const awayArt = originalOf(MASK_AWAY);
+  const away = awayArt ? readCoverage(awayArt, "luma") : awayRamp();
+  seatMaps = { seat, away };
+  return seatMaps;
 }
 function blitViewKit(ctx, place, home, away) {
   const src = originalOf("view-" + place);
@@ -40848,40 +40906,36 @@ function blitViewKit(ctx, place, home, away) {
   const c = new OffscreenCanvas(VIEW_W, VIEW_H), cc = c.getContext("2d");
   cc.imageSmoothingEnabled = false;
   cc.drawImage(src, 0, 0);
-  const mask = seatMaskOf();
-  if (mask) {
+  const maps = seatMapsOf();
+  if (maps) {
     const img = cc.getImageData(0, 0, VIEW_W, VIEW_H), d = img.data;
-    const lums = [];
-    for (let i = 0, p = 0; i < mask.length; i++, p += 4) {
-      if (mask[i]) lums.push(lum(d[p], d[p + 1], d[p + 2]));
-    }
-    lums.sort((a, b) => a - b);
-    const ref = lums.length ? lums[lums.length >> 1] : 80;
     const keepHome = home === KIT.boca;
     for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
       const i = y * VIEW_W + x;
-      if (!mask[i]) continue;
-      const isAway = !!(away && x >= AWAY_X);
-      if (keepHome && !isAway) continue;
-      const kit = isAway ? away : home;
-      const x0 = isAway ? AWAY_X : 0, x1 = isAway ? VIEW_W - 1 : AWAY_X - 1;
-      const nx = (x - x0) / deterministicMath.max(1, x1 - x0);
-      const ny = (y - 45) / deterministicMath.max(1, 290 - 45);
-      const [cr, cg, cb] = kitColor(kit, nx, ny);
-      const p = i * 4, L7 = lum(d[p], d[p + 1], d[p + 2]);
-      const k = deterministicMath.max(0.35, deterministicMath.min(1.3, L7 / ref));
-      d[p] = deterministicMath.min(255, deterministicMath.round(cr * k));
-      d[p + 1] = deterministicMath.min(255, deterministicMath.round(cg * k));
-      d[p + 2] = deterministicMath.min(255, deterministicMath.round(cb * k));
+      let cov = maps.seat[i] / 255;
+      const aw = maps.away[i] / 255;
+      if (keepHome) cov *= aw;
+      if (cov < 0.02) continue;
+      const nxH = x / deterministicMath.max(1, AWAY_X - 1), ny = (y - 45) / deterministicMath.max(1, 290 - 45);
+      const nxA = (x - AWAY_X) / deterministicMath.max(1, VIEW_W - 1 - AWAY_X);
+      let [cr, cg, cb] = kitColor(home, nxH, ny);
+      if (away && aw > 0) {
+        const [ar, ag, ab] = kitColor(away, deterministicMath.max(0, nxA), ny);
+        cr = deterministicMath.round(cr * (1 - aw) + ar * aw);
+        cg = deterministicMath.round(cg * (1 - aw) + ag * aw);
+        cb = deterministicMath.round(cb * (1 - aw) + ab * aw);
+      }
+      const p = i * 4;
+      const [, , v] = hueSatVal(d[p], d[p + 1], d[p + 2]);
+      const k = deterministicMath.max(0.18, deterministicMath.min(1.25, v / SEAT_REF_V));
+      const lr = deterministicMath.min(255, deterministicMath.round(cr * k));
+      const lg = deterministicMath.min(255, deterministicMath.round(cg * k));
+      const lb = deterministicMath.min(255, deterministicMath.round(cb * k));
+      d[p] = deterministicMath.round(d[p] * (1 - cov) + lr * cov);
+      d[p + 1] = deterministicMath.round(d[p + 1] * (1 - cov) + lg * cov);
+      d[p + 2] = deterministicMath.round(d[p + 2] * (1 - cov) + lb * cov);
     }
     cc.putImageData(img, 0, 0);
-    for (let x = 16; x < VIEW_W - 28; x += 40) {
-      if (x >= 230 && x <= 400) continue;
-      const y = roofY(mask, x + 10);
-      if (y < 70 || y > 140) continue;
-      const kit = away && x >= AWAY_X ? away : home;
-      fillPennant(cc, x, deterministicMath.max(4, y - 22), kit);
-    }
   }
   ctx.drawImage(c, 0, 0);
   return true;
@@ -43294,8 +43348,8 @@ var Title = {
   enter() {
     const W = game.screen.width;
     game.background.picture("title-art", "cover");
-    game.text(t("title.1"), W / 2, 140, { size: 64, font: "mono-bold", color: "#f4f7fb", stroke: { color: "#0a1a3a", width: 6 } });
-    game.text(t("title.2"), W / 2, 222, { size: 96, font: "mono-bold", color: "#74d0f5", stroke: { color: "#0a1a3a", width: 7 } });
+    game.text(t("title.1"), W / 2, 140, { size: fitSize(t("title.1"), 680, 64, 36), font: "mono-bold", color: "#f4f7fb", stroke: { color: "#0a1a3a", width: 6 } });
+    game.text(t("title.2"), W / 2, 222, { size: fitSize(t("title.2"), 680, 96, 48), font: "mono-bold", color: "#74d0f5", stroke: { color: "#0a1a3a", width: 7 } });
     game.text(t("title.sub"), W / 2, 290, { size: fitSize(t("title.sub"), 680, 20, 12), font: "mono-bold", color: "#ffffff", stroke: { color: "#000000", width: 3 } });
     const start = (tutorial) => newGame(tutorial);
     const seen = game.save.read("tutorial-seen", false);
