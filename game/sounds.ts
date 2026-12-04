@@ -10,8 +10,8 @@ import { game } from './engine.js';
  * which is what broke v2. If a file fails to load or decode, the game still starts: playTheme and the SFX calls swallow
  * the error so a mute game is preferred to a stuck loading screen.
  *
- * The current theme is a louder AAC loop (~-18.6 LUFS, versus the old chiptune at -27.6), so the music-bus levels below
- * stay around 0.5-0.6 on menus and drop further under the crowd at the booth. The file is already crossfaded, so it
+ * The current theme is a louder AAC loop (~-14.6 LUFS, versus the old chiptune at -27.6), so the music-bus levels below
+ * sit at full level on menus and drop to about half under the crowd at the booth. The file is already crossfaded, so it
  * loops with `loop: true` on the whole track (the engine streams it as an HTMLAudioElement; it has no loopStart).
  */
 export const SFX = ['stamp', 'thud', 'paper', 'slide', 'rustle', 'buzz', 'print', 'coin', 'correct', 'question', 'select', 'radio', 'whistle', 'tick'] as const;
@@ -36,7 +36,7 @@ export function defineSounds(): void
  * sets how loud it sits on the music bus (`MUSIC_LEVEL`), so the same track is quiet under the crowd at the booth and
  * full on the menus. Never call `sound.music` again while it is playing: that would replace the element and restart it.
  */
-export const MUSIC_LEVEL = { title: 0.55, teams: 0.55, booth: 0.22, ledger: 0.45, end: 0.45 } as const;
+export const MUSIC_LEVEL = { title: 1.0, teams: 1.0, booth: 0.55, ledger: 0.8, end: 0.8 } as const;
 let themeOn = false;
 
 /** Start the theme if it is not already playing, and set the music bus to `level`. A missing or undecodable theme is ignored so the game can still open, muted. */
