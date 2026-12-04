@@ -63,14 +63,14 @@ export const CLUB_DATA: ClubData[] = [
     { slug: 'atletico-tucuman', name: 'ATL. TUCUMÁN', proper: 'Atlético Tucumán', a: '#6cb4ee', b: '#ffffff', words: ['sky-blue-and-white', 'celeste y blanco'],
         stadium: S('José Fierro (Monumental José Fierro)', 'MONUMENTAL J. FIERRO', 32700, 'Tucumán'), rival: { slug: 'central-cordoba', kind: 'caliente' } },
     { slug: 'union', name: 'UNIÓN', proper: 'Unión', a: '#d02828', b: '#ffffff', words: ['red-and-white', 'rojo y blanco'],
-        stadium: S('15 de Abril', '15 DE ABRIL', 26000, 'Santa Fe'), rival: { slug: 'rosario-central', kind: 'caliente' } },
+        stadium: S('15 de Abril', '15 DE ABRIL', 26000, 'Santa Fe'), rival: { slug: 'colon', kind: 'clasico' } },
     { slug: 'defensa', name: 'DEFENSA', proper: 'Defensa', a: '#f2c218', b: '#1f9a4a', words: ['yellow-and-green', 'amarillo y verde'],
         stadium: S('Norberto Tomaghello', 'NORBERTO TOMAGHELLO', 20000, 'Buenos Aires'), rival: { slug: 'banfield', kind: 'caliente' } },
     { slug: 'central-cordoba', name: 'CENTRAL CÓRDOBA', proper: 'Central Córdoba', a: '#2a2a2e', b: '#ffffff', words: ['black-and-white', 'blanco y negro'],
         stadium: S('Madre de Ciudades', 'MADRE DE CIUDADES', 30000, 'Santiago del Estero'), rival: { slug: 'atletico-tucuman', kind: 'caliente' } },
     // crest clubs that are not on Ema's stadium list: opponents only
     { slug: 'arsenal', name: 'ARSENAL', proper: 'Arsenal', a: '#7ab0e0', b: '#d02828', words: ['sky-blue-and-red', 'celeste y rojo'], stadium: null },
-    { slug: 'colon', name: 'COLÓN', proper: 'Colón', a: '#d02828', b: '#141414', words: ['red-and-black', 'rojo y negro'], stadium: null },
+    { slug: 'colon', name: 'COLÓN', proper: 'Colón', a: '#d02828', b: '#141414', words: ['red-and-black', 'rojo y negro'], stadium: null, rival: { slug: 'union', kind: 'clasico' } },
     { slug: 'godoy-cruz', name: 'GODOY CRUZ', proper: 'Godoy Cruz', a: '#1a46a0', b: '#ffffff', words: ['blue-and-white', 'azul y blanco'], stadium: null },
     { slug: 'patronato', name: 'PATRONATO', proper: 'Patronato', a: '#d02828', b: '#141414', words: ['red-and-black', 'rojo y negro'], stadium: null },
 ];
