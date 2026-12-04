@@ -13,13 +13,14 @@ import { BAND_OF, BANDS, CAPO_FROM_DAY, CAPO_LAST_DAY, CAUGHT, DELAY, DENY, DENY
     MAX_RESOLVE_PER_NIGHT, METER_MAX, METER_MIN, METER_START, MUCHACHOS, MUCHACHOS_PER_DAY, SLOT_RANGE,
     type BandId, type ConsequenceId, type EpilogueId, type MuchachoId } from './capo-data.js';
 import { alive, run } from './run.js';
+import { gauchitoPick, gauchitoUsed, newNightCharges } from './upgrades.js';
 
 // ---------------------------------------------------------------- state
 export type SlotKind = 'muchacho' | 'forged' | 'infiltrado' | 'soplo';
 export type Slot = { at: number; kind: SlotKind; id?: MuchachoId; used: boolean };
 export type NextEffects = { fila: boolean; infiltrado: boolean; soplo: boolean; inspeccion: boolean; vistaGorda: number; sinPaga: number };
 export type Pending = { id: ConsequenceId; due: number; rolled: number; tick?: number };
-export type Card = { id: ConsequenceId; title: string; text: string; coins: number; extra?: string };
+export type Card = { id: ConsequenceId; title: string; text: string; coins: number; extra?: string; saved?: boolean };   // saved: the Estampita del Gauchito Gil cancelled it (upgrades.ts)
 export type Band = 'low' | 'mid' | 'high';
 export type RollRow = { band: BandId; meter: number; chance: number; roll: number; hit: ConsequenceId | null; due: number | null };
 export type NightReport = {
@@ -254,6 +255,13 @@ function apply(p: Pending, day: number): Card
     return card;
 }
 
+/** A card the estampita cancelled: it shows greyed out and does nothing (no coins, no later nights of an impuesto). */
+function savedCard(p: Pending): Card
+{
+    const key = `consequence.${p.id}`;
+    return { id: p.id, title: capoTitle(key), text: capoLine(key, 0), coins: 0, saved: true };
+}
+
 /**
  * The night after day n, on the ledger after pay: what is due lands (at most two; the impuesto's second night rides
  * along), then each band whose meter is far enough out rolls on its table, each hit landing one or two nights later.
@@ -272,11 +280,18 @@ export function capoNight(day: number): NightReport | null
     capo.pending = capo.pending.filter(p => p.due > day);
     const cards: Card[] = [];
     let counted = 0;
+    const landing: Pending[] = [];
     for (const p of due) {
         const tick = (p.tick ?? 1) > 1;
         if (!tick && counted >= MAX_RESOLVE_PER_NIGHT) { capo.pending.push({ ...p, due: day + 1 }); continue; }
         if (!tick) counted++;
-        cards.push(apply(p, day));
+        landing.push(p);
+    }
+    // the Estampita del Gauchito Gil (upgrades.ts): one charge a night cancels the worst bad card that lands; the meters have already moved
+    newNightCharges();
+    const saved = gauchitoPick(landing);
+    for (const p of landing) {
+        if (p === saved) { gauchitoUsed(day, p.id); cards.push(savedCard(p)); } else cards.push(apply(p, day));
     }
     const coins = cards.reduce((s, c) => s + c.coins, 0);
     if (coins) run.savings = Math.max(0, run.savings + coins);
@@ -321,6 +336,6 @@ function logNight(r: NightReport): void
         console.log(`[capo]   ${b.id.padEnd(17)} ${b.meter} ${row?.meter ?? '-'} | chance ${row && row.chance ? `${Math.round(row.chance * 100)}%` : 'off'} | roll ${row && row.roll >= 0 ? row.roll.toFixed(3) : '-'}`
             + ` | ${row?.hit ? `HIT ${row.hit}, lands night ${row.due}` : 'no hit'} | table: ${odds}`);
     }
-    if (r.cards.length) console.log(`[capo] resolved: ${r.cards.map(c => `${c.id}${c.extra ? ` (${c.extra})` : ''}${c.coins ? ` ${c.coins > 0 ? '+' : ''}${c.coins}` : ''}`).join(', ')}`);
+    if (r.cards.length) console.log(`[capo] resolved: ${r.cards.map(c => `${c.id}${c.saved ? ' (cancelled by the estampita)' : ''}${c.extra ? ` (${c.extra})` : ''}${c.coins ? ` ${c.coins > 0 ? '+' : ''}${c.coins}` : ''}`).join(', ')}`);
     console.log(`[capo] pending: ${r.pending.map(p => `${p.id}@${p.due}`).join(', ') || 'none'}; next day: ${JSON.stringify(capo.next)}`);
 }

@@ -11,6 +11,8 @@ import { cursorEnter, padStart, padTab, readCursor } from '../desk/cursor.js';
 import { capo, capoFan, capoLine, capoWarnings, denyMuchacho, isSoplo, letThrough, lineFaster, makeTurco, muchachoOf, unpaidAdmit, upcoming, useProtection } from '../capo.js';
 import { paintNoteIcon, queueTell } from '../capoArt.js';
 import { noteOpen, showNotes, type NoteSpec } from '../capoNote.js';
+import { CONFESS_DENY_BONUS } from '../upgrades-data.js';
+import { hasConfessed, logShiftStart, noteConfessedDenial, rollConfession, rollWink, shiftBonus } from '../upgrades.js';
 import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_BOTTOM, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PLAQUE, DESK_LEFT, PRINTER_POS, QUEUE_Y, RADIO_POS,
     SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW } from '../desk/layout.js';
 
@@ -44,7 +46,7 @@ type Phase = 'waiting' | 'inspect' | 'stamping' | 'leaving' | 'closed';
 
 export type Shift = {
     day: DayInfo; phase: Phase; fan: Fan | null; docs: Doc[]; stamp: 'approved' | 'denied' | null;
-    bribe: Sprite | null; bribeTaken: boolean; clock: number; rush: boolean; closing: boolean; queue: number;
+    bribe: Sprite | null; bribeTaken: boolean; clock: number; total: number; rush: boolean; closing: boolean; queue: number;
     nextArrive: number; queueTimer: number; selected: Mark | null; pair: Mark[]; pairLeft: number; bookOpen: boolean;
     bookTab: number; tut: number; held: Held | null;
 };
@@ -81,11 +83,13 @@ export const Play = {
         game.background.color('#2a1c14');
         cursorEnter();
         const s: Shift = {
-            day, phase: 'waiting', fan: null, docs: [], stamp: null, bribe: null, bribeTaken: false, clock: day.shift,
+            day, phase: 'waiting', fan: null, docs: [], stamp: null, bribe: null, bribeTaken: false, clock: day.shift + shiftBonus(), total: day.shift + shiftBonus(),   // Termo y mate: a longer calm part, the rush keeps its length
+
             rush: false, closing: false, queue: START_QUEUE, nextArrive: 1.6, queueTimer: 0, selected: null, pair: [], pairLeft: 0,
             bookOpen: false, bookTab: run.day - 1, tut: run.day === 1 && run.tutorial ? 0 : -1, held: null,
         };
         shift = s;
+        logShiftStart(day.n);
         let zTop = 20;
         const front = (sp: Sprite): void => { sp.z = ++zTop; };
 
@@ -258,6 +262,31 @@ export const Play = {
             game.tween.to(d.sprite, { x: 180 + i * 100, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, ease: 'easeOutQuad' });
         };
 
+        // ---------------------------------------------------------------- the photo of Leo (confessions and winks)
+        let fanTag: ReturnType<typeof game.text> | null = null;
+        const tag = (text: string, color: string): void => {
+            fanTag?.destroy();
+            fanTag = game.text(text, FAN_POS.x, FAN_POS.y - 8, { size: 20, font: 'mono-bold', color, stroke: { color: '#000000', width: 4 } });
+        };
+        const clearTag = (): void => { fanTag?.destroy(); fanTag = null; };
+        const markOf = (key: string): Mark | null => {
+            if (key === 'fan') return fanMark();
+            if (key.startsWith('rule:')) return ruleMark(key);
+            const doc = s.docs.find(d => key.startsWith(`${d.kind}:`));
+            return doc ? fieldMark(doc, key) : null;
+        };
+        /** A confession lights up the flaw on the papers and the DENY stamp; the player still stamps. */
+        const flagConfession = (fan: Fan): void => {
+            if (!fan.flaw || s.stamp) return;
+            s.pair = fan.flaw.fields.map(markOf).filter((m): m is Mark => !!m);
+            s.pairLeft = 1e9; pairCaught = true;
+            if (fan.flaw.hidden) repaintDocs();
+            tag(t('shop.confessed.tag'), '#7fd8ff');
+            setPrompt(t('shop.confessed', { rule: ruleShort(fan.flaw.rule), n: CONFESS_DENY_BONUS })); hintLeft = 6;
+            game.sound.play('question');
+        };
+        const flagWink = (): void => { tag(t('shop.wink.tag'), '#ffd34d'); setPrompt(t('shop.wink')); hintLeft = 4.5; game.sound.play('select'); };
+
         // ---------------------------------------------------------------- fans
         const arrive = (type?: FanType | null, flawed?: boolean, kind?: string): void => {
             if (s.tut === 0) { type = 'home'; flawed = false; }
@@ -272,6 +301,7 @@ export const Play = {
             capo.today.arrivals++;   // El Turco's muchachos take numbered places in the line
             run.nextFan = null;
             pairCaught = false;
+            clearTag();
             thinkLeft = -1;
             s.fan = fan; s.stamp = null; s.bribeTaken = false; s.selected = null; s.pair = [];
             s.queue = Math.max(0, s.queue - 1);
@@ -284,6 +314,13 @@ export const Play = {
                 game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay: 0.35 + i * 0.08, ease: 'easeOutQuad' });
                 return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0 };
             });
+            // the photo of Leo Mattioli (upgrades.ts): a flawed fan may lose his nerve and confess, a capo muchacho may wink at it
+            if (s.tut < 0) {
+                const confession = rollConfession(fan);
+                const wink = confession ? null : rollWink(fan);
+                if (confession) { fan.hello = confession; fan.bribe = false; fan.revealed = true; game.after(0.9, () => { if (shift === s && s.fan === fan) flagConfession(fan); }); }
+                if (wink) { fan.hello = wink; game.after(0.9, () => { if (shift === s && s.fan === fan) flagWink(); }); }
+            }
             if (fan.bribe) {
                 s.bribe = game.spawn({ id: 'banknote', texture: 'banknote', x: 540, y: TRAY_Y + 14, layer: 'world', z: 18, scale: 0.7, alpha: 0 });
                 game.tween.to(s.bribe, { alpha: 1 }, { duration: 0.3, delay: 0.5 });
@@ -308,6 +345,8 @@ export const Play = {
             if (s.bribe?.alive && !s.bribeTaken) { const b = s.bribe; game.tween.to(b, { y: 330, alpha: 0 }, { duration: 0.35, onComplete: () => b.destroy() }); }
             s.bribe = null;
             game.sound.play('slide');
+            if (hasConfessed(s.fan)) { s.pair = []; s.pairLeft = 0; }
+            clearTag();
             capoReaction = null;
             decide();
             const approved = s.stamp === 'approved';
@@ -389,11 +428,13 @@ export const Play = {
                 // No reason-picker: denying a fan who actually has a flaw is the right reason.
                 if (s.stamp === 'denied' && fan.flaw) {
                     run.today.correctDenials++;
-                    floatText(`+${DENY_BONUS}`, 310, 86, '#ffd34d');
+                    const owed = hasConfessed(fan);   // Leo gets the credit: a confessed denial pays CONFESS_DENY_BONUS instead
+                    if (owed) { run.today.confessedDenials++; noteConfessedDenial(); }
+                    floatText(`+${owed ? CONFESS_DENY_BONUS : DENY_BONUS}`, 310, 86, '#ffd34d');
                 }
             } else {
                 run.today.wrong++;
-                citation(fan.flaw ? t('slip.missed', { rule: ruleShort(fan.flaw.rule) }) : t('slip.wrongDeny'));
+                citation(fan.flaw ? t('slip.missed', { rule: ruleShort(fan.flaw.rule) }) : t('slip.wrongDeny'), hasConfessed(fan));   // admitting a fan who just confessed: no warning
             }
             refreshHud();
         };
@@ -809,8 +850,13 @@ export const Play = {
                 const frame = (r: Rect, color: string): void => { ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4); };
                 if (s.selected) { ctx.shadowColor = '#ffe040'; ctx.shadowBlur = 12; frame(s.selected.at(), '#ffe040'); ctx.shadowBlur = 0; }
                 for (const m of s.pair) frame(m.at(), pairCaught ? '#ff4040' : '#60c0ff');
+                if (s.fan && hasConfessed(s.fan) && !s.stamp && s.phase === 'inspect') {   // the confessed reason is pre-selected on the DENY stamp
+                    const d = STAMP_POS.deny;
+                    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(elapsed * 6); ctx.shadowColor = '#7fd8ff'; ctx.shadowBlur = 14;
+                    frame({ x: d.x - 55, y: d.y - 62, w: 110, h: 124 }, '#7fd8ff'); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+                }
                 // shift clock
-                const left = s.clock / day.shift;
+                const left = Math.min(1, s.clock / s.total);
                 ctx.fillStyle = '#0a1a10'; ctx.fillRect(284, 55, 176, 14);
                 ctx.fillStyle = left < 0.2 ? '#ff4040' : s.rush ? '#ff9a30' : '#e8e0c0';
                 ctx.fillRect(286, 57, 172 * left, 10);
