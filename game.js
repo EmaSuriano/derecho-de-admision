@@ -39516,6 +39516,7 @@ var homeProper = () => REAL_CLUBS ? homeClub().proper : "Celeste";
 var stadiumName = () => REAL_CLUBS ? homeClub().stadium?.short ?? "ESTADIO" : "ESTADIO CELESTE";
 var stadiumLine = () => REAL_CLUBS ? `${stadiumName()} \xB7 ${homeClub().stadium?.province ?? ""}` : stadiumName();
 var brand = (s) => REAL_CLUBS ? s.replace(/ESTADIO CELESTE/g, stadiumName()).replace(/CELESTE/g, homeName()).replace(/Celeste/g, homeProper()) : s;
+var DENY_BONUS = 5;
 
 // game/i18n.ts
 var current = "en";
@@ -39712,6 +39713,7 @@ var T2 = {
   "ledger.title": ["END OF DAY {n} \xB7 {name}", "FIN DE LA FECHA {n} \xB7 {name}"],
   "ledger.pay": ["PAY EARNED", "LO QUE GANASTE"],
   "ledger.bribes": ["BRIBES", "COIMAS"],
+  "ledger.denials": ["CORRECT DENIALS \xD7 {n}", "RECHAZOS CORRECTOS \xD7 {n}"],
   "ledger.citations": ["CITATIONS ({n})", "ACTAS ({n})"],
   "ledger.strikes": ["STRIKES (DISMISSED AT {max})", "FALTAS (DESPIDO A LAS {max})"],
   "ledger.handled": ["FANS HANDLED {n} \xB7 RIGHT {ok}", "HINCHAS ATENDIDOS {n} \xB7 BIEN {ok}"],
@@ -40116,7 +40118,7 @@ var LOST_AT = 5;
 var MEMBERS = ["partner", "parent", "child"];
 var memberName = (m) => t(`who.${m}`);
 var FAMILY_STATES = ["healthy", "hungry", "cold", "sick", "lost"];
-var newToday = () => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, fans: 0, missed: [], banked: false });
+var newToday = () => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, correctDenials: 0, fans: 0, missed: [], banked: false });
 var fresh = () => ({
   day: 1,
   savings: START_SAVINGS,
@@ -40136,6 +40138,7 @@ var fresh = () => ({
   unlimitedTime: false,
   freeNeeds: false,
   nextFan: null,
+  nextFlawed: null,
   autopilot: false,
   log: []
 });
@@ -40200,7 +40203,7 @@ function costs() {
   if (run.freeNeeds) return { rent: 0, food: 0, heat: 0 };
   return { rent: REAL_CLUBS ? CAPACITY_TIERS[tierOf(clubData(homeNow.slug))].rent : RENT_COST, food: FOOD_COST_EACH * deterministicMath.max(1, alive().length), heat: HEAT_COST[run.day] ?? 12 };
 }
-var net = () => deterministicMath.max(0, run.today.pay + run.today.bribes - run.today.dock);
+var net = () => deterministicMath.max(0, run.today.pay + run.today.bribes + run.today.correctDenials * DENY_BONUS - run.today.dock);
 function applyNight(paid) {
   const c = costs();
   run.savings = deterministicMath.max(0, run.savings - (paid.rent ? c.rent : 0) - (paid.food ? c.food : 0) - (paid.heat ? c.heat : 0) - (paid.med ? MEDICINE_COST : 0));
@@ -41622,7 +41625,7 @@ var AUTO_PER_DOC = 1.8;
 var AUTO_QUESTION = 3;
 var shift3 = null;
 var booth = {
-  spawnFan: (_t) => {
+  spawnFan: (_t, _flawed) => {
   },
   rush: () => {
   },
@@ -41884,7 +41887,9 @@ var Play = {
         flawed = true;
         kind = "name";
       }
-      const fan = makeFan(day, type ?? run.nextFan, flawed, kind);
+      const wantFlawed = flawed ?? run.nextFlawed ?? void 0;
+      run.nextFlawed = null;
+      const fan = makeFan(day, type ?? run.nextFan, wantFlawed, kind);
       run.nextFan = null;
       pairCaught = false;
       thinkLeft = -1;
@@ -41998,6 +42003,10 @@ var Play = {
         game.sound.play("coin");
         game.sound.play("correct");
         floatText(`+${pay}`, 70, 120, "#ffd34d");
+        if (s.stamp === "denied" && fan.flaw) {
+          run.today.correctDenials++;
+          floatText(`+${DENY_BONUS}`, 310, 86, "#ffd34d");
+        }
       } else {
         run.today.wrong++;
         citation(fan.flaw ? t("slip.missed", { rule: ruleShort(fan.flaw.rule) }) : t("slip.wrongDeny"));
@@ -42139,10 +42148,13 @@ var Play = {
       if (s.phase === "waiting") closeGate();
       else hint(t("hint.last"));
     };
-    booth.spawnFan = (t2) => {
+    booth.spawnFan = (t2, flawed) => {
       if (s.phase === "closed") return;
-      if (s.phase === "waiting") arrive(t2);
-      else run.nextFan = t2;
+      if (s.phase === "waiting") arrive(t2, flawed);
+      else {
+        run.nextFan = t2;
+        run.nextFlawed = flawed ?? null;
+      }
     };
     booth.rush = startRush;
     let sheetObjs = [];
@@ -42573,14 +42585,16 @@ function addDebugControls() {
     if (game.scenes.current === "ledger") game.scenes.go("ledger");
     return `${member} ${state}`;
   } });
-  game.cheats.add({ name: "spawn-fan", does: "Send that kind of fan to the window next", args: "type: home, rival, vip, press or bribe", run: (t2) => {
+  game.cheats.add({ name: "spawn-fan", does: "Send that kind of fan to the window next", args: "type: home, rival, vip, press or bribe; valid or flawed (optional)", run: (t2, flag) => {
     const type = ["home", "rival", "vip", "press", "bribe"].includes(t2 ?? "") ? t2 : "home";
+    const flawed = flag === "flawed" ? true : flag === "valid" ? false : void 0;
     run.nextFan = type;
+    run.nextFlawed = flawed ?? null;
     if (!inPlay()) {
       run.tutorial = false;
       game.scenes.go("play");
-    } else booth.spawnFan(type);
-    return `next fan ${type}`;
+    } else booth.spawnFan(type, flawed);
+    return `next fan ${type}${flawed === true ? " flawed" : flawed === false ? " valid" : ""}`;
   } });
   game.cheats.add({ name: "audit-names", does: "Generate n fans and report name, face and DNI sex mismatches", args: "n (default 200)", run: (n) => auditFanGenders(Number(n) || 200) });
   game.cheats.add({ name: "kickoff-rush", does: "Start the Kickoff Rush now", run: () => {
@@ -42626,7 +42640,7 @@ function addDebugControls() {
     const rows = run.log.filter((l) => !a || l.day === Number(a));
     const n = rows.length || 1, avg = (f2) => (rows.reduce((t2, l) => t2 + f2(l), 0) / n).toFixed(1);
     const short = rows.filter((l) => l.income < l.cost).length;
-    return `${rows.length} shifts: fans ${avg((l) => l.fans)}, right ${avg((l) => l.correct)}, income ${avg((l) => l.income)}, cost ${avg((l) => l.cost)}, surplus ${avg((l) => l.income - l.cost)}, short ${short}/${rows.length}, in 0..5 ${rows.filter((l) => l.income - l.cost >= 0 && l.income - l.cost <= 5).length}`;
+    return `${rows.length} shifts: fans ${avg((l) => l.fans)}, right ${avg((l) => l.correct)}, denials ${avg((l) => l.correctDenials ?? 0)}, income ${avg((l) => l.income)}, cost ${avg((l) => l.cost)}, surplus ${avg((l) => l.income - l.cost)}, short ${short}/${rows.length}, in 0..5 ${rows.filter((l) => l.income - l.cost >= 0 && l.income - l.cost <= 5).length}`;
   } });
   game.inspect.state(() => ({
     day: run.day,
@@ -42941,7 +42955,7 @@ var Title = {
 // game/scenes/Ledger.ts
 var TALLY_STEP = 0.06;
 function ledgerRows() {
-  return [{ need: "rent", y: 380 }, { need: "food", y: 444 }, { need: "heat", y: 508 }];
+  return [{ need: "rent", y: 392 }, { need: "food", y: 456 }, { need: "heat", y: 520 }];
 }
 var Ledger = {
   name: "ledger",
@@ -42959,20 +42973,22 @@ var Ledger = {
     if (!today.banked) {
       today.banked = true;
       run.savings += net();
-      run.log.push({ day: run.day, fans: today.fans, correct: today.correct, wrong: today.wrong, income: net(), cost: c.rent + FOOD_COST_EACH * MEMBERS.length + c.heat, strikes: run.docked });
+      run.log.push({ day: run.day, fans: today.fans, correct: today.correct, wrong: today.wrong, correctDenials: today.correctDenials, income: net(), cost: c.rent + FOOD_COST_EACH * MEMBERS.length + c.heat, strikes: run.docked });
       if (run.log.length > 400) run.log.shift();
     }
     t2(t("ledger.pay"), 110, 178);
     const payText = t2("0", 620, 178, 20, "#7a5a00", "right");
     t2(t("ledger.bribes"), 110, 202);
     t2(`+${today.bribes}`, 620, 202, 20, "#2a6a2a", "right");
-    t2(t("ledger.citations", { n: today.citations }), 110, 226);
-    t2(`-${today.dock}`, 620, 226, 20, "#a02020", "right");
-    t2(t("ledger.strikes", { max: DISMISS_LIMIT }), 110, 250, 20, run.docked >= DISMISS_LIMIT - 1 ? "#a02020" : ink);
-    t2(`${run.docked}/${DISMISS_LIMIT}`, 620, 250, 20, run.docked >= DISMISS_LIMIT - 1 ? "#a02020" : ink, "right");
-    t2(t("ledger.handled", { n: today.fans, ok: today.correct }), 110, 276, 16, "#5a4a38");
-    t2(t("ledger.savings"), 110, 308, 22);
-    const saveText = t2(String(run.savings), 620, 308, 22, ink, "right");
+    t2(t("ledger.denials", { n: today.correctDenials }), 110, 226);
+    t2(`+${today.correctDenials * DENY_BONUS}`, 620, 226, 20, "#2a6a2a", "right");
+    t2(t("ledger.citations", { n: today.citations }), 110, 250);
+    t2(`-${today.dock}`, 620, 250, 20, "#a02020", "right");
+    t2(t("ledger.strikes", { max: DISMISS_LIMIT }), 110, 274, 20, run.docked >= DISMISS_LIMIT - 1 ? "#a02020" : ink);
+    t2(`${run.docked}/${DISMISS_LIMIT}`, 620, 274, 20, run.docked >= DISMISS_LIMIT - 1 ? "#a02020" : ink, "right");
+    t2(t("ledger.handled", { n: today.fans, ok: today.correct }), 110, 298, 16, "#5a4a38");
+    t2(t("ledger.savings"), 110, 328, 22);
+    const saveText = t2(String(run.savings), 620, 328, 22, ink, "right");
     let shown = 0;
     let gone = false;
     const tally = game.every(TALLY_STEP, () => {
@@ -42994,8 +43010,8 @@ var Ledger = {
       if (c[k] > left) paid[k] = false;
       else left -= c[k];
     }
-    t2(t("ledger.tonight"), 110, 346, 22);
-    const afterText = t2("", 620, 346, 20, ink, "right");
+    t2(t("ledger.tonight"), 110, 360, 22);
+    const afterText = t2("", 620, 360, 20, ink, "right");
     const evictText = t2("", 110, 962, 15, "#a02020");
     const refresh = () => {
       afterText.text = t("ledger.left", { n: run.savings - spend() });
@@ -43020,9 +43036,9 @@ var Ledger = {
         refresh();
       } });
     }
-    t2(sickCount ? t("ledger.medicine", { n: MEDICINE_COST }) : t("ledger.nomed"), 168, 572, sickCount ? 20 : 16, sickCount ? ink : "#8a7a68");
-    game.spawn({ id: "icon-medicine", texture: "icon-medicine", x: 128, y: 572, layer: "world" });
-    const mg = game.ui.toggle({ anchor: "top-left", x: 520, y: 552, w: 96, h: 40, value: 0, disabled: sickCount === 0, onChange: (v) => {
+    t2(sickCount ? t("ledger.medicine", { n: MEDICINE_COST }) : t("ledger.nomed"), 168, 584, sickCount ? 20 : 16, sickCount ? ink : "#8a7a68");
+    game.spawn({ id: "icon-medicine", texture: "icon-medicine", x: 128, y: 584, layer: "world" });
+    const mg = game.ui.toggle({ anchor: "top-left", x: 520, y: 564, w: 96, h: 40, value: 0, disabled: sickCount === 0, onChange: (v) => {
       const want = v >= 0.5;
       if (want && run.savings - spend() < MEDICINE_COST) {
         mg.ui.value = 0;
@@ -43033,7 +43049,7 @@ var Ledger = {
       game.sound.play("select");
       refresh();
     } });
-    t2(t("ledger.family"), 110, 634, 22);
+    t2(t("ledger.family"), 110, 646, 22);
     MEMBERS.forEach((m, i) => {
       const x = 150 + i * 200;
       const p = game.spawn({ id: `portrait-${m}`, texture: `portrait-${m}`, x, y: 754, layer: "world" });
