@@ -82,3 +82,16 @@
 
 ## Deny bonus
 - DENY_BONUS = 5 in game/config.ts. Awarded on top of normal pay when the player denies a fan who actually has a flaw. Tracked as today.correctDenials; net() adds correctDenials * DENY_BONUS. The booth shows a brief +5 by the coin counter; the ledger has its own line (CORRECT DENIALS × N / RECHAZOS CORRECTOS × N, and +5N). DayLog records correctDenials for later economy retunes. Rent is not changed in this change.
+
+## Booth upgrades shop (nights 1-7; stacked on El capo de la barra)
+- The ledger has one "Mejoras del puesto" button (`shop.ts`): a window of 7 cards (5 new + the old Faster Stamp and Desk Lamp). Every card has an info button
+  ("¿Qué hace?"); tap, long press (0.45 s), hover and gamepad focus show the same detail (effect, limits, prerequisite, cost, unlock night).
+  States: owned, locked ("Unlocks on night N"), needs (prerequisite), can't afford, buyable. Upgrades are permanent for the run. No shop on night 8.
+- **All prices, unlock nights, prerequisites and odds are in `upgrades-data.ts`** (`UPGRADES`, `TERMO_SECONDS`, `CONFESS_CHANCE`, `WINK_CHANCE`, `GAUCHITO_WORST_FIRST`, `CONFESS_DENY_BONUS`).
+  Texts are Hooligan's, generated into `upgradeLines.ts` (`/workspace/sella-la-barra/upgrade-lines.json`); `cheat shop-audit` checks the numbers in the texts against the table.
+- Logic in `upgrades.ts`: Termo y mate (+10 s, II +10 s more, rush unchanged), Estampita (cancels the worst bad capo card landing tonight, once a night, hooked in `capo.ts`),
+  Foto de Leo Mattioli (a flawed fan may confess: 15%, autografiada 25%; a confessed denial pays +3 not +5, approving him is a citation with no warning, he never bribes)
+  and the muchacho wink (20% / 35%). Only fans with a confession line (8 flaw kinds), no rivals, flares or muchachos, can confess.
+- Debug: `shop-night n coins` (ledger of night n, bills unpaid), `shop-open`, `shop-detail id`, `shop-give id|all|clear`, `shop-force confess|wink|none|off`, `shop-state` (JSON),
+  `shop-audit`, `shop-lines-audit`. With `?debug` (or `capo-debug on`) purchases, confessions, winks and cancelled cards log to the console as `[upgrades]`.
+- Art is placeholder, drawn in code (`upgradeArt.ts`): mate, termo, estampita, photo frame, the "El Gauchito te cuidó" stamp. No real person's picture is used.

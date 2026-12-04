@@ -73,7 +73,7 @@ export const BAN_FROM_DAY = 3;
 
 export type RuleKey =
     | 'basic-docs' | 'ticket-date' | 'id-expiry' | 'names' | 'photo'
-    | 'gates' | 'ticket-crest' | 'rival-ban' | 'vax' | 'member' | 'guest-list' | 'press-list' | 'city-ban' | 'sections';
+    | 'gates' | 'ticket-crest' | 'rival-ban' | 'vax' | 'member' | 'guest-list' | 'press-list' | 'city-ban' | 'sections' | 'flares';
 
 export type Place = 'sunny' | 'dusk' | 'rain';
 
@@ -89,7 +89,7 @@ export const TABS: Tab[] = [
     { title: 'VIP', color: '#f0c040', rules: ['guest-list'] },
     { title: 'PRESS', color: '#6a96ec', rules: ['press-list'] },
     { title: 'FORGERY', color: '#c890ec', rules: ['city-ban'] },
-    { title: 'FINAL', color: '#f09a48', rules: ['sections'] },
+    { title: 'FINAL', color: '#f09a48', rules: ['sections', 'flares'] },   // flares: El Turco's derby job (capo.ts)
 ];
 
 export type DayInfo = {
