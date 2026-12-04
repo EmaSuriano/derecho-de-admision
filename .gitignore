@@ -7,10 +7,9 @@ dist/
 game/shots/
 game/play/
 
-# Phaser AE local state and engine install
+# Phaser AE engine, packs, and local state (installed locally and in CI)
+phaser/
 .phaser/
-phaser/node_modules/
-phaser/examples/
 
 # Secrets and env
 .env
