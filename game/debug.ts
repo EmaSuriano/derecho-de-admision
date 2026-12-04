@@ -4,6 +4,8 @@ import { booth, shift } from './scenes/Play.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
 import { auditFanGenders } from './fans.js';
+import { addCapoDebug } from './capoDebug.js';
+import { capo } from './capo.js';
 
 /** The design's debug controls (gdd: Debug controls), added at boot so they work from any screen. */
 const SAVED_PER_DAY = 14;   // what an average player has put by after each day
@@ -111,7 +113,10 @@ export function addDebugControls(): void
             + `surplus ${avg(l => l.income - l.cost)}, short ${short}/${rows.length}, in 0..5 ${rows.filter(l => l.income - l.cost >= 0 && l.income - l.cost <= 5).length}`;
     } });
 
+    addCapoDebug();
+
     game.inspect.state(() => ({
+        capo: { respeto: capo.respeto, confianza: capo.confianza, plan: capo.today.plan, pending: capo.pending, protection: capo.protection },
         day: run.day, savings: run.savings, upgrades: run.upgrades, docked: run.docked, totalCitations: run.totalCitations,
         today: run.today, family: run.family, rentMissed: run.rentMissed, log: run.log.slice(-8), outcome: run.outcome, tutorial: run.tutorial,
         shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,

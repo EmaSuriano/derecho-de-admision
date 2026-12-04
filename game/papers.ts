@@ -299,8 +299,11 @@ export function paintFan(fan: Fan): void
         if (fan.type === 'bribe') {   // a nervous sweat
             ctx.fillStyle = '#9ad8ff'; ctx.fillRect(214, 70, 8, 12); ctx.fillRect(80, 92, 6, 10);
         }
+        for (const extra of fanExtras) extra(ctx, fan);
     });
 }
+/** Drawn over a fan at the window after the body and head (capoArt.ts adds the muchachos' tells here). */
+export const fanExtras: ((ctx: Ctx, fan: Fan) => void)[] = [];
 
 // ------------------------------------------------------------------ speech, citations, rulebook
 

@@ -5,6 +5,7 @@ import { DENY_BONUS, REAL_CLUBS, homeNow } from './config.js';
 import { CAPACITY_TIERS, clubData, tierOf } from './clubs.js';
 import { tintHomeArt, untintHomeArt } from './artsrc.js';
 import { t, type Key } from './i18n.js';
+import { capoStartDay, resetCapo } from './capo.js';
 
 export const DAYS = 8;
 export const START_SAVINGS = 5;
@@ -113,6 +114,7 @@ export function resetRun(tutorial: boolean, club?: string): void
     const keep = { infiniteCitations: run.infiniteCitations, unlimitedTime: run.unlimitedTime, freeNeeds: run.freeNeeds, autopilot: run.autopilot, log: run.log };
     const slug = club ?? run.club ?? homeNow.slug;
     Object.assign(run, fresh(), keep);
+    resetCapo();
     chooseClub(slug);
     run.fixtures = [...drawFixtures(a => game.rng.shuffle([...a]))];
     run.tutorial = tutorial;
@@ -135,6 +137,7 @@ export function startDay(n: number): void
     const press = game.rng.shuffle([...OUTLETS]).slice(0, 3);
     run.lists = { guests, press };
     void dayInfo(n);
+    capoStartDay(n);   // El Turco's request for the day, and what last night's consequences set up
 }
 
 export const has = (u: Upgrade): boolean => run.upgrades.includes(u);

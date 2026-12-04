@@ -8,6 +8,9 @@ import { paintQueue, paintView, BOOK_SIZE, BUBBLE_SIZE, QUEUE_BUBBLE_SIZE, DOC_S
     paintDoc, paintFan, paintSlip, wrap, type Rect } from '../papers.js';
 import { BRIBE_PAY, CITATION_DOCK, DISMISS_LIMIT, FREE_WARNINGS, PAY_PER_EXTRA_DOC, PAY_PER_FAN, RUSH_BONUS, has, net, run, type FanType } from '../run.js';
 import { cursorEnter, padStart, padTab, readCursor } from '../desk/cursor.js';
+import { capo, capoFan, capoLine, capoWarnings, denyMuchacho, isSoplo, letThrough, lineFaster, makeTurco, muchachoOf, unpaidAdmit, upcoming, useProtection } from '../capo.js';
+import { paintNoteIcon, queueTell } from '../capoArt.js';
+import { noteOpen, showNotes, type NoteSpec } from '../capoNote.js';
 import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_BOTTOM, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PLAQUE, DESK_LEFT, PRINTER_POS, QUEUE_Y, RADIO_POS,
     SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW } from '../desk/layout.js';
 
@@ -167,7 +170,7 @@ export const Play = {
 
         const refreshHud = (): void => {
             coinText.text = String(net());
-            warnText.text = `${run.today.citations}/${FREE_WARNINGS}`;
+            warnText.text = `${run.today.citations}/${capoWarnings(FREE_WARNINGS)}`;
             savedText.text = t('hud.saved', { n: run.savings });
         };
         let bannerLeft = 0;
@@ -263,7 +266,10 @@ export const Play = {
             const wantKind = kind ?? run.nextFlawKind ?? undefined;
             run.nextFlawed = null;
             run.nextFlawKind = null;
-            const fan = makeFan(day, type ?? run.nextFan, wantFlawed, wantKind);
+            // El capo: a muchacho (or a fan a consequence planted) takes this place in the line, unless a debug control or the tutorial chose the fan
+            const planted = s.tut < 0 && (capo.forceNext || (!type && !run.nextFan && wantFlawed === undefined && wantKind === undefined)) ? capoFan(day) : null;
+            const fan = planted ?? makeFan(day, type ?? run.nextFan, wantFlawed, wantKind);
+            capo.today.arrivals++;   // El Turco's muchachos take numbered places in the line
             run.nextFan = null;
             pairCaught = false;
             thinkLeft = -1;
@@ -284,6 +290,7 @@ export const Play = {
             }
             game.sound.play('paper');
             game.after(0.5, () => { if (shift === s) say(fan.hello); });
+            if (isSoplo(fan)) game.after(0.9, () => { if (shift === s && s.fan === fan) { setPrompt(t('capo.soplo')); hintLeft = 3.6; } });
             s.phase = 'inspect';
             checkTutorial();
         };
@@ -301,9 +308,12 @@ export const Play = {
             if (s.bribe?.alive && !s.bribeTaken) { const b = s.bribe; game.tween.to(b, { y: 330, alpha: 0 }, { duration: 0.35, onComplete: () => b.destroy() }); }
             s.bribe = null;
             game.sound.play('slide');
+            capoReaction = null;
             decide();
             const approved = s.stamp === 'approved';
-            say(game.rng.pick(tl(approved ? 'approved' : 'denied')), approved ? 'fan' : 'caught');
+            const reaction = capoReaction as { line: string; tone: 'fan' | 'caught' } | null;
+            if (reaction) say(reaction.line, reaction.tone);
+            else say(game.rng.pick(tl(approved ? 'approved' : 'denied')), approved ? 'fan' : 'caught');
             game.tween.to(fanSprite, approved ? { x: FAN_POS.x - 200, alpha: 0 } : { x: FAN_POS.x + 220, alpha: 0 }, { duration: 0.5, delay: 0.3, ease: 'easeInQuad' });
             game.after(0.85, () => {
                 fanSprite.visible = false;
@@ -321,20 +331,22 @@ export const Play = {
             const ft = game.text(t, x, y, { size: 28, font: 'mono-bold', color, stroke: { color: '#000000', width: 4 } });
             game.tween.to(ft, { y: y - 70, alpha: 0 }, { duration: 1.1, ease: 'easeOutQuad', onComplete: () => ft.destroy() });
         };
-        const citation = (missed: string): void => {
+        const citation = (missed: string, noWarning = false): void => {
             game.sound.play('buzz'); game.sound.play('print');
             game.feel.flash('#ff6a9a', 0.15);
             game.feel.shake(6, 0.25);
             run.today.missed.push(missed);
             let status: string;
             const practice = s.tut >= 0;
+            const warnings = capoWarnings(FREE_WARNINGS);   // an Inspection day has none; Vista gorda adds one
             if (run.infiniteCitations || practice) status = t(practice ? 'slip.practice' : 'slip.test');
+            else if (useProtection()) status = t('capo.protected');   // Proteccion: the barra squares this one
             else {
                 run.today.citations++; run.totalCitations++;
-                if (run.today.citations <= FREE_WARNINGS) status = t('slip.warning', { n: run.today.citations, max: FREE_WARNINGS });
+                if (!noWarning && run.today.citations <= warnings) status = t('slip.warning', { n: run.today.citations, max: warnings });
                 else {
                     run.today.dock += CITATION_DOCK; run.docked++;
-                    status = t('slip.docked', { pay: CITATION_DOCK, n: run.docked, max: DISMISS_LIMIT });
+                    status = t(noWarning ? 'capo.caught.status' : 'slip.docked', { pay: CITATION_DOCK, n: run.docked, max: DISMISS_LIMIT });
                 }
             }
             paintSlip(missed, status);
@@ -350,13 +362,27 @@ export const Play = {
             }
         };
         let slipLeft = 0;
+        let capoReaction: { line: string; tone: 'fan' | 'caught' } | null = null;
         const decide = (): void => {
             const fan = s.fan;
             if (!fan) return;
             run.today.fans++;
+            const muchacho = muchachoOf(fan);
+            if (muchacho && muchacho.id !== 'turco') {
+                if (s.stamp === 'approved') {   // let through: no pay and no slip for the flaw, but the police/club may catch it
+                    const { caught } = letThrough(fan);
+                    if (caught) { capoReaction = { line: capoLine('police.caught'), tone: 'caught' }; citation(t('capo.caught'), true); }
+                    else capoReaction = { line: capoLine(`muchacho.${muchacho.id}.approved`), tone: 'fan' };
+                    refreshHud();
+                    return;
+                }
+                denyMuchacho(fan);   // a correct denial: the normal pay and deny bonus below
+                capoReaction = { line: capoLine(`muchacho.${muchacho.id}.denied`), tone: 'caught' };
+            }
             const right = (s.stamp === 'approved') === (fan.flaw === null);
             if (right) {
-                const pay = PAY_PER_FAN + PAY_PER_EXTRA_DOC * Math.max(0, fan.docs.length - 2) + (s.rush ? RUSH_BONUS : 0);
+                const unpaid = s.stamp === 'approved' && unpaidAdmit();   // Sin paga: the shift's first admits pay nothing
+                const pay = unpaid ? 0 : PAY_PER_FAN + PAY_PER_EXTRA_DOC * Math.max(0, fan.docs.length - 2) + (s.rush ? RUSH_BONUS : 0);
                 run.today.pay += pay; run.today.correct++;
                 game.sound.play('coin'); game.sound.play('correct');
                 floatText(`+${pay}`, 70, 120, '#ffd34d');
@@ -546,6 +572,65 @@ export const Play = {
             { opp: day.opponent.name, stadium: stadiumName(), tag: day.derbyKind ? t(day.derbyKind === 'clasico' ? 'tag.clasico' : 'tag.caliente') : '' })));
         if (day.sharedGround) game.after(11, () => shift === s && radioSay(t('radio.shared', { opp: day.opponent.name })));
         refreshHud();
+
+        // ---------------------------------------------------------------- El capo de la barra (capo.ts)
+        const ct = capo.today;
+        const capoToday = ct.day === day.n && s.tut < 0;
+        const requestNote = (): NoteSpec => ({ title: t('capo.title.note'), paras: [capoLine(ct.requestKey ?? 'capo.request.day3', 0)], button: t('capo.ok') });
+        const morningNotes = (): NoteSpec[] => {
+            const notes: NoteSpec[] = [];
+            if (ct.effects.inspeccion) notes.push({ title: t('capo.title.inspection'), paras: [capoLine('police.inspection', 0)], button: t('capo.ok') });
+            if (!ct.plan.length) return notes;
+            if (day.derby) {   // the only time El Turco comes himself
+                notes.push({ title: t('capo.title.window'), paras: [capoLine('turco.day8', 0)], button: t('capo.next') });
+                notes.push({ title: t('capo.title.window'), paras: [capoLine('turco.day8', 1)], button: t('capo.ok') });
+                return notes;
+            }
+            if (ct.intro) notes.push({ title: t('capo.title.note'), paras: [capoLine('capo.intro', 0)], button: t('capo.next') });
+            notes.push(requestNote());
+            return notes;
+        };
+        let noteIcon: Sprite | null = null;
+        if (capoToday && ct.plan.length) noteIcon = game.spawn({ id: 'capo-note', texture: paintNoteIcon(), x: 70, y: 624, layer: 'back', z: 13 });
+        const reopenNote = (): void => {   // the folded note on the desk: today's word again (on the derby, the morning's written request)
+            if (noteOpen()) return;
+            showNotes([{ ...requestNote(), title: t('capo.title.note') }]);
+        };
+        if (capoToday) {
+            const notes = morningNotes();
+            if (notes.length) game.after(0.7, () => {
+                if (shift !== s || s.phase !== 'waiting') return;
+                const turco = day.derby && ct.plan.length ? makeTurco(day) : null;
+                if (turco) {
+                    paintFan(turco);
+                    fanSprite.visible = true; fanSprite.alpha = 0; fanSprite.x = FAN_POS.x + 160; fanSprite.y = FAN_POS.y + 30;
+                    game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: 'easeOutBack' });
+                }
+                showNotes(notes, () => {
+                    s.nextArrive = Math.max(s.nextArrive, 1.2);
+                    if (turco && !s.fan) game.tween.to(fanSprite, { x: FAN_POS.x - 200, alpha: 0 }, { duration: 0.5, ease: 'easeInQuad', onComplete: () => { if (!s.fan) fanSprite.visible = false; } });
+                });
+            });
+            if (ct.effects.inspeccion) game.after(8, () => shift === s && radioSay(t('capo.radio.inspection')));
+        }
+        // the muchachos' tells in the line outside (capoArt.ts): one sprite per muchacho still to come, over his place in the queue
+        const queueTells = new Map<string, { sprite: Sprite; ahead: number }>();
+        const showQueueTells = (): void => {
+            const seen = new Set<string>();
+            const shown = Math.min(6, s.queue);
+            for (const u of upcoming()) {
+                const visible = s.phase !== 'closed' && u.ahead < shown;
+                const old = queueTells.get(u.id);
+                if (!visible) { if (old) { old.sprite.destroy(); queueTells.delete(u.id); } continue; }
+                seen.add(u.id);
+                const q = queue[u.ahead];
+                if (!old || old.ahead !== u.ahead) {
+                    old?.sprite.destroy();
+                    queueTells.set(u.id, { ahead: u.ahead, sprite: game.spawn({ id: 'capo-qtell', texture: queueTell(u.id, u.ahead % 4, day.derby), x: q.x, y: q.y, layer: 'back', z: 3 }) });
+                } else { old.sprite.x = q.x; old.sprite.y = q.y; }
+            }
+            for (const [id, v] of queueTells) if (!seen.has(id)) { v.sprite.destroy(); queueTells.delete(id); }
+        };
         if (booth.openPause) { booth.openPause = false; game.after(0.3, () => { if (game.scenes.current === 'play') game.scenes.push('pause'); }); }
 
         // the Pause menu's language switch: everything already on screen is said again in the new language
@@ -569,6 +654,7 @@ export const Play = {
                 if (Math.abs(x - sp.x) < 55 && Math.abs(y - sp.y) < 62) return { kind: 'stamp', which: w, sx: x, sy: y, moved: false };
             }
             if (Math.abs(x - bookClosed.x) < 75 && Math.abs(y - bookClosed.y) < 55) return { kind: 'tap', sx: x, sy: y, moved: false, tap: toggleBook };
+            if (noteIcon && !under.length && Math.abs(x - noteIcon.x) < 48 && Math.abs(y - noteIcon.y) < 32) return { kind: 'tap', sx: x, sy: y, moved: false, tap: reopenNote };
             if (under.length) return under.sort((a, b) => b.z - a.z)[0].held;
             const b = s.bribe;
             if (b?.alive && !s.bribeTaken && Math.abs(x - b.x) < 45 && Math.abs(y - b.y) < 25) return { kind: 'bribe', sx: x, sy: y, ox: b.x - x, oy: b.y - y, moved: false };
@@ -630,6 +716,7 @@ export const Play = {
             const musicTarget = duckLeft > 0 ? MUSIC_LEVEL.booth * 0.3 : MUSIC_LEVEL.booth;
             if (Math.abs(musicTarget - musicLevel) > 0.002) { musicLevel += (musicTarget - musicLevel) * Math.min(1, dt * 5); setMusicLevel(musicLevel); }
             if (booth.reopenPause) { booth.reopenPause = false; game.scenes.push('pause'); return; }
+            if (noteOpen()) return;   // a note from El Turco (capoNote.ts) is up: the booth waits
             if (game.input.keyPressed('Escape') || game.input.keyPressed('KeyP') || padStart()) { game.scenes.push('pause'); return; }
             if (s.bookOpen) {   // the book's tabs from the keyboard as well
                 if (game.input.keyPressed('ArrowLeft') || game.input.keyPressed('KeyQ')) gotoTab(s.bookTab - 1);
@@ -683,7 +770,7 @@ export const Play = {
                     if (s.clock <= 0) endShift();
                 }
                 s.queueTimer += dt;
-                const every = s.rush ? day.rushEvery : day.arriveEvery;
+                const every = (s.rush ? day.rushEvery : day.arriveEvery) / lineFaster();   // Fila caliente: a busier line
                 if (s.queueTimer >= every) { s.queueTimer = 0; s.queue = Math.min(MAX_QUEUE, s.queue + 1); }
                 if (s.phase === 'waiting' && !s.closing) {
                     s.nextArrive -= dt;
@@ -691,6 +778,7 @@ export const Play = {
                 }
             }
             queue.forEach((q, i) => { q.visible = i < Math.min(6, s.queue); q.y = QUEUE_Y + (i % 2) * 10 + (s.rush ? Math.sin(elapsed * 12 + i) * 3 : 0); });
+            showQueueTells();
 
             // timers for words on screen
             if (bubbleLeft > 0) { bubbleLeft -= dt; if (bubbleLeft <= 0) bubble.visible = false; }
