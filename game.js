@@ -39519,17 +39519,12 @@ var brand = (s) => REAL_CLUBS ? s.replace(/ESTADIO CELESTE/g, stadiumName()).rep
 var DENY_BONUS = 5;
 
 // game/i18n.ts
-var current = "en";
+var current = "es";
 var lang = () => current;
 var idx = () => current === "es" ? 1 : 0;
 function initLang() {
   const saved = game.save.read("lang", "");
-  if (saved === "en" || saved === "es") {
-    current = saved;
-    return;
-  }
-  const nav = typeof navigator !== "undefined" ? navigator.languages?.[0] ?? navigator.language ?? "" : "";
-  current = /^es\b/i.test(nav) ? "es" : "en";
+  current = saved === "en" || saved === "es" ? saved : "es";
 }
 function setLang(l) {
   current = l;
@@ -39538,8 +39533,9 @@ function setLang(l) {
 var toggleLang = () => setLang(current === "es" ? "en" : "es");
 var T2 = {
   // title and menus
-  "title.1": ["STAMP THE", "SELL\xC1 LA"],
-  "title.2": ["BARRA", "BARRA"],
+  "title.full": ["Right of Admission", "Derecho de Admisi\xF3n"],
+  "title.1": ["RIGHT OF", "DERECHO DE"],
+  "title.2": ["ADMISSION", "ADMISI\xD3N"],
   "title.sub": ["A match-day desk at the stadium gate", "El puesto de la puerta, un d\xEDa de partido"],
   "btn.start": ["Start", "Empezar"],
   "btn.how": ["How to Play", "C\xF3mo se juega"],
@@ -43184,8 +43180,8 @@ var Title = {
   enter() {
     const W = game.screen.width;
     game.background.picture("title-art", "cover");
-    game.text(t("title.1"), W / 2, 140, { size: 64, font: "mono-bold", color: "#f4f7fb", stroke: { color: "#0a1a3a", width: 6 } });
-    game.text(t("title.2"), W / 2, 222, { size: 96, font: "mono-bold", color: "#74d0f5", stroke: { color: "#0a1a3a", width: 7 } });
+    game.text(t("title.1"), W / 2, 140, { size: fitSize(t("title.1"), 680, 64, 36), font: "mono-bold", color: "#f4f7fb", stroke: { color: "#0a1a3a", width: 6 } });
+    game.text(t("title.2"), W / 2, 222, { size: fitSize(t("title.2"), 680, 96, 48), font: "mono-bold", color: "#74d0f5", stroke: { color: "#0a1a3a", width: 7 } });
     game.text(t("title.sub"), W / 2, 290, { size: fitSize(t("title.sub"), 680, 20, 12), font: "mono-bold", color: "#ffffff", stroke: { color: "#000000", width: 3 } });
     const start = (tutorial) => newGame(tutorial);
     const seen = game.save.read("tutorial-seen", false);
