@@ -1,9 +1,9 @@
 {
   "name": "Derecho de Admisión",
-  "sourceIdentity": "3d857eaca0f4662b19055378752fab0ae87140054bd6d21777ec4a7df3c9923f",
+  "sourceIdentity": "ca73c6bfc42433154dc1d17c1970537cec73d5ed6ac535791ede33ec2a217259",
   "sources": {
     "game/art.ts": "5136e272d29559eafdc4c07b98ad2652585b31218f8debe93254e30afb8c38a4",
-    "game/artsrc.ts": "6194c1b7305f1d5c176f414bf70d4b1984ad67aca8b694af534eb8147359b9c2",
+    "game/artsrc.ts": "80bad1393ee20cffbb56fd9a3832287ae07e3db59b775efa1a34b2c1829df4fd",
     "game/assets.json": "c40dedd1c1715199ae5e8da45773dd2871f161110812affa807ed3a2f4cc7b55",
     "game/clubs.ts": "d01fdedaf33071c9911bfe9a2845dc930141a324efaa70fdd2e23f8b9ece53c5",
     "game/config.ts": "40083f2c7e8610f0e7357fc99fac6de9db3225843d03d890f14c2781690309e7",
@@ -13,7 +13,7 @@
     "game/desk/layout.ts": "ec64264d3d532c3f00e617311ce51c385f3c9c0d32cc5a18d5db0b18b8adb76b",
     "game/engine.ts": "b4fe0c47b51d478596f6748b559fe37f8fb2ace11744a48629d236c24897b62d",
     "game/fanLines.ts": "6d32ef34eede336b1789f10135a1b7ca370109a3b41831b5a5093c11ad241db2",
-    "game/fans.ts": "78a975a8ee64dd3ec46763f7f2ef05e2c7bc0c6587d21cad5099ff712323209e",
+    "game/fans.ts": "f033c92399f76c0ad243698cf3ac65179cc677928337a6a9ae5095744562f428",
     "game/i18n.ts": "ac8ece07c3a69a1026f057b96db98e68799f0673f592bf1c218a37774cb199f6",
     "game/kits.ts": "da82ec1da34e304f438b9a194c3b8c09415501cf8e58227d87b278fd92e99381",
     "game/main.ts": "a666929d9b321cbefdbca97d787b0c5e7ec27f20073f759495f968795dc6a6ff",
@@ -49,7 +49,7 @@
     "game/node_modules/@phaser-ae/wgsl-glsl/dist/index.js": "7aad8f29ed557e1c7c8ae0b7ebc47b7127fc5abab8aa5de6f7431595fc1f0033",
     "game/node_modules/@phaser-ae/world-screen/dist/index.js": "be127cd033fd23475530e1db5ef19786097bfc6c399e8a6627a140818743eb27",
     "game/node_modules/@phaser-ae/world-side/dist/index.js": "4d2fd7990987741ce81448523fff235fa502f66072eb6166f727ab1e38676375",
-    "game/papers.ts": "850b5829163762647c67e9d3222d00d1ce8ca9d4679c176384cd4696268321f4",
+    "game/papers.ts": "61215ca4dd4236feb1e69bb1d5bd19e3b9e571a0edac09d24a575b1e4c6170f9",
     "game/run.ts": "e7ba121138487792d8f279c52c43962f86d73a58c5c697c9df4c8c432c98d2d8",
     "game/scenes/End.ts": "2c2d5270dc371623524ca2952751f037975fe753d51228392f96c67fb929707a",
     "game/scenes/Ledger.ts": "d8e3ac9f2e69e501729fb3097f95cca13b2e7f74d8c72596469d0938e7e8679c",
@@ -285,7 +285,7 @@
     "assets/audio/thud.m4a": "ea73bb30b9e03bce07746705141563a306ca41c3bc05f16d1cf6c222e9606087",
     "assets/audio/tick.m4a": "68099b263ad138eae46dc89b5957f16e454207ef9c75b752ba0eeac4ad4f2279",
     "assets/audio/whistle.m4a": "394638797a1e4a916e342887b88136b121776438180b943ed7f4aafe4992bfd7",
-    "game.js": "8bf6f40a61c0aa4f903071b02a488c817c1b46d3a4aad98c10e13461e5532a9f",
+    "game.js": "8ea9161c685c0e14b5e9d8f6eab51e99917f823922e25bb16be0da6f03a3f458",
     "index.html": "de2f55c7d7415a0e80820ce75f4e51d586f5caa46c3ea65bf269e9eb4a9074fa",
     "text-shaper.wasm": "67cf5be0116894e5b38038ddbd4fc9b0bf979317b3ecdbd0ece2d67edc960f7d"
   },

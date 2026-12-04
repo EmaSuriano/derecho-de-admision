@@ -41215,6 +41215,39 @@ function tintHomeArt(a, b) {
     bitmaps.set(name, c);
   }
 }
+function clubTinted(name, a, b) {
+  const src = originals.get(name);
+  if (!src || typeof OffscreenCanvas === "undefined") return src;
+  const refV = TINTED[name] ?? 0.86;
+  const ta = rgb3(a), tb = rgb3(b);
+  const c = new OffscreenCanvas(src.width, src.height), cc = c.getContext("2d");
+  cc.drawImage(src, 0, 0);
+  const img = cc.getImageData(0, 0, c.width, c.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const r = d[i], g = d[i + 1], bl = d[i + 2];
+    const mx = deterministicMath.max(r, g, bl), mn = deterministicMath.min(r, g, bl), v = mx / 255, sat = mx === 0 ? 0 : (mx - mn) / mx;
+    if (sat < 0.4) continue;
+    let h;
+    if (mx === r) h = 60 * ((g - bl) / (mx - mn) % 6);
+    else if (mx === g) h = 60 * ((bl - r) / (mx - mn) + 2);
+    else h = 60 * ((r - g) / (mx - mn) + 4);
+    if (h < 0) h += 360;
+    if (h >= 195 && h <= 262) {
+      const k = deterministicMath.min(1.35, v / refV);
+      d[i] = deterministicMath.min(255, ta[0] * k);
+      d[i + 1] = deterministicMath.min(255, ta[1] * k);
+      d[i + 2] = deterministicMath.min(255, ta[2] * k);
+    } else if (h >= 38 && h <= 60 && sat > 0.5) {
+      const k = deterministicMath.min(1.1, v / 0.97);
+      d[i] = deterministicMath.min(255, tb[0] * k);
+      d[i + 1] = deterministicMath.min(255, tb[1] * k);
+      d[i + 2] = deterministicMath.min(255, tb[2] * k);
+    }
+  }
+  cc.putImageData(img, 0, 0);
+  return c;
+}
 
 // game/run.ts
 var DAYS = 8;
@@ -41527,7 +41560,7 @@ var FLAWS = [
     return { kind: "member-old", rule: "member", fields: ["member:renewal", "rule:member"], hidden: false };
   } },
   { kind: "member-crest", from: 3, fits: (f2) => f2.docs.includes("member"), make: (f2) => {
-    f2.papers.member.crest = pick(CLUBS.filter((c) => c.id !== "home")).id;
+    f2.papers.member.crest = pick(CLUBS.filter((c) => c.id !== f2.club)).id;
     return { kind: "member-crest", rule: "member", fields: ["member:crest", "rule:member"], hidden: false };
   } },
   { kind: "no-member", from: 3, fits: (f2) => f2.docs.includes("member"), make: (f2) => {
@@ -41614,7 +41647,8 @@ function makeFan(day, type, flawed, flawKind) {
       faint: false
     },
     ticket: { name, date: day.today, gate: pick(day.gates), section: pick(day.sections), code: code(), crest: "home", club, away: kind === "rival" },
-    member: { name, number: `CEL-${rng().int(1e4, 99999)}`, renewal: day.today + rng().int(20, 400), crest: "home" },
+    member: { name, number: `CEL-${rng().int(1e4, 99999)}`, renewal: day.today + rng().int(20, 400), crest: club },
+    // the club this pass belongs to (home, or an away fan's own club)
     vip: { name, tier: pick(TIERS), host: "J. Riquelme" },
     press: { name, outlet: pick(run.lists.press.length ? run.lists.press : OUTLETS), date: day.today, photo: { ...face } },
     vax: { name, clinic: pick(CLINICS), date: day.today - rng().int(10, 330) }
@@ -41959,7 +41993,8 @@ var isLight2 = (hex4) => {
   const n = parseInt(hex4.slice(1), 16);
   return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255 > 0.6;
 };
-var memberPaper = () => homeNow.slug === "boca" || !REAL_CLUBS ? PAPER.member : clubOf("home").a;
+var memberClub = (crest) => clubOf(crest);
+var memberPaper = (crest) => !REAL_CLUBS || memberClub(crest).crest === "boca" ? PAPER.member : memberClub(crest).a;
 function drawFace(ctx, face, cx, cy, u) {
   const r = (x, y, w, h, c) => {
     ctx.fillStyle = c;
@@ -42100,15 +42135,17 @@ function paintDoc(kind, fan, look) {
   const gold = fade ? "#3a2204a0" : "#2e1a04";
   game.paint(`paper-${kind}`, w, h, (ctx) => {
     ctx.imageSmoothingEnabled = false;
-    if (!blit(ctx, `doc-${kind}`, 0, 0, w, h)) {
-      ctx.fillStyle = PAPER[kind];
+    const memberSrc = kind === "member" && REAL_CLUBS ? memberClub(p.member.crest).crest === "boca" ? originalOf("doc-member") : clubTinted("doc-member", memberClub(p.member.crest).a, memberClub(p.member.crest).b) ?? originalOf("doc-member") : void 0;
+    if (memberSrc) ctx.drawImage(memberSrc, 0, 0, w, h);
+    else if (!blit(ctx, `doc-${kind}`, 0, 0, w, h)) {
+      ctx.fillStyle = kind === "member" ? memberPaper(p.member.crest) : PAPER[kind];
       ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = "#00000080";
       ctx.lineWidth = 2;
       ctx.strokeRect(1, 1, w - 2, h - 2);
     }
     const fl = (key) => FIELDS[kind].find((x) => x.key === key) ?? FIELDS[kind][0];
-    const paper = kind === "member" ? memberPaper() : PAPER[kind];
+    const paper = kind === "member" ? memberPaper(p.member.crest) : PAPER[kind];
     const memberLight = kind === "member" && paper !== PAPER.member && isLight2(paper);
     const capInk = kind === "member" ? memberLight ? "#30303a" : "#c8d8f0" : kind === "vip" ? "#3a2204" : "#40404a";
     const valInk = kind === "member" ? memberLight ? "#101018" : "#ffffff" : kind === "vip" ? gold : ink;
@@ -42183,10 +42220,11 @@ function paintDoc(kind, fan, look) {
       slot("member:name", t("cap.member"), p.member.name.toUpperCase(), 14, false);
       slot("member:number", t("cap.number"), p.member.number, 13, false);
       slot("member:renewal", t("cap.renew"), formatDate(p.member.renewal), 13, false);
-      if (p.member.crest !== "home" || REAL_CLUBS && homeNow.slug !== "boca") {
-        blitCrop(ctx, "doc-member", 176, 46, 4, 70, 190, 46, 62, 70);
+      if (REAL_CLUBS && memberClub(p.member.crest).crest !== "boca") {
+        if (memberSrc) ctx.drawImage(memberSrc, 176, 46, 4, 70, 190, 46, 62, 70);
+        else blitCrop(ctx, "doc-member", 176, 46, 4, 70, 190, 46, 62, 70);
         drawBadge(ctx, 201, 57, 40, 48, p.member.crest, 1);
-        put(ctx, clubOf(p.member.crest).name, 221, 114, 58, 8, memberLight ? "#101018" : "#ffffff", 6, "center");
+        put(ctx, memberClub(p.member.crest).name, 221, 114, 58, 8, memberLight ? "#101018" : "#ffffff", 6, "center");
       }
     } else if (kind === "vip") {
       put(ctx, docTitle("vip"), 16, 31, 108, 13, "#f0c850", 8);
