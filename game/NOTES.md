@@ -1,0 +1,80 @@
+# Stamp the Barra: prototype notes
+
+## How to test it
+- Scenes: `title`, `play` (the Ticket Booth), `ledger` (End-of-Day Family Ledger), `pause`, `end`.
+- Controls: drag papers from the tray (y≈518) onto the desk; tap a paper in the tray to send it to the desk.
+  Tap a field, then a second field (another paper, a rulebook rule, or the fan at the window) to question.
+  Tap or drag the APPROVED (110,1190) / DENIED (610,1190) stamp onto the TICKET (a fan with no ticket, e.g. VIP or press, is stamped on the ID card). Drag a paper back to the tray
+  (or tap the tray) once it is stamped. Drag the Bribe Banknote onto the desk to take it.
+  Rulebook: tap the book (360,1200); tabs are along its top. Pause: Esc / P / pause button / gamepad Start.
+  Gamepad: left stick moves a cursor, hold A to drag, A to select.
+- Debug controls (backquote or `cheat`): autopilot on|off, sim-report <day|clear>, match-day n, screen title|ledger|pause|end, end-screen win|lose,
+  give faster-stamp|desk-lamp, give-money, set-family <partner|parent|child> <healthy|hungry|cold|sick|lost>,
+  spawn-fan home|rival|vip|press|bribe, kickoff-rush, infinite-citations, unlimited-time, free-needs, win-day,
+  lose-citation, end-run. `inspect` reports run + shift state (phase, fan, flaw, docs, tutorial step).
+- Inspect ids: doc-id, doc-ticket, doc-member, doc-vip, doc-press, doc-vax (pictures paper-*), fan, rulebook, book-closed,
+  stamp-approve, stamp-deny, banknote, citation (picture slip), bubble (picture speech).
+
+## Economy (tuned with `cheat autopilot on` + `cheat sim-report <day>`; the clerk model is ~80% accurate)
+- Pay 5 per fan, plus 1 per paper beyond two (PAY_PER_EXTRA_DOC in run.ts, 0 turns it off), +2 in the rush, bribe 15, dock 5.
+- Rent 25, food 5 per family member (15), heat 8/12/16 by day, medicine 10, start savings 5.
+- Nightly surplus of the model clerk, 14 shifts a day (flat +5): d1 +5.6, d2 -5.1, d3 -1.7, d4 -14.1, d5 -14.0, d6 -11.1, d7 -19.0, d8 -11.4.
+  With +1 per extra paper: d1 +5.6, d2 -5.1, d3 +5.7, d4 -1.8, d5 -1.8, d6 +1.6, d7 -8.0, d8 +2.4 (about a third of nights short).
+
+## Assets (all listed in manifest.json `assets`, copied into dist by the build)
+- assets/art/*.png and assets/art/fan/*.png from the Artist; assets/audio/*.ogg from the Song composer.
+- assets.json: `title` pack = title-art + theme (streamed music); `game` pack = every other picture (strips rain 600x360x3,
+  queue-fan 60x110x4, portraits 150x170x5) and the `src-*` binary items (doc-*, bubble, citation, rulebook, fan parts).
+  The `src-*` files are decoded once (artsrc.ts) and drawn UNDER each per-fan painting (papers.ts: paintDoc, paintFan,
+  paintBubble, paintSlip, paintBook), so a redone file swaps in with no code change. The painted pictures are named
+  paper-<kind>, fan, speech, slip and rulebook-open.
+- Sounds: sounds.ts defines every sfx/ambience by URL under its own name; `theme` is music (playTheme/stopTheme on Title and
+  Ledger), `crowd` loops on Play, `roar` is a one-shot.
+- assets.json was written by hand (the project's upload command is a Phaser Pro feature). A `pull` rewrites it: re-add these entries.
+
+## Map
+- main.ts: loads assets.json, then paints placeholders (art.ts) and synth sounds (sounds.ts), registers scenes.
+- art.ts: every fixed picture by name (ART_SIZES). A key present in assets.json is NOT painted, so real art swaps in.
+- sounds.ts: every sound by name; replace a synth spec with a file URL under the same name.
+- papers.ts: per-fan pictures (doc-*, fan, rulebook, bubble, citation) and field rectangles.
+- days.ts: the 8 match days, rulebook tabs and rule texts. fans.ts: fan generation and planted flaws, questioning.
+- run.ts: run state, economy, family upkeep. mute.ts: remembered mute.
+- scenes/Play.ts: the booth (shift clock, queue, rush, drag, stamp, question, citations, guided first shift).
+- scenes/Ledger.ts, End.ts, Title.ts, Pause.ts. desk/layout.ts positions; desk/cursor.ts mouse/touch/gamepad cursor.
+
+## Missing or simplified
+- Only icon-medicine is still a painted placeholder (the Artist did not deliver it). Fonts are the engine's monospace, not a pixel font.
+- No stadium backdrop beside the game on wide desktop windows (letterbox bars).
+- Rules persist from the day they are added (rival ban from day 3 on). Dismissal = 5 docked citations across the run.
+
+## Art v2 (Phase 5)
+- v2 pack replaces v1 (same 53 names); v1 backup in /workspace/stamp-the-barra/art-v1-backup/. Home colours are blue+yellow (club name still CELESTE).
+- Doc cards now carry ghost handwriting: papers.ts `wipe()` patches it with the card's paper colour (PAPER) before the real text; FIELDS are the tap rects (captions use the top CAP_H=11 px). Member card is dark blue so its text is white.
+- Newspaper masthead/headline are drawn in End.ts; Ledger title sits in the green banner (y 90-150) and the stats start at y 178.
+- Desk: turnstile block on the left, plaque text "PUERTA #n" at PLAQUE; desk papers clamp to x >= DESK_LEFT-10+w/2.
+- pad-cursor hotspot is the fingertip (mark offset +10,+16).
+
+
+## v3/v4 additions (Dec 2026)
+- Language: i18n.ts holds every player-facing string as [en, es-AR] pairs (voseo); `t`, `tk`, `tl`, `fitSize`. The title and pause menu have a
+  language button; the first launch follows the browser (es-* means Spanish). Debug: `cheat lang en|es`.
+- REAL_CLUBS (game/config.ts): true = Boca (CABJ) home, River (CARP) rival, Banfield/Lanus/Racing/Colon opponents, real crests (art/crests, loaded as
+  src-crest-* binaries); false = fictional CELESTE and rivals with striped shields. Flip with `node art-sets/switch.mjs on|off` from the repo root
+  (rewrites config.ts, copies art-sets/<real|fiction>/art into game/assets/art, fixes the crest entries in assets.json and manifest.json).
+  The published v3 build has REAL_CLUBS on (Ema accepted the trademark risk).
+- Documents: papers.ts has per-kind layouts measured against the v3 art (FIELDS, wipes with the card's paper colour, photo boxes, STAMP_SPOT per
+  stamp kind). The stamp lands on the ticket (empty area reserved), on the ID for fans with no ticket. The membership card keeps the art's baked
+  home crest and only wipes and redraws it for another club's crest; the citation slip's baked triangle is lifted off and kept as a small icon.
+  Debug: `cheat doc-sheet 0|1` the fan's papers at 2x, `10|11` all six kinds, `12` a membership card with a rival crest, `-1` hides.
+- Rulebook tabs: tap/click a tab, Left/Right or Q/E, or the gamepad bumpers/D-pad left-right. The open book is painted at BOOK_RES 1.8 because a
+  painting over 1024 px is an own texture that cannot be repainted in place.
+- Music: one theme from the title through the shifts (sounds.ts MUSIC_LEVEL, ducked under the rush roar); assets/audio/*.m4a.
+- UI skin: uitheme.ts is the Crypt theme (crimson stone, gold rims, Cinzel/Lora) built on the free ui-texture-stone pack; main.ts loads it.
+- v5 (Dec 2026): `playTheme` / `setMusicLevel` / `stopTheme` swallow errors so a missing or undecodable theme cannot stall the boot screen; the game opens muted instead. SFX and ambience URLs in `defineSounds` are absolute (resolved against `game.assets.baseURL` / `import.meta.url`), same as the title-pack theme fix.
+
+## v6 - favorite club and stadium
+- clubs.ts: 22 pickable clubs (crest + Ema's stadium list): slug, name, stadium, capacity, province, rival (Clasico / Partido caliente). Tiers <30k small, 30-50k mid, >50k large: spawn and rush x0.9/1.0/1.15, rent 22/25/28.
+- scenes/TeamSelect.ts after New Game: crest grid, detail panel, double-tap or Confirm. Club saved with the run. Cheat: `club <slug> [day]`.
+- The slot id 'home' is the chosen club; the art is tinted at runtime (blue = a, gold = b). brand() rewrites CELESTE/ESTADIO CELESTE.
+- Days 1-7 other crest clubs (no repeats, never the rival); day 8 derby. Away tickets days 1-2; away ban from day 3. Forged ticket crest from day 2. Shared-ground twist only Estudiantes/Gimnasia on day 8.
+- Known: title art and rulebook cover still baked Boca blue.

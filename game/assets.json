@@ -1,0 +1,575 @@
+{
+  "baseURL": "",
+  "packs": {
+    "title": [
+      {
+        "kind": "image",
+        "key": "title-art",
+        "url": "assets/art/title-art.png"
+      },
+      {
+        "kind": "audio",
+        "key": "theme",
+        "url": "assets/audio/theme.m4a",
+        "stream": true
+      }
+    ],
+    "game": [
+      {
+        "kind": "image",
+        "key": "arrow",
+        "url": "assets/art/arrow.png"
+      },
+      {
+        "kind": "image",
+        "key": "banknote",
+        "url": "assets/art/banknote.png"
+      },
+      {
+        "kind": "image",
+        "key": "book-closed",
+        "url": "assets/art/book-closed.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-bubble",
+        "url": "assets/art/bubble.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-citation",
+        "url": "assets/art/citation.png"
+      },
+      {
+        "kind": "image",
+        "key": "clock",
+        "url": "assets/art/clock.png"
+      },
+      {
+        "kind": "image",
+        "key": "coin",
+        "url": "assets/art/coin.png"
+      },
+      {
+        "kind": "image",
+        "key": "desk",
+        "url": "assets/art/desk.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-doc-id",
+        "url": "assets/art/doc-id.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-doc-member",
+        "url": "assets/art/doc-member.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-doc-press",
+        "url": "assets/art/doc-press.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-doc-ticket",
+        "url": "assets/art/doc-ticket.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-doc-vax",
+        "url": "assets/art/doc-vax.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-doc-vip",
+        "url": "assets/art/doc-vip.png"
+      },
+      {
+        "kind": "image",
+        "key": "hud-bar",
+        "url": "assets/art/hud-bar.png"
+      },
+      {
+        "kind": "image",
+        "key": "icon-food",
+        "url": "assets/art/icon-food.png"
+      },
+      {
+        "kind": "image",
+        "key": "icon-heat",
+        "url": "assets/art/icon-heat.png"
+      },
+      {
+        "kind": "image",
+        "key": "icon-rent",
+        "url": "assets/art/icon-rent.png"
+      },
+      {
+        "kind": "image",
+        "key": "lamp",
+        "url": "assets/art/lamp.png"
+      },
+      {
+        "kind": "image",
+        "key": "lamp-glow",
+        "url": "assets/art/lamp-glow.png"
+      },
+      {
+        "kind": "image",
+        "key": "ledger-paper",
+        "url": "assets/art/ledger-paper.png"
+      },
+      {
+        "kind": "image",
+        "key": "newspaper",
+        "url": "assets/art/newspaper.png"
+      },
+      {
+        "kind": "image",
+        "key": "pad-approve",
+        "url": "assets/art/pad-approve.png"
+      },
+      {
+        "kind": "image",
+        "key": "pad-cursor",
+        "url": "assets/art/pad-cursor.png"
+      },
+      {
+        "kind": "image",
+        "key": "pad-deny",
+        "url": "assets/art/pad-deny.png"
+      },
+      {
+        "kind": "image",
+        "key": "portrait-child",
+        "url": "assets/art/portrait-child.png",
+        "w": 150,
+        "h": 170,
+        "cols": 5
+      },
+      {
+        "kind": "image",
+        "key": "portrait-parent",
+        "url": "assets/art/portrait-parent.png",
+        "w": 150,
+        "h": 170,
+        "cols": 5
+      },
+      {
+        "kind": "image",
+        "key": "portrait-partner",
+        "url": "assets/art/portrait-partner.png",
+        "w": 150,
+        "h": 170,
+        "cols": 5
+      },
+      {
+        "kind": "image",
+        "key": "printer",
+        "url": "assets/art/printer.png"
+      },
+      {
+        "kind": "image",
+        "key": "queue-fan",
+        "url": "assets/art/queue-fan.png",
+        "w": 60,
+        "h": 110,
+        "cols": 4
+      },
+      {
+        "kind": "image",
+        "key": "radio",
+        "url": "assets/art/radio.png"
+      },
+      {
+        "kind": "image",
+        "key": "rain",
+        "url": "assets/art/rain.png",
+        "w": 600,
+        "h": 360,
+        "cols": 3
+      },
+      {
+        "kind": "binary",
+        "key": "src-rulebook",
+        "url": "assets/art/rulebook.png"
+      },
+      {
+        "kind": "image",
+        "key": "stamp-approve",
+        "url": "assets/art/stamp-approve.png"
+      },
+      {
+        "kind": "image",
+        "key": "stamp-deny",
+        "url": "assets/art/stamp-deny.png"
+      },
+      {
+        "kind": "image",
+        "key": "view-dusk",
+        "url": "assets/art/view-dusk.png"
+      },
+      {
+        "kind": "image",
+        "key": "view-rain",
+        "url": "assets/art/view-rain.png"
+      },
+      {
+        "kind": "image",
+        "key": "view-sunny",
+        "url": "assets/art/view-sunny.png"
+      },
+      {
+        "kind": "image",
+        "key": "warn",
+        "url": "assets/art/warn.png"
+      },
+      {
+        "kind": "image",
+        "key": "window-frame",
+        "url": "assets/art/window-frame.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-body-home",
+        "url": "assets/art/fan/fan-body-home.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-body-press",
+        "url": "assets/art/fan/fan-body-press.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-body-rival",
+        "url": "assets/art/fan/fan-body-rival.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-body-vip",
+        "url": "assets/art/fan/fan-body-vip.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-1",
+        "url": "assets/art/fan/fan-face-1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-2",
+        "url": "assets/art/fan/fan-face-2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-3",
+        "url": "assets/art/fan/fan-face-3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-4",
+        "url": "assets/art/fan/fan-face-4.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-1",
+        "url": "assets/art/fan/fan-hair-1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-2",
+        "url": "assets/art/fan/fan-hair-2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-3",
+        "url": "assets/art/fan/fan-hair-3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-4",
+        "url": "assets/art/fan/fan-hair-4.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-aldosivi",
+        "url": "assets/art/crests/aldosivi.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-aldosivi",
+        "url": "assets/art/crests/small/aldosivi.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-argentinos",
+        "url": "assets/art/crests/argentinos.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-argentinos",
+        "url": "assets/art/crests/small/argentinos.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-arsenal",
+        "url": "assets/art/crests/arsenal.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-arsenal",
+        "url": "assets/art/crests/small/arsenal.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-atletico-tucuman",
+        "url": "assets/art/crests/atletico-tucuman.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-atletico-tucuman",
+        "url": "assets/art/crests/small/atletico-tucuman.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-banfield",
+        "url": "assets/art/crests/banfield.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-banfield",
+        "url": "assets/art/crests/small/banfield.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-boca",
+        "url": "assets/art/crests/boca.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-boca",
+        "url": "assets/art/crests/small/boca.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-central-cordoba",
+        "url": "assets/art/crests/central-cordoba.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-central-cordoba",
+        "url": "assets/art/crests/small/central-cordoba.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-colon",
+        "url": "assets/art/crests/colon.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-colon",
+        "url": "assets/art/crests/small/colon.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-defensa",
+        "url": "assets/art/crests/defensa.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-defensa",
+        "url": "assets/art/crests/small/defensa.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-estudiantes",
+        "url": "assets/art/crests/estudiantes.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-estudiantes",
+        "url": "assets/art/crests/small/estudiantes.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-gimnasia",
+        "url": "assets/art/crests/gimnasia.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-gimnasia",
+        "url": "assets/art/crests/small/gimnasia.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-godoy-cruz",
+        "url": "assets/art/crests/godoy-cruz.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-godoy-cruz",
+        "url": "assets/art/crests/small/godoy-cruz.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-huracan",
+        "url": "assets/art/crests/huracan.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-huracan",
+        "url": "assets/art/crests/small/huracan.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-independiente",
+        "url": "assets/art/crests/independiente.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-independiente",
+        "url": "assets/art/crests/small/independiente.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-lanus",
+        "url": "assets/art/crests/lanus.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-lanus",
+        "url": "assets/art/crests/small/lanus.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-newells",
+        "url": "assets/art/crests/newells.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-newells",
+        "url": "assets/art/crests/small/newells.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-patronato",
+        "url": "assets/art/crests/patronato.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-patronato",
+        "url": "assets/art/crests/small/patronato.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-platense",
+        "url": "assets/art/crests/platense.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-platense",
+        "url": "assets/art/crests/small/platense.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-racing",
+        "url": "assets/art/crests/racing.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-racing",
+        "url": "assets/art/crests/small/racing.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-river",
+        "url": "assets/art/crests/river.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-river",
+        "url": "assets/art/crests/small/river.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-rosario-central",
+        "url": "assets/art/crests/rosario-central.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-rosario-central",
+        "url": "assets/art/crests/small/rosario-central.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-san-lorenzo",
+        "url": "assets/art/crests/san-lorenzo.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-san-lorenzo",
+        "url": "assets/art/crests/small/san-lorenzo.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-sarmiento",
+        "url": "assets/art/crests/sarmiento.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-sarmiento",
+        "url": "assets/art/crests/small/sarmiento.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-talleres",
+        "url": "assets/art/crests/talleres.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-talleres",
+        "url": "assets/art/crests/small/talleres.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-union",
+        "url": "assets/art/crests/union.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-union",
+        "url": "assets/art/crests/small/union.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-velez",
+        "url": "assets/art/crests/velez.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-crest-s-velez",
+        "url": "assets/art/crests/small/velez.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-view-sunny",
+        "url": "assets/art/view-sunny.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-view-dusk",
+        "url": "assets/art/view-dusk.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-view-rain",
+        "url": "assets/art/view-rain.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-queue-fan",
+        "url": "assets/art/queue-fan.png"
+      }
+    ]
+  }
+}

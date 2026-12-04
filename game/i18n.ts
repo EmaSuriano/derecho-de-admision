@@ -1,0 +1,312 @@
+// Every player-facing word, in English and in Spanish as spoken in Argentina (es-AR: voseo, hinchada, socio, DNI, fecha...).
+// Each entry is [en, es]; `{name}` marks a value filled in by t(). The language is remembered like mute, and defaults to the
+// browser's: any Spanish (es-*) becomes es-AR, everything else English.
+import { game } from './engine.js';
+import { brand } from './config.js';
+
+export type Lang = 'en' | 'es';
+let current: Lang = 'en';
+
+export const lang = (): Lang => current;
+const idx = (): 0 | 1 => (current === 'es' ? 1 : 0);
+
+/** The saved language, else the browser's (es-* gives es-AR), else English. Call once at boot. */
+export function initLang(): void
+{
+    const saved = game.save.read<string>('lang', '');
+    if (saved === 'en' || saved === 'es') { current = saved; return; }
+    const nav = typeof navigator !== 'undefined' ? (navigator.languages?.[0] ?? navigator.language ?? '') : '';
+    current = /^es\b/i.test(nav) ? 'es' : 'en';
+}
+export function setLang(l: Lang): void { current = l; game.save.write('lang', l); }
+export const toggleLang = (): void => setLang(current === 'es' ? 'en' : 'es');
+
+const T = {
+    // title and menus
+    'title.1': ['STAMP THE', 'SELLÁ LA'],
+    'title.2': ['BARRA', 'BARRA'],
+    'title.sub': ['A match-day desk at the stadium gate', 'El puesto de la puerta, un día de partido'],
+    'btn.start': ['Start', 'Empezar'],
+    'btn.how': ['How to Play', 'Cómo se juega'],
+    'teams.title': ['CHOOSE YOUR CLUB', 'ELEGÍ TU CLUB'],
+    'teams.sub': ["Your gate is your club's stadium", 'Tu puerta es la cancha de tu club'],
+    'teams.confirm': ['Confirm', 'Confirmar'],
+    'teams.back': ['Back', 'Volver'],
+    'teams.capacity': ['Capacity {n} · {province}', 'Capacidad {n} · {province}'],
+    'teams.rival': ['Day 8 derby: {rival} · {tag}', 'Fecha 8: {rival} · {tag}'],
+    'teams.small': ['Small ground: a lighter line, rent {rent}', 'Cancha chica: fila más tranquila, alquiler {rent}'],
+    'teams.mid': ['Mid-size ground: a steady line, rent {rent}', 'Cancha mediana: fila normal, alquiler {rent}'],
+    'teams.large': ['Big ground: a denser line, rent {rent}', 'Cancha grande: fila más densa, alquiler {rent}'],
+    'tag.clasico': ['CLÁSICO', 'CLÁSICO'],
+    'tag.caliente': ['HOT MATCH', 'PARTIDO CALIENTE'],
+    'ticket.away': ['AWAY', 'VISITA'],
+    'btn.mute': ['Mute', 'Silencio'],
+    'btn.lang': ['Español (AR)', 'English'],
+    'pause.title': ['Paused', 'Pausa'],
+    'pause.resume': ['Resume', 'Seguir'],
+    'pause.restart': ['Restart Run', 'Empezar de nuevo'],
+    // booth hud
+    'hud.day': ['DAY {n}', 'FECHA {n}'],
+    'hud.saved': ['SAVED {n}', 'AHORRO {n}'],
+    'plaque.gate': ['GATE', 'PUERTA'],
+    'day.1': ['Opening Fixture', 'Fecha inaugural'],
+    'day.2': ['Midweek Qualifier', 'Clasificatorio de media semana'],
+    'day.3': ['Away Ban Begins', 'Arranca la veda visitante'],
+    'day.4': ['Cup Quarterfinal', 'Cuartos de final de Copa'],
+    'day.5': ['Rival Club Night', 'Noche de club rival'],
+    'day.6': ['VIP Showcase', 'Noche de palcos VIP'],
+    'day.7': ['Semifinal Clash', 'Semifinal'],
+    'day.8': ['The Derby Final', 'El clásico final'],
+    // clubs' colours (in the rules and on the fixture card)
+    'colors.home': ['blue-and-yellow', 'azul y amarillo'],
+    'colors.rojinegro': ['red-and-black', 'rojo y negro'],
+    'colors.verdinegro': ['green-and-black', 'verde y negro'],
+    'colors.granate': ['maroon-and-white', 'granate y blanco'],
+    'colors.aurinegro': ['yellow-and-black', 'amarillo y negro'],
+    'colors.naranja': ['orange-and-white', 'naranja y blanco'],
+    // rulebook
+    'tab.ENTRY': ['ENTRY', 'ENTRADA'],
+    'tab.GATES': ['GATES', 'PUERTAS'],
+    'tab.DERBY': ['DERBY', 'CLÁSICO'],
+    'tab.HEALTH': ['HEALTH', 'SALUD'],
+    'tab.VIP': ['VIP', 'VIP'],
+    'tab.PRESS': ['PRESS', 'PRENSA'],
+    'tab.FORGERY': ['FORGERY', 'TRUCHOS'],
+    'tab.FINAL': ['FINAL', 'FINAL'],
+    'book.page': ['DAY {n} · {title}', 'FECHA {n} · {title}'],
+    'book.hint': ['Tap a rule and a paper to question', 'Tocá una regla y un papel para preguntar'],
+    'book.ban': ['{opp} FANS BARRED ({colors})', 'NO ENTRA LA HINCHADA DE {opp} ({colors})'],
+    'book.banDerby': ['DERBY FINAL · {opp} FANS BARRED ({colors})', 'CLÁSICO FINAL · NO ENTRA {opp} ({colors})'],
+    'book.noban': ['{date} · NO AWAY BAN YET', '{date} · TODAVÍA SIN VEDA A VISITANTES'],
+    'rule.basic-docs': ['Every fan shows a NATIONAL ID CARD and a MATCH TICKET. VIP guests and press show their own pass instead of a ticket.',
+        'Todo hincha muestra su DNI y su ENTRADA. Los invitados VIP y la prensa muestran su pase propio en lugar de la entrada.'],
+    'rule.ticket-date': ["Tickets must be for today's match: {date}.", 'La entrada tiene que ser para el partido de hoy: {date}.'],
+    'rule.id-expiry': ['ID cards must not be expired.', 'El DNI no puede estar vencido.'],
+    'rule.names': ['The name must match on every paper.', 'El nombre tiene que coincidir en todos los papeles.'],
+    'rule.photo': ["The ID photo must match the fan's face.", 'La foto del DNI tiene que ser la de la persona.'],
+    'rule.gates': ['Gates open today: {gates}. Other gates are closed.', 'Puertas abiertas hoy: {gates}. Las demás están cerradas.'],
+    'rule.rival-ban': ["Away fans of today's opponent, {opp}, are barred: no {opp} badge on the ID, no {colors} jersey, no {opp} on the ticket's club line. Other clubs' fans may enter.",
+        'No entran los visitantes de {opp}, el rival de hoy: ni escudo de {opp} en el DNI, ni camiseta {colors}, ni {opp} en la línea de club de la entrada. Los hinchas de otros clubes pueden pasar.'],
+    'rule.ticket-crest': ["Every ticket carries the CELESTE crest. A ticket with another club's crest is forged.",
+        'Toda entrada lleva el escudo de CELESTE. Una entrada con el escudo de otro club es trucha.'],
+    'rule.vax': ['A VACCINATION CARD is required, with a dose on or after {date}.', 'Se pide el CARNET DE VACUNACIÓN, con una dosis desde el {date} en adelante.'],
+    'rule.member': ['General fans need a CLUB MEMBERSHIP PASS: renewal date not passed, CELESTE crest.',
+        'El hincha local necesita el CARNET DE SOCIO: cuota al día y escudo de CELESTE.'],
+    'rule.guest-list': ['VIP guest list: {list}.', 'Lista de invitados VIP: {list}.'],
+    'rule.press-list': ['Press outlets today: {list}. Credential date must be today.', 'Medios acreditados hoy: {list}. La credencial tiene que ser de hoy.'],
+    'rule.city-ban': ['IDs issued in CORDOBA are suspended (forgeries).', 'Los DNI emitidos en CORDOBA están suspendidos (son truchos).'],
+    'rule.sections': ['Final day: only sections NORTE and SUR are open.', 'Es la final: solo están abiertas las populares NORTE y SUR.'],
+    // what a citation slip says the player missed
+    'short.basic-docs': ['Missing a required paper', 'Faltaba un papel obligatorio'],
+    'short.ticket-date': ['Ticket not for today', 'Entrada de otro partido'],
+    'short.id-expiry': ['Expired ID card', 'DNI vencido'],
+    'short.names': ['Names did not match', 'Los nombres no coinciden'],
+    'short.photo': ['Photo did not match', 'La foto no coincide'],
+    'short.gates': ['Gate closed today', 'Puerta cerrada hoy'],
+    'short.ticket-crest': ['Forged ticket crest', 'Escudo trucho en la entrada'],
+    'short.rival-ban': ['Barred away fan', 'Visitante vetado'],
+    'short.vax': ['Vaccination not valid', 'Vacunación no válida'],
+    'short.member': ['Membership not valid', 'Carnet de socio inválido'],
+    'short.guest-list': ['VIP not on guest list', 'VIP que no estaba en la lista'],
+    'short.press-list': ['Press credential not valid', 'Credencial de prensa inválida'],
+    'short.city-ban': ['Suspended issuing city', 'Ciudad de emisión suspendida'],
+    'short.sections': ['Section closed today', 'Sector cerrado hoy'],
+    'slip.title': ['CITATION', 'ACTA'],
+    'slip.missed': ['Missed: {rule}', 'Se te pasó: {rule}'],
+    'slip.wrongDeny': ['Denied a fan with valid papers', 'Rechazaste a un hincha con los papeles en regla'],
+    'slip.debug': ['Missed: a rule (debug)', 'Se te pasó: una regla (debug)'],
+    'slip.warning': ['WARNING {n} OF {max}', 'ADVERTENCIA {n} DE {max}'],
+    'slip.docked': ['WAGES DOCKED -{pay}  STRIKE {n}/{max}', 'DESCUENTO -{pay}  FALTA {n}/{max}'],
+    'slip.practice': ['PRACTICE: NOT COUNTED', 'PRÁCTICA: NO CUENTA'],
+    'slip.test': ['TEST MODE: NOT COUNTED', 'MODO PRUEBA: NO CUENTA'],
+    // papers
+    'stamp.approved': ['APPROVED', 'APROBADO'],
+    'stamp.denied': ['DENIED', 'RECHAZADO'],
+    'doc.id': ['NATIONAL ID CARD', 'DNI · DOCUMENTO'],
+    'doc.ticket': ['MATCH TICKET', 'ENTRADA'],
+    'doc.member': ['CLUB MEMBERSHIP PASS', 'CARNET DE SOCIO'],
+    'doc.vip': ['VIP GUEST PASS', 'PASE VIP'],
+    'doc.press': ['PRESS CREDENTIAL', 'CREDENCIAL DE PRENSA'],
+    'doc.vax': ['VACCINATION CARD', 'CARNET DE VACUNACIÓN'],
+    'cap.name': ['NAME', 'NOMBRE'],
+    'cap.born': ['BORN', 'NACIÓ'],
+    'cap.city': ['ISSUED IN', 'EMITIDO EN'],
+    'cap.expires': ['EXPIRES', 'VENCE'],
+    'cap.holder': ['HOLDER', 'TITULAR'],
+    'cap.match': ['MATCH', 'FECHA'],
+    'cap.gate': ['GATE', 'PUERTA'],
+    'cap.section': ['SECTION', 'SECTOR'],
+    'cap.member': ['MEMBER', 'SOCIO'],
+    'cap.number': ['NUMBER', 'N° SOCIO'],
+    'cap.renew': ['RENEW BY', 'RENOVAR ANTES'],
+    'cap.guest': ['GUEST', 'INVITADO'],
+    'cap.access': ['ACCESS', 'ACCESO'],
+    'cap.host': ['HOST', 'ANFITRIÓN'],
+    'cap.reporter': ['REPORTER', 'PERIODISTA'],
+    'cap.outlet': ['OUTLET', 'MEDIO'],
+    'cap.valid': ['VALID ON', 'VÁLIDA EL'],
+    'cap.clinic': ['CLINIC', 'CLÍNICA'],
+    'cap.dose': ['LAST DOSE', 'ÚLT. DOSIS'],
+    'tier.GOLD': ['GOLD', 'ORO'],
+    'tier.PLATINUM': ['PLATINUM', 'PLATINO'],
+    'tier.PALCO': ['PALCO', 'PALCO'],
+    // booth messages
+    'banner.day': ['MATCH DAY {n}', 'FECHA {n}'],
+    'banner.dismissed': ['YOU ARE DISMISSED', '¡TE DESPIDIERON!'],
+    'banner.rush': ['KICKOFF RUSH!', '¡LLEGA LA AVALANCHA!'],
+    'banner.closed': ['GATE CLOSED', 'PUERTAS CERRADAS'],
+    'banner.shift': ['THE SHIFT IS ON!', '¡A LABURAR!'],
+    'radio.rush': ['RADIO: KICKOFF RUSH! The crowd is surging at the gates!', 'RADIO: ¡Avalancha! ¡La hinchada se viene encima de las puertas!'],
+    'radio.closed': ['RADIO: The gates are closed! Kickoff!', 'RADIO: ¡Se cierran las puertas! ¡Arranca el partido!'],
+    'radio.welcome': ['RADIO: Gates open! {pay} coins a fan, +1 per paper past two. Earn rent, food and heat tonight.',
+        'RADIO: ¡Abren las puertas! {pay} monedas por hincha, +1 por papel extra. Hoy hay que juntar para el alquiler.'],
+    'radio.newtab': ['RADIO: New rule tab today: {tab}. Check the rulebook!', 'RADIO: Pestaña nueva hoy: {tab}. ¡Mirá el reglamento!'],
+    'radio.fixture': ['RADIO: Today at {stadium}: CELESTE vs {opp}. Their fans are barred!', 'RADIO: Hoy en {stadium}: CELESTE vs {opp}. ¡Su hinchada no entra!'],
+    'radio.fixtureOpen': ['RADIO: Today at {stadium}: CELESTE vs {opp}. Their fans may come in, away sector.', 'RADIO: Hoy en {stadium}: CELESTE vs {opp}. Su hinchada puede entrar, sector visitante.'],
+    'radio.fixtureDerby': ['RADIO: {tag} at {stadium}: CELESTE vs {opp}. Their fans are barred!', 'RADIO: {tag} en {stadium}: CELESTE vs {opp}. ¡Su hinchada no entra!'],
+    'radio.shared': ['RADIO: {opp} plays at this ground too! Check the club line on every ticket.', 'RADIO: ¡{opp} también juega en esta cancha! Fijate en la línea de club de cada entrada.'],
+    'hint.ticketfirst': ['Put the ticket on the desk first', 'Primero poné la entrada en el escritorio'],
+    'hint.ticketstamped': ['The ticket is already stamped. Slide the papers back', 'La entrada ya está sellada. Devolvé los papeles'],
+    'hint.ticketstampfirst': ['Stamp the ticket before sliding the papers back', 'Sellá la entrada antes de devolver los papeles'],
+    'hint.idfirst': ['No ticket: put the ID card on the desk first', 'Sin entrada: primero poné el DNI en el escritorio'],
+    'hint.stamped': ['The ID is stamped. Slide the papers back', 'El DNI está sellado. Devolvé los papeles'],
+    'hint.stampfirst': ['No ticket: stamp the ID card before sliding the papers back', 'Sin entrada: sellá el DNI antes de devolver los papeles'],
+    'hint.bribe': ['Drag the banknote onto the desk to take it', 'Arrastrá el billete al escritorio para quedártelo'],
+    'hint.last': ['Last fan! Finish them and the gate closes', '¡Último hincha! Atendelo y se cierran las puertas'],
+    'float.bribe': ['+{n} BRIBE', '+{n} COIMA'],
+    'tut.1': ['Drag the papers from the tray onto the desk', 'Arrastrá los papeles de la bandeja al escritorio'],
+    'tut.2': ["Tap the Daily Rulebook: today's fixture and rules are inside", 'Tocá el Reglamento del día: adentro está el fixture y las reglas'],
+    'tut.3': ['These papers are fine. Press the green APPROVED stamp: it lands on the ticket', 'Estos papeles están bien. Tocá el sello verde de APROBADO: cae sobre la entrada'],
+    'tut.4': ['Drag a paper back up to the tray to let the fan in', 'Arrastrá un papel hacia la bandeja para dejar pasar al hincha'],
+    'tut.5': ["This fan's names don't match. Tap the name on the ID, then the name on the ticket",
+        'A este hincha no le coinciden los nombres. Tocá el nombre del DNI y después el de la entrada'],
+    'tut.6': ['Caught! Now stamp DENIED on the ticket and slide the papers back', '¡Lo descubriste! Ahora sellá RECHAZADO en la entrada y devolvé los papeles'],
+    // night ledger
+    'ledger.title': ['END OF DAY {n} · {name}', 'FIN DE LA FECHA {n} · {name}'],
+    'ledger.pay': ['PAY EARNED', 'LO QUE GANASTE'],
+    'ledger.bribes': ['BRIBES', 'COIMAS'],
+    'ledger.citations': ['CITATIONS ({n})', 'ACTAS ({n})'],
+    'ledger.strikes': ['STRIKES (DISMISSED AT {max})', 'FALTAS (DESPIDO A LAS {max})'],
+    'ledger.handled': ['FANS HANDLED {n} · RIGHT {ok}', 'HINCHAS ATENDIDOS {n} · BIEN {ok}'],
+    'ledger.savings': ['SAVINGS', 'AHORROS'],
+    'ledger.tonight': ['TONIGHT', 'ESTA NOCHE'],
+    'ledger.left': ['LEFT AFTER BILLS: {n}', 'TE QUEDA: {n}'],
+    'need.rent': ['RENT', 'ALQUILER'],
+    'need.food': ['FOOD', 'COMIDA'],
+    'need.heat': ['HEAT', 'ESTUFA'],
+    'ledger.medicine': ['MEDICINE  {n}', 'REMEDIOS  {n}'],
+    'ledger.nomed': ['MEDICINE (NO ONE IS SICK)', 'REMEDIOS (NADIE ESTÁ ENFERMO)'],
+    'ledger.evict3': ['NO RENT = EVICTION. THE RUN ENDS TONIGHT.', 'SIN ALQUILER = DESALOJO. SE TERMINA LA PARTIDA.'],
+    'ledger.evict2': ['Rent missed twice in a row: everyone suffers. A third night is eviction.', 'Dos noches sin alquiler: sufren todos. A la tercera, te desalojan.'],
+    'ledger.evict1': ['Rent missed tonight: the landlord will be back.', 'Sin alquiler esta noche: el dueño va a volver.'],
+    'ledger.family': ['THE FAMILY', 'LA FAMILIA'],
+    'ledger.upgrades': ['BOOTH UPGRADES', 'MEJORAS DEL PUESTO'],
+    'up.faster-stamp': ['Faster Stamp', 'Sello rápido'],
+    'up.desk-lamp': ['Desk Lamp', 'Lámpara'],
+    'ledger.continue': ['Continue', 'Seguir'],
+    'ledger.finish': ['Finish the season', 'Terminar la temporada'],
+    // the family
+    'who.partner': ['Partner', 'Tu pareja'],
+    'who.parent': ['Mother', 'Mamá'],
+    'who.child': ['Son', 'El nene'],
+    'state.healthy': ['HEALTHY', 'BIEN'],
+    'state.hungry': ['HUNGRY', 'CON HAMBRE'],
+    'state.cold': ['COLD', 'CON FRÍO'],
+    'state.sick': ['SICK', 'MUY MAL'],
+    'state.lost': ['LOST', 'SE FUE'],
+    'note.healthy.child': ['Son: "Can we watch the final?"', 'El nene: "¿Vamos a ver la final?"'],
+    'note.healthy': ['{who} is well.', '{who} está bien.'],
+    'note.hungry.child': ['Son is hungry again.', 'El nene tiene hambre otra vez.'],
+    'note.hungry': ['{who} skipped dinner.', '{who} se salteó la cena.'],
+    'note.cold.parent': ['Mother shivers by the stove.', 'Mamá tirita al lado de la estufa.'],
+    'note.cold': ['{who} is cold.', '{who} tiene frío.'],
+    'note.sick': ['{who} is sick. Needs medicine.', '{who} está mal. Necesita remedios.'],
+    'note.lost': ['{who} is lost.', '{who} se fue.'],
+    'night.gone': ['{who} is gone. The house is quieter now.', '{who} ya no está. La casa quedó en silencio.'],
+    'night.needmed': ['{who} needs medicine to get better.', '{who} necesita remedios para mejorar.'],
+    'night.evict': ['Three nights without rent. The landlord changed the locks.', 'Tres noches sin alquiler. El dueño te cambió la cerradura.'],
+    'night.final': ['Final warning: pay rent tomorrow or lose the house. Everyone feels it.', 'Última advertencia: pagá el alquiler mañana o perdés la casa. Lo sienten todos.'],
+    'night.knock': ['The landlord knocked twice tonight.', 'El dueño golpeó la puerta dos veces esta noche.'],
+    // the end screen newspaper
+    'end.paper': ['LA GACETA DEL BARRA', 'LA GACETA DE LA BARRA'],
+    'end.edition': ['MATCH DAY {n} EDITION · ESTADIO CELESTE', 'EDICIÓN DE LA FECHA {n} · ESTADIO CELESTE'],
+    'end.head.win': ['BOOTH CLERK SURVIVES THE SEASON', 'EL BOLETERO AGUANTÓ TODA LA TEMPORADA'],
+    'end.head.dismissed': ['BOOTH CLERK DISMISSED', 'DESPIDEN AL BOLETERO'],
+    'end.head.evicted': ['FAMILY EVICTED FROM THEIR HOME', 'DESALOJAN A UNA FAMILIA DE SU CASA'],
+    'end.head.family': ['A FAMILY LOST TO THE SEASON', 'UNA FAMILIA QUEDÓ DESHECHA'],
+    'end.sub.win': ['Eight match days, and the gate held.', 'Ocho fechas, y la puerta aguantó.'],
+    'end.sub.dismissed': ['Too many citations at the gate.', 'Demasiadas actas en la puerta.'],
+    'end.sub.evicted': ['Three nights without rent. The landlord changed the locks.', 'Tres noches sin alquiler. El dueño cambió la cerradura.'],
+    'end.sub.family': ['No one was left at home.', 'No quedó nadie en casa.'],
+    'end.savings': ['SAVINGS: {n}', 'AHORROS: {n}'],
+    'end.citations': ['CITATIONS: {n}', 'ACTAS: {n}'],
+    'end.days': ['DAYS WORKED: {n}', 'FECHAS TRABAJADAS: {n}'],
+    'end.score': ['SCORE (MONEY SAVED): {n}', 'PUNTAJE (PLATA AHORRADA): {n}'],
+    'end.again': ['Play again', 'Jugar de nuevo'],
+    'confess.expired-id': ['Expired? I never look at that date...', '¿Vencido? Nunca me fijo en esa fecha...'],
+    'confess.ticket-date': ['Wrong match? My cousin sold me this one...', '¿Otro partido? Me la vendió un primo...'],
+    'confess.name': ["Okay... it's my brother's. He's at work.", 'Bueno... es de mi hermano. Está laburando.'],
+    'confess.photo': ["Fine, that's not me. I borrowed it.", 'Está bien, ese no soy yo. La pedí prestada.'],
+    'confess.no-ticket': ['A ticket? I thought my ID was enough...', '¿Una entrada? Pensé que con el DNI alcanzaba...'],
+    'confess.gate': ["That gate's closed? Nobody told me!", '¿Esa puerta está cerrada? ¡Nadie me avisó!'],
+    'confess.vax-old': ['I was going to get the new dose. Next week.', 'Me iba a dar la dosis nueva. La semana que viene.'],
+    'confess.no-vax': ['My vaccination card? Left it at home.', '¿El carnet de vacunación? Me lo olvidé en casa.'],
+    'confess.member-old': ['I meant to renew. Money is tight.', 'Lo iba a renovar. Está todo muy caro.'],
+    'confess.member-crest': ['A member is a member, no?', '¿Un socio es un socio, no?'],
+    'confess.no-member': ["Membership? I've been coming for years!", '¿Carnet de socio? ¡Hace años que vengo!'],
+    'confess.unlisted': ['Not on the list? Do you know who I am?', '¿No estoy en la lista? ¿Sabés quién soy yo?'],
+    'confess.press-outlet': ['We are a small outlet. Very independent.', 'Somos un medio chico. Muy independiente.'],
+    'confess.press-date': ['An old credential... it worked last time.', 'Una credencial vieja... la otra vez me sirvió.'],
+    'confess.city': ['Forged? It cost me a lot of money!', '¿Trucho? ¡Me salió un montón de plata!'],
+    'confess.section': ['ESTE is closed? But my friends are there!', '¿ESTE está cerrado? ¡Pero mis amigos están ahí!'],
+    'confess.ticket-crest': ['A crest is a crest... it was cheaper!', 'Un escudo es un escudo... ¡me salió más barato!'],
+    'confess.rival': ['Fine! I came for the other side!', '¡Bueno, sí! ¡Soy de la otra hinchada!'],
+} as const satisfies Record<string, readonly [string, string]>;
+
+export type Key = keyof typeof T;
+
+/** The text for a key in the current language, with `{name}` filled from vars. */
+export function t(key: Key, vars?: Record<string, string | number>): string
+{
+    const s: string = brand(T[key][idx()]);
+    return vars ? s.replace(/\{(\w+)\}/g, (_m, k: string) => String(vars[k] ?? `{${k}}`)) : s;
+}
+/** A key built at run time (a rule key, a flaw kind): the key as a plain string, checked to exist. */
+export const tk = (key: string, vars?: Record<string, string | number>): string => (key in T ? t(key as Key, vars) : key);
+
+const L = {
+    'hello.home': [['Vamos Celeste! Here are my papers.', 'Big match today, eh?', 'Quick, I will miss kickoff!', 'Good afternoon, officer.'],
+        ['¡Vamos Celeste! Acá tenés mis papeles.', '¡Hoy hay partidazo, eh!', '¡Rápido, que me pierdo el inicio!', 'Buenas tardes, jefe.']],
+    'hello.rival': [['Just a neutral fan, I promise.', 'Nice booth. Can I go in?', 'I support... football. In general.'],
+        ['Soy un hincha neutral, te lo juro.', 'Qué lindo puesto. ¿Puedo pasar?', 'Yo soy hincha de... el fútbol. En general.']],
+    'hello.vip': [["I'm expected. Don't keep me waiting.", 'The president invited me personally.'],
+        ['Me esperan. No me hagas esperar.', 'Me invitó el presidente en persona.']],
+    'hello.press': [['Press. I need the tunnel before kickoff.', 'Two minutes, I have a live report.'],
+        ['Prensa. Necesito el túnel antes del inicio.', 'Dos minutos, tengo un móvil en vivo.']],
+    'hello.bribe': [['Psst... maybe you look the other way?', 'Rent is due for you too, right? Take this.'],
+        ['Psst... ¿y si mirás para otro lado?', 'El alquiler también te llega a vos, ¿no? Tomá.']],
+    'fine': [['Both say the same, boss.', "That's all in order. Look again.", 'Nothing wrong there, I swear.'],
+        ['Dicen lo mismo, jefe.', 'Está todo en orden. Mirá de nuevo.', 'No hay nada mal ahí, te lo juro.']],
+    'bluff': [["That's fine! Check it yourself.", 'I have no idea what you mean.', 'Everything is normal there.'],
+        ['¡Eso está bien! Fijate vos.', 'No sé de qué hablás.', 'Ahí está todo normal.']],
+    'chatter': [['RADIO: ...and the stands are filling up nicely...', 'RADIO: The coach keeps the same eleven as last week.',
+        'RADIO: Smell of choripan all around the stadium!', 'RADIO: Fans singing in the north stand already.',
+        'RADIO: Police report fake tickets sold outside.', 'RADIO: Weather looking interesting tonight, folks.'],
+        ['RADIO: ...y las tribunas se van llenando bien...', 'RADIO: El DT mantiene los mismos once de la semana pasada.',
+            'RADIO: ¡Olor a choripán por todo el estadio!', 'RADIO: La hinchada ya canta en la popular norte.',
+            'RADIO: La policía avisa que afuera venden entradas truchas.', 'RADIO: Con este clima se viene una noche rara, muchachos.']],
+} as const satisfies Record<string, readonly [readonly string[], readonly string[]]>;
+export type ListKey = keyof typeof L;
+
+/** A list of lines in the current language; both languages have the same length, so a pick by index is the same in each. */
+export const tl = (key: ListKey): readonly string[] => L[key][idx()].map(brand);
+export const listLength = (key: ListKey): number => L[key][0].length;
+
+const MONTHS: readonly [readonly string[], readonly string[]] = [
+    ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
+    ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'],
+];
+export const monthName = (m: number): string => MONTHS[idx()][m];
+
+/** The size at which `text` fits in `maxW` px in a monospace face (0.6 of the size a letter), never above `size` or below `min`. */
+export const fitSize = (text: string, maxW: number, size: number, min = 9): number => Math.max(min, Math.min(size, Math.floor(maxW / (Math.max(1, text.length) * 0.6))));

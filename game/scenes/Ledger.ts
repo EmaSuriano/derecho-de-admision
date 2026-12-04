@@ -1,0 +1,144 @@
+import { game } from '../engine.js';
+import { MUSIC_LEVEL, playTheme } from '../sounds.js';
+import { dayInfo } from '../days.js';
+import { REAL_CLUBS, stadiumLine } from '../config.js';
+import { fitSize, t as tr } from '../i18n.js';
+import { DAYS, DISMISS_LIMIT, EVICT_AFTER, FAMILY_STATES, FOOD_COST_EACH, MEDICINE_COST, MEMBERS, UPGRADE_COST, alive, applyNight, costs, familyNote, familyState, has, net, run, startDay,
+    type Upgrade } from '../run.js';
+
+/**
+ * The End-of-Day Family Ledger: the day's pay is tallied with clinking coins, then rent, food and heat are chosen
+ * (and medicine for the sick), the family's portraits and notes show how they are, and spare wages can buy booth
+ * upgrades. It also shows the running docked-citation count, so being dismissed is never a surprise.
+ */
+const TALLY_STEP = 0.06;
+
+export function ledgerRows(): { need: 'rent' | 'food' | 'heat'; y: number }[]
+{
+    return [{ need: 'rent', y: 380 }, { need: 'food', y: 444 }, { need: 'heat', y: 508 }];
+}
+
+export const Ledger = {
+    name: 'ledger',
+    enter(): void {
+        const W = game.screen.width;
+        const day = dayInfo(run.day);
+        game.background.color('#120c08');
+        game.spawn({ id: 'ledger-paper', texture: 'ledger-paper', x: W / 2, y: 640, layer: 'back' });
+        const ink = '#2a2018';
+        const t = (s: string, x: number, y: number, size = 20, color = ink, align: 'left' | 'center' | 'right' = 'left') =>
+            game.text(s, x, y, { size, font: 'mono-bold', color, align });
+        t(tr('ledger.title', { n: day.n, name: day.name.toUpperCase() }), W / 2, 121, fitSize(tr('ledger.title', { n: day.n, name: day.name.toUpperCase() }), 600, 24, 14), '#f4ecd2', 'center');   // the v2 paper has a green banner
+        if (REAL_CLUBS) t(stadiumLine(), W / 2, 144, fitSize(stadiumLine(), 560, 13, 9), '#d8e8c8', 'center');   // the home stadium, under the title at y 90-150 for the title
+
+        // the tally
+        const today = run.today;
+        const c = costs();
+        if (!today.banked) {
+            today.banked = true;
+            run.savings += net();
+            run.log.push({ day: run.day, fans: today.fans, correct: today.correct, wrong: today.wrong, income: net(), cost: c.rent + FOOD_COST_EACH * MEMBERS.length + c.heat, strikes: run.docked });
+            if (run.log.length > 400) run.log.shift();
+        }
+        t(tr('ledger.pay'), 110, 178); const payText = t('0', 620, 178, 20, '#7a5a00', 'right');
+        t(tr('ledger.bribes'), 110, 202); t(`+${today.bribes}`, 620, 202, 20, '#2a6a2a', 'right');
+        t(tr('ledger.citations', { n: today.citations }), 110, 226); t(`-${today.dock}`, 620, 226, 20, '#a02020', 'right');
+        t(tr('ledger.strikes', { max: DISMISS_LIMIT }), 110, 250, 20, run.docked >= DISMISS_LIMIT - 1 ? '#a02020' : ink);
+        t(`${run.docked}/${DISMISS_LIMIT}`, 620, 250, 20, run.docked >= DISMISS_LIMIT - 1 ? '#a02020' : ink, 'right');
+        t(tr('ledger.handled', { n: today.fans, ok: today.correct }), 110, 276, 16, '#5a4a38');
+        t(tr('ledger.savings'), 110, 308, 22); const saveText = t(String(run.savings), 620, 308, 22, ink, 'right');
+        let shown = 0;
+        let gone = false;
+        const tally = game.every(TALLY_STEP, () => {
+            if (gone) return;
+            if (shown >= today.pay) { tally.cancel(); return; }
+            shown = Math.min(today.pay, shown + 1);
+            payText.text = String(shown);
+            if (shown % 2 === 0) game.sound.play('coin');
+        });
+        playTheme(MUSIC_LEVEL.ledger);
+
+        // tonight's needs
+        const paid = { rent: true, food: true, heat: true, med: false };
+        const sickCount = alive().filter(m => familyState(m) === 'sick').length;
+        const spend = (): number => (paid.rent ? c.rent : 0) + (paid.food ? c.food : 0) + (paid.heat ? c.heat : 0) + (paid.med ? MEDICINE_COST : 0);
+        // pay what the savings cover, rent first
+        let left = run.savings;
+        for (const k of ['rent', 'food', 'heat'] as const) { if (c[k] > left) paid[k] = false; else left -= c[k]; }
+        t(tr('ledger.tonight'), 110, 346, 22);
+        const afterText = t('', 620, 346, 20, ink, 'right');
+        const evictText = t('', 110, 962, 15, '#a02020');
+        const refresh = (): void => {
+            afterText.text = tr('ledger.left', { n: run.savings - spend() });
+            saveText.text = String(run.savings);
+            const streak = paid.rent ? 0 : run.rentMissed + 1;
+            evictText.text = streak >= EVICT_AFTER ? tr('ledger.evict3') : streak === 2 ? tr('ledger.evict2') : streak === 1 ? tr('ledger.evict1') : '';
+            evictText.scale = fitSize(evictText.text, 560, 15, 10) / 15;
+        };
+        for (const row of ledgerRows()) {
+            const k = row.need, y = row.y;
+            game.spawn({ id: `icon-${k}`, texture: `icon-${k}`, x: 128, y, layer: 'world' });
+            t(`${tr(`need.${k}` as 'need.rent')}  ${c[k]}`, 168, y);
+            const tg = game.ui.toggle({ anchor: 'top-left', x: 520, y: y - 20, w: 96, h: 40, value: paid[k] ? 1 : 0, onChange: v => {
+                const want = v >= 0.5;
+                if (want && run.savings - spend() < c[k]) { tg.ui.value = 0; game.sound.play('buzz'); return; }
+                paid[k] = want; game.sound.play('select'); refresh();
+            } });
+        }
+        // medicine for the sick: without it a sick member never gets better than sick
+        t(sickCount ? tr('ledger.medicine', { n: MEDICINE_COST }) : tr('ledger.nomed'), 168, 572, sickCount ? 20 : 16, sickCount ? ink : '#8a7a68');
+        game.spawn({ id: 'icon-medicine', texture: 'icon-medicine', x: 128, y: 572, layer: 'world' });
+        const mg = game.ui.toggle({ anchor: 'top-left', x: 520, y: 552, w: 96, h: 40, value: 0, disabled: sickCount === 0, onChange: v => {
+            const want = v >= 0.5;
+            if (want && run.savings - spend() < MEDICINE_COST) { mg.ui.value = 0; game.sound.play('buzz'); return; }
+            paid.med = want; game.sound.play('select'); refresh();
+        } });
+
+        // the family
+        t(tr('ledger.family'), 110, 634, 22);
+        MEMBERS.forEach((m, i) => {
+            const x = 150 + i * 200;
+            const p = game.spawn({ id: `portrait-${m}`, texture: `portrait-${m}`, x, y: 754, layer: 'world' });
+            p.setFrame(FAMILY_STATES.indexOf(familyState(m)));
+            const words = familyNote(m).split(' ');
+            const mid = Math.ceil(words.length / 2);
+            const l1 = words.slice(0, mid).join(' '), l2 = words.slice(mid).join(' ');
+            const sz = Math.min(fitSize(l1, 190, 14, 10), fitSize(l2, 190, 14, 10));
+            t(l1, x, 859, sz, ink, 'center');
+            t(l2, x, 879, sz, ink, 'center');
+        });
+        run.lastNotes.slice(0, 2).forEach((n, i) => t(n, 110, 915 + i * 24, fitSize(n, 540, 15, 10), '#8a2a1a'));
+
+        // booth upgrades
+        t(tr('ledger.upgrades'), 110, 995, 22);
+        const offers: [Upgrade, string][] = [['faster-stamp', tr('up.faster-stamp')], ['desk-lamp', tr('up.desk-lamp')]];
+        offers.forEach(([u, name], i) => {
+            const owned = has(u);
+            const b = game.ui.button({ anchor: 'top-left', x: 50 + i * 330, y: 1020, h: 60, text: owned ? `${name} ✓` : `${name} ${UPGRADE_COST[u]}`,
+                style: owned ? 'flat' : 'warn', icon: owned ? 'check' : 'coin', disabled: owned, onClick: () => {
+                    if (has(u)) return;
+                    if (run.savings - spend() < UPGRADE_COST[u]) { game.sound.play('buzz'); return; }
+                    run.savings -= UPGRADE_COST[u]; run.upgrades.push(u);
+                    game.sound.play('coin');
+                    b.ui.text = `${name} ✓`; b.ui.disabled = true;
+                    refresh();
+                } });
+        });
+        refresh();
+
+        // on to the next day
+        const go = (): void => {
+            if (gone) return;
+            gone = true;
+            run.lastNotes = applyNight(paid);
+            if (run.rentMissed >= EVICT_AFTER) { run.outcome = 'evicted'; game.scenes.go('end'); return; }
+            if (alive().length === 0) { run.outcome = 'family'; game.scenes.go('end'); return; }
+            if (run.day >= DAYS) { run.outcome = 'win'; game.scenes.go('end'); return; }
+            startDay(run.day + 1);
+            game.scenes.go('play');
+        };
+        game.ui.button({ anchor: 'bottom', y: -50, h: 96, text: run.day >= DAYS ? tr('ledger.finish') : tr('ledger.continue'), style: 'good', icon: 'play', onClick: go });
+        // debug autopilot: carry on by itself with the default bills
+        if (run.autopilot) game.after(0.3, go);
+    },
+};

@@ -1,0 +1,691 @@
+import { game, type Sprite } from '../engine.js';
+import { REAL_CLUBS, stadiumLine, stadiumName } from '../config.js';
+import { BAN_FROM_DAY, CLUBS, dayInfo, ruleShort, ruleText, tabTitle, TABS, type DayInfo } from '../days.js';
+import { fitSize, t, tl } from '../i18n.js';
+import { MUSIC_LEVEL, playTheme, setMusicLevel } from '../sounds.js';
+import { answer, makeFan, type DocKind, type Fan } from '../fans.js';
+import { paintQueue, paintView, BOOK_SIZE, BUBBLE_SIZE, DOC_SIZE, FIELDS, FAN_SIZE, STAMP_SPOT, type DocLook, type StampKind, TAB_H, TAB_W, layoutRules, paintBook, paintBubble,
+    paintDoc, paintFan, paintSlip, wrap, type Rect } from '../papers.js';
+import { BRIBE_PAY, CITATION_DOCK, DISMISS_LIMIT, FREE_WARNINGS, PAY_PER_EXTRA_DOC, PAY_PER_FAN, RUSH_BONUS, has, net, run, type FanType } from '../run.js';
+import { cursorEnter, padStart, padTab, readCursor } from '../desk/cursor.js';
+import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_BOTTOM, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PLAQUE, DESK_LEFT, PRINTER_POS, QUEUE_Y, RADIO_POS,
+    SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW } from '../desk/layout.js';
+
+/**
+ * The Ticket Booth Screen: one match day's shift. Fans come to the window one at a time; their papers land in the
+ * tray, go onto the desk, are questioned against each other and the Daily Rulebook, stamped and slid back.
+ */
+
+const DRAG_START = 10;           // units the cursor moves before a press becomes a drag
+const STAMP_TIME = 0.42, FAST_STAMP_TIME = 0.14;
+const ARRIVE_DELAY = 1.1, RUSH_ARRIVE_DELAY = 0.35;
+const START_QUEUE = 4, MAX_QUEUE = 9;
+const BUBBLE_SECONDS = 3.4;
+const CHATTER_EVERY = 11;
+const MARK_SECONDS = 2.6;
+const SLIP_SECONDS = 3.4;
+// The debug autopilot: a clerk who is right about this share of fans and takes this long over each one.
+const AUTO_ACCURACY = 0.8, AUTO_BASE = 2.5, AUTO_PER_DOC = 1.8, AUTO_QUESTION = 3;
+
+type Doc = { kind: DocKind; sprite: Sprite; onDesk: boolean; tx: number; ty: number };
+type Mark = { key: string; at: () => Rect };
+type Held =
+    | { kind: 'doc'; doc: Doc; sx: number; sy: number; ox: number; oy: number; moved: boolean }
+    | { kind: 'stamp'; which: 'approve' | 'deny'; sx: number; sy: number; moved: boolean }
+    | { kind: 'bribe'; sx: number; sy: number; ox: number; oy: number; moved: boolean }
+    | { kind: 'tap'; sx: number; sy: number; moved: boolean; tap: () => void };
+
+type Phase = 'waiting' | 'inspect' | 'stamping' | 'leaving' | 'closed';
+
+export type Shift = {
+    day: DayInfo; phase: Phase; fan: Fan | null; docs: Doc[]; stamp: 'approved' | 'denied' | null;
+    bribe: Sprite | null; bribeTaken: boolean; clock: number; rush: boolean; closing: boolean; queue: number;
+    nextArrive: number; queueTimer: number; selected: Mark | null; pair: Mark[]; pairLeft: number; bookOpen: boolean;
+    bookTab: number; tut: number; held: Held | null;
+};
+
+/** The shift in progress, for the debug controls and inspection; null away from the booth. */
+export let shift: Shift | null = null;
+/** What the debug controls ask of the booth. Set while the booth is up. */
+export const booth = {
+    spawnFan: (_t: FanType): void => {},
+    rush: (): void => {},
+    winDay: (): void => {},
+    loseCitation: (): void => {},
+    openPause: false,
+    reopenPause: false,   // the Pause menu changed the language: refresh the booth, then open the menu again
+    relang: (): void => {},
+    docSheet: (_page: number): number => 0,   // debug: this fan's papers at twice the size on a dark sheet, three to a page
+};
+
+const TUTORIAL = (): string[] => [1, 2, 3, 4, 5, 6].map(i => t(`tut.${i}` as 'tut.1'));
+const TUTORIAL_STEPS = 6;
+const TUT_TARGET = [{ x: 360, y: 440 }, { x: BOOK_POS.x, y: BOOK_POS.y - 80 }, { x: STAMP_POS.approve.x, y: STAMP_POS.approve.y - 90 },
+    { x: 360, y: 440 }, { x: 250, y: 650 }, { x: STAMP_POS.deny.x, y: STAMP_POS.deny.y - 90 }];
+
+let stopCrowd = (): void => {};
+
+export const Play = {
+    name: 'play',
+    enter(): void {
+        const day = dayInfo(run.day);
+        game.background.color('#2a1c14');
+        cursorEnter();
+        const s: Shift = {
+            day, phase: 'waiting', fan: null, docs: [], stamp: null, bribe: null, bribeTaken: false, clock: day.shift,
+            rush: false, closing: false, queue: START_QUEUE, nextArrive: 1.6, queueTimer: 0, selected: null, pair: [], pairLeft: 0,
+            bookOpen: false, bookTab: run.day - 1, tut: run.day === 1 && run.tutorial ? 0 : -1, held: null,
+        };
+        shift = s;
+        let zTop = 20;
+        const front = (sp: Sprite): void => { sp.z = ++zTop; };
+
+        // ---------------------------------------------------------------- the booth
+        game.spawn({ id: 'view', texture: paintView(day.place), x: VIEW.x, y: VIEW.y, layer: 'back', z: 0 });
+        const queueTex = paintQueue();
+        const queue = Array.from({ length: 6 }, (_, i) => game.spawn({ id: 'queue', texture: queueTex, frame: 0, x: 110 + i * 100, y: QUEUE_Y + (i % 2) * 10,
+            layer: 'back', z: 2, visible: false }));
+        queue.forEach((q, i) => q.setFrame(i % 4));
+        paintFan(makeFan(day, 'home', false));   // the picture exists before the first fan comes
+        const fanSprite = game.spawn({ id: 'fan', texture: 'fan', x: FAN_POS.x, y: FAN_POS.y, layer: 'back', z: 4, visible: false });
+        if (day.place === 'rain') {
+            const rain = game.spawn({ id: 'rain', texture: 'rain', x: VIEW.x, y: VIEW.y, layer: 'back', z: 6, anims: { fall: { strip: 'rain', fps: 12 } } });
+            rain.play('fall');
+        }
+        game.spawn({ id: 'window-frame', texture: 'window-frame', x: VIEW.x, y: VIEW.y, layer: 'back', z: 8 });
+        game.spawn({ id: 'desk', texture: 'desk', x: 360, y: 873, layer: 'back', z: 10 });
+        // the blank plaque on the Artist's turnstile block says which gate this is
+        const plaqueWord = game.text(t('plaque.gate'), PLAQUE.x, PLAQUE.y - 16, { size: 13, font: 'mono-bold', color: '#c8c0a0' });
+        game.text(`#${day.n}`, PLAQUE.x, PLAQUE.y + 12, { size: 26, font: 'mono-bold', color: '#f2c218' });
+        if (has('desk-lamp')) {
+            game.spawn({ id: 'lamp-glow', texture: 'lamp-glow', x: 260, y: 820, layer: 'back', z: 11, scale: 1.5 });
+            game.spawn({ id: 'lamp', texture: 'lamp', x: LAMP_POS.x, y: LAMP_POS.y, layer: 'back', z: 12 });
+        }
+        game.spawn({ id: 'printer', texture: 'printer', x: PRINTER_POS.x, y: PRINTER_POS.y, layer: 'back', z: 12 });
+        const radio = game.spawn({ id: 'radio', texture: 'radio', x: RADIO_POS.x, y: RADIO_POS.y, layer: 'back', z: 12 });
+        for (const w of ['approve', 'deny'] as const) game.spawn({ id: `pad-${w}`, texture: `pad-${w}`, x: STAMP_POS[w].x, y: STAMP_POS[w].y + 40, layer: 'back', z: 12 });
+        const stamps = {
+            approve: game.spawn({ id: 'stamp-approve', texture: 'stamp-approve', x: STAMP_POS.approve.x, y: STAMP_POS.approve.y, layer: 'world', z: 5000 }),
+            deny: game.spawn({ id: 'stamp-deny', texture: 'stamp-deny', x: STAMP_POS.deny.x, y: STAMP_POS.deny.y, layer: 'world', z: 5000 }),
+        };
+        const bookClosed = game.spawn({ id: 'book-closed', texture: 'book-closed', x: BOOK_POS.x, y: BOOK_POS.y, layer: 'world', z: 4999 });
+        const tabs = TABS.slice(0, run.day);
+        const paintPage = (): void => {
+            const tb = TABS[s.bookTab];
+            paintBook(tabs, s.bookTab, t('book.page', { n: s.bookTab + 1, title: tabTitle(tb) }), tb.rules.map(k => ({ key: `rule:${k}`, text: ruleText(k, day, run.lists) })),
+                { opponent: day.opponent.id, date: day.today, ban: day.n >= BAN_FROM_DAY, derby: day.derby, venue: stadiumLine(),
+                    tag: day.derbyKind ? t(day.derbyKind === 'clasico' ? 'tag.clasico' : 'tag.caliente') : null });
+        };
+        paintPage();
+        const book = game.spawn({ id: 'rulebook', texture: 'rulebook-open', x: BOOK_OPEN.x, y: BOOK_OPEN.y, layer: 'world', z: 15, visible: false });
+        paintBubble(' ', 'fan');
+        paintSlip(' ', ' ');
+        const bubble = game.spawn({ id: 'bubble', texture: 'speech', x: BUBBLE_POS.x, y: BUBBLE_POS.y, layer: 'front', z: 5, visible: false });
+        const slip = game.spawn({ id: 'citation', texture: 'slip', x: SLIP_FROM.x, y: SLIP_FROM.y, layer: 'front', z: 6, visible: false });
+        const marks = game.graphics({ id: 'marks', layer: 'front' });
+
+        // ---------------------------------------------------------------- the HUD
+        game.spawn({ id: 'hud-bar', texture: 'hud-bar', x: 360, y: 48, layer: 'back', z: 20 });
+        // The Artist's HUD bar has three dark slots (x 15-234, 247-471, 486-703; y 15-77): day, coins and clock, saved
+        const dayText = game.text(t('hud.day', { n: day.n }), 28, 32, { size: 22, font: 'mono-bold', align: 'left', color: '#ffe8a0' });
+        const dayName = game.text('', 28, 58, { size: 14, font: 'mono-bold', align: 'left', color: '#c8d8b0' });
+        const setDayName = (): void => { const nm = dayInfo(day.n).name.toUpperCase(); dayName.text = nm; dayName.scale = fitSize(nm, 200, 14, 9) / 14; };
+        setDayName();
+        game.spawn({ id: 'coin-icon', texture: 'coin', x: 266, y: 32, layer: 'front', z: 1 });
+        const coinText = game.text('0', 286, 32, { size: 22, font: 'mono-bold', align: 'left', color: '#ffd34d' });
+        game.spawn({ id: 'warn-icon', texture: 'warn', x: 366, y: 32, layer: 'front', z: 1 });
+        const warnText = game.text('0/2', 386, 32, { size: 22, font: 'mono-bold', align: 'left', color: '#ff8080' });
+        game.spawn({ id: 'clock-icon', texture: 'clock', x: 266, y: 63, layer: 'front', z: 1 });
+        const savedText = game.text(t('hud.saved', { n: run.savings }), 496, 46, { size: 16, font: 'mono-bold', align: 'left', color: '#c8d8b0' });
+        const chatter = game.text('', 26, 448, { size: 15, font: 'mono-bold', align: 'left', color: '#ffe8a0', stroke: { color: '#000000', width: 3 } });
+        const promptLines = [0, 1].map(i => game.text('', 360, 1066 + i * 26, { size: 19, font: 'mono-bold', color: '#ffffff', stroke: { color: '#000000', width: 4 } }));
+        let promptNow = '';
+        const setPrompt = (t: string): void => {
+            promptNow = t;
+            const lines = wrap(t, 660, 19);
+            promptLines.forEach((pl, i) => { pl.text = lines[i] ?? ''; });
+        };
+        const banner = game.text('', 360, 620, { size: 34, font: 'mono-bold', color: '#ffd34d', stroke: { color: '#000000', width: 5 } });
+        const venueText = game.text('', 360, 668, { size: 20, font: 'mono-bold', color: '#f0d28a', stroke: { color: '#000000', width: 4 } });   // the stadium, under the day's banner
+        let venueLeft = 0;
+        const arrow = game.spawn({ id: 'arrow', texture: 'arrow', x: 0, y: 0, layer: 'front', z: 9, visible: false });
+        game.tween.to(arrow, { sy: 0.8 }, { duration: 0.35, yoyo: true, loop: true });
+        game.ui.pauseButton();
+        game.ui.muteButton();
+        stopCrowd = game.sound.loop('crowd');
+        // the theme plays quietly under the crowd for the whole shift, and ducks while the rush roar swells
+        playTheme(MUSIC_LEVEL.booth);
+        let musicLevel: number = MUSIC_LEVEL.booth, duckLeft = 0;
+
+        const refreshHud = (): void => {
+            coinText.text = String(net());
+            warnText.text = `${run.today.citations}/${FREE_WARNINGS}`;
+            savedText.text = t('hud.saved', { n: run.savings });
+        };
+        let bannerLeft = 0;
+        const showBanner = (t: string, secs = 2.2): void => { banner.text = t; banner.alpha = 1; bannerLeft = secs; };
+        let bubbleLeft = 0;
+        const say = (t: string, tone: 'fan' | 'caught' | 'radio' = 'fan'): void => {
+            paintBubble(t, tone); bubble.visible = true; bubbleLeft = BUBBLE_SECONDS;
+            bubble.scale = 0.8; game.tween.to(bubble, { scale: 1 }, { duration: 0.18, ease: 'easeOutBack' });
+        };
+        let chatterLeft = 0, nextChatter = 4;
+        const radioSay = (line: string, loud = false): void => {
+            chatter.text = line; chatter.scale = fitSize(line, 690, 15, 10) / 15; chatterLeft = loud ? 5 : 3.6; nextChatter = CHATTER_EVERY + game.rng.between(-3, 3);
+            game.sound.play('radio');
+            if (loud) { game.sound.play('roar'); duckLeft = 2.4; }
+        };
+        let hintLeft = 0;
+        const hint = (t: string): void => { if (s.tut >= 0) return; setPrompt(t); hintLeft = 2.2; };
+
+        // ---------------------------------------------------------------- papers
+        const docRect = (d: Doc): Rect => {
+            const { w, h } = DOC_SIZE[d.kind];
+            const sc = d.sprite.scale;
+            return { x: d.sprite.x - (w * sc) / 2, y: d.sprite.y - (h * sc) / 2, w: w * sc, h: h * sc };
+        };
+        const inside = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+        /** The stamp goes on the ticket; a fan with no ticket (VIP, press, or one who forgot it) gets it on the ID card. */
+        const stampDoc = (): Doc | undefined => s.docs.find(d => d.kind === 'ticket') ?? s.docs.find(d => d.kind === 'id');
+        const stampKind = (): StampKind => (s.fan?.docs.includes('ticket') ? 'ticket' : 'id');
+        const look = (): DocLook =>
+            ({ faded: day.faded, lamp: has('desk-lamp'), stamp: s.stamp, stampOn: stampKind(), revealed: s.fan?.revealed ?? false });
+        const repaintDocs = (): void => { if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look()); };
+        const fieldMark = (d: Doc, key: string): Mark | null => {
+            const fl = FIELDS[d.kind].find(f => f.key === key);
+            if (!fl) return null;
+            return { key, at: () => { const r = docRect(d); const sc = d.sprite.scale; return { x: r.x + fl.x * sc, y: r.y + fl.y * sc, w: fl.w * sc, h: fl.h * sc }; } };
+        };
+        const bookRect = (): Rect => ({ x: book.x - BOOK_SIZE.w / 2, y: book.y - BOOK_SIZE.h / 2, w: BOOK_SIZE.w, h: BOOK_SIZE.h });
+        const ruleMark = (key: string): Mark | null => {
+            const tb = TABS[s.bookTab];
+            const rects = layoutRules(tb.rules.map(k => ({ key: `rule:${k}`, text: ruleText(k, day, run.lists) })));
+            const rr = rects.find(r => r.key === key);
+            if (!rr) return null;
+            const tab = s.bookTab;
+            return { key, at: () => { const b = bookRect(); return s.bookOpen && s.bookTab === tab ? { x: b.x + rr.x, y: b.y + rr.y, w: rr.w, h: rr.h } : { x: -99, y: -99, w: 0, h: 0 }; } };
+        };
+        const fanMark = (): Mark => ({ key: 'fan', at: () => ({ x: fanSprite.x - 110, y: fanSprite.y - 150, w: 220, h: 200 }) });
+
+        const freeSlot = (): { x: number; y: number } => {
+            for (const sl of DESK_SLOTS) if (!s.docs.some(d => d.onDesk && Math.abs(d.tx - sl.x) < 60 && Math.abs(d.ty - sl.y) < 60)) return sl;
+            return { x: 360 + game.rng.between(-60, 60), y: 820 + game.rng.between(-60, 60) };
+        };
+        const clampDesk = (d: Doc): void => {
+            const { w, h } = DOC_SIZE[d.kind];
+            d.sprite.x = Math.max(DESK_LEFT - 10 + w / 2, Math.min(720 - w / 2, d.sprite.x));   // never over the turnstile's plaque
+            d.sprite.y = Math.max(DESK_TOP + h / 2 - 20, Math.min(DESK_BOTTOM - h / 2, d.sprite.y));
+        };
+        const toDesk = (d: Doc, at?: { x: number; y: number }): void => {
+            d.onDesk = true; front(d.sprite);
+            const to = at ?? freeSlot();
+            d.tx = to.x; d.ty = to.y;
+            game.sound.play('paper');
+            game.tween.to(d.sprite, { x: to.x, y: to.y, scale: 1 }, { duration: 0.2, ease: 'easeOutQuad', onComplete: () => clampDesk(d) });
+            checkTutorial();
+        };
+        const toTray = (d: Doc): void => {
+            d.onDesk = false;
+            const i = s.docs.indexOf(d);
+            game.sound.play('slide');
+            game.tween.to(d.sprite, { x: 180 + i * 100, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, ease: 'easeOutQuad' });
+        };
+
+        // ---------------------------------------------------------------- fans
+        const arrive = (type?: FanType | null, flawed?: boolean, kind?: string): void => {
+            if (s.tut === 0) { type = 'home'; flawed = false; }
+            if (s.tut === 4) { type = 'home'; flawed = true; kind = 'name'; }
+            const fan = makeFan(day, type ?? run.nextFan, flawed, kind);
+            run.nextFan = null;
+            pairCaught = false;
+            thinkLeft = -1;
+            s.fan = fan; s.stamp = null; s.bribeTaken = false; s.selected = null; s.pair = [];
+            s.queue = Math.max(0, s.queue - 1);
+            paintFan(fan);
+            fanSprite.visible = true; fanSprite.alpha = 0; fanSprite.x = FAN_POS.x + 160; fanSprite.y = FAN_POS.y + 30;
+            game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: 'easeOutBack' });
+            for (const kind of fan.docs) paintDoc(kind, fan, look());
+            s.docs = fan.docs.map((kind, i) => {
+                const sp = game.spawn({ id: `doc-${kind}`, texture: `paper-${kind}`, x: 180 + i * 100, y: TRAY_Y - 60, layer: 'world', z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
+                game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay: 0.35 + i * 0.08, ease: 'easeOutQuad' });
+                return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0 };
+            });
+            if (fan.bribe) {
+                s.bribe = game.spawn({ id: 'banknote', texture: 'banknote', x: 540, y: TRAY_Y + 14, layer: 'world', z: 18, scale: 0.7, alpha: 0 });
+                game.tween.to(s.bribe, { alpha: 1 }, { duration: 0.3, delay: 0.5 });
+            }
+            game.sound.play('paper');
+            game.after(0.5, () => { if (shift === s) say(fan.hello); });
+            s.phase = 'inspect';
+            checkTutorial();
+        };
+
+        const leave = (): void => {
+            const docs = s.docs;
+            s.docs = [];
+            s.phase = 'leaving';
+            s.selected = null;
+            docs.forEach((d, i) => {
+                game.tween.to(d.sprite, { x: 360, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, delay: i * 0.04, onComplete: () => {
+                    game.tween.to(d.sprite, { y: 330, alpha: 0 }, { duration: 0.25, onComplete: () => d.sprite.destroy() });
+                } });
+            });
+            if (s.bribe?.alive && !s.bribeTaken) { const b = s.bribe; game.tween.to(b, { y: 330, alpha: 0 }, { duration: 0.35, onComplete: () => b.destroy() }); }
+            s.bribe = null;
+            game.sound.play('slide');
+            decide();
+            const approved = s.stamp === 'approved';
+            game.tween.to(fanSprite, approved ? { x: FAN_POS.x - 200, alpha: 0 } : { x: FAN_POS.x + 220, alpha: 0 }, { duration: 0.5, delay: 0.3, ease: 'easeInQuad' });
+            game.after(0.85, () => {
+                fanSprite.visible = false;
+                s.fan = null;
+                if (s.phase === 'closed') return;
+                s.phase = 'waiting';
+                s.nextArrive = s.rush ? RUSH_ARRIVE_DELAY : ARRIVE_DELAY;
+                if (s.closing) closeGate();
+                checkTutorial();
+            });
+        };
+
+        // ---------------------------------------------------------------- the call and the citation
+        const floatText = (t: string, x: number, y: number, color: string): void => {
+            const ft = game.text(t, x, y, { size: 28, font: 'mono-bold', color, stroke: { color: '#000000', width: 4 } });
+            game.tween.to(ft, { y: y - 70, alpha: 0 }, { duration: 1.1, ease: 'easeOutQuad', onComplete: () => ft.destroy() });
+        };
+        const citation = (missed: string): void => {
+            game.sound.play('buzz'); game.sound.play('print');
+            game.feel.flash('#ff6a9a', 0.15);
+            game.feel.shake(6, 0.25);
+            run.today.missed.push(missed);
+            let status: string;
+            const practice = s.tut >= 0;
+            if (run.infiniteCitations || practice) status = t(practice ? 'slip.practice' : 'slip.test');
+            else {
+                run.today.citations++; run.totalCitations++;
+                if (run.today.citations <= FREE_WARNINGS) status = t('slip.warning', { n: run.today.citations, max: FREE_WARNINGS });
+                else {
+                    run.today.dock += CITATION_DOCK; run.docked++;
+                    status = t('slip.docked', { pay: CITATION_DOCK, n: run.docked, max: DISMISS_LIMIT });
+                }
+            }
+            paintSlip(missed, status);
+            slip.visible = true; slip.alpha = 1; slip.x = SLIP_FROM.x; slip.y = SLIP_FROM.y; slip.scale = 0.3;
+            game.tween.to(slip, { y: SLIP_TO.y, scale: 1 }, { duration: 0.35, ease: 'easeOutBack' });
+            slipLeft = SLIP_SECONDS;
+            refreshHud();
+            if (!run.infiniteCitations && !practice && run.docked >= DISMISS_LIMIT) {
+                run.outcome = 'dismissed';
+                s.phase = 'closed';
+                showBanner(t('banner.dismissed'), 3);
+                game.after(2.2, () => game.scenes.go('end'));
+            }
+        };
+        let slipLeft = 0;
+        const decide = (): void => {
+            const fan = s.fan;
+            if (!fan) return;
+            run.today.fans++;
+            const right = (s.stamp === 'approved') === (fan.flaw === null);
+            if (right) {
+                const pay = PAY_PER_FAN + PAY_PER_EXTRA_DOC * Math.max(0, fan.docs.length - 2) + (s.rush ? RUSH_BONUS : 0);
+                run.today.pay += pay; run.today.correct++;
+                game.sound.play('coin'); game.sound.play('correct');
+                floatText(`+${pay}`, 70, 120, '#ffd34d');
+            } else {
+                run.today.wrong++;
+                citation(fan.flaw ? t('slip.missed', { rule: ruleShort(fan.flaw.rule) }) : t('slip.wrongDeny'));
+            }
+            refreshHud();
+        };
+
+        // ---------------------------------------------------------------- stamping
+        const stampAt = (which: 'approve' | 'deny'): void => {
+            const sp = stamps[which];
+            const home = STAMP_POS[which];
+            if (s.phase !== 'inspect' || !s.fan) { game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
+            const id = stampDoc(), sk = stampKind();
+            if (!id || !id.onDesk) { hint(t(sk === 'ticket' ? 'hint.ticketfirst' : 'hint.idfirst')); game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
+            if (s.stamp) { hint(t(sk === 'ticket' ? 'hint.ticketstamped' : 'hint.stamped')); game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
+            s.phase = 'stamping';
+            const r = docRect(id);
+            const spot = STAMP_SPOT[sk];
+            const tx = r.x + spot.x, ty = r.y + spot.y - 36;
+            const dur = has('faster-stamp') ? FAST_STAMP_TIME : STAMP_TIME;
+            front(id.sprite);
+            game.tween.to(sp, { x: tx, y: ty - 40 }, { duration: dur * 0.6, ease: 'easeOutQuad', onComplete: () => {
+                game.tween.to(sp, { y: ty }, { duration: dur * 0.25, ease: 'easeInQuad', onComplete: () => {
+                    s.stamp = which === 'approve' ? 'approved' : 'denied';
+                    repaintDocs();
+                    game.sound.play('stamp'); game.sound.play('thud');
+                    game.feel.shake(5, 0.12);
+                    game.particles.burst({ x: tx, y: ty + 36, count: 14, layer: 'front', frame: 'particle:square', speed: [60, 160], lifespan: [0.2, 0.4],
+                        color: which === 'approve' ? ['#18c840', '#8af0a0'] : ['#e02828', '#ff9a9a'] });
+                    game.tween.to(sp, { x: home.x, y: home.y }, { duration: dur, ease: 'easeOutQuad' });
+                    s.phase = 'inspect';
+                    checkTutorial();
+                    if (has('faster-stamp') && s.tut < 0) game.after(0.3, () => { if (s.phase === 'inspect' && s.stamp) leave(); });
+                } });
+            } });
+        };
+        const slideBack = (): void => {
+            if (s.phase !== 'inspect') return;
+            if (!s.stamp) { hint(t(stampKind() === 'ticket' ? 'hint.ticketstampfirst' : 'hint.stampfirst')); return; }
+            leave();
+        };
+
+        // ---------------------------------------------------------------- questioning
+        const pick = (m: Mark | null): void => {
+            if (!m || !s.fan || s.phase !== 'inspect') return;
+            if (s.selected?.key === m.key) { s.selected = null; return; }
+            if (!s.selected) { s.selected = m; game.sound.play('select'); return; }
+            const a = s.selected;
+            s.selected = null;
+            const { line, caught } = answer(s.fan, a.key, m.key);
+            s.pair = [a, m]; s.pairLeft = MARK_SECONDS;
+            game.sound.play('question');
+            say(line, caught ? 'caught' : 'fan');
+            if (caught && !s.fan.revealed) { s.fan.revealed = true; if (s.fan.flaw?.hidden) repaintDocs(); }
+            pairCaught = caught;
+            checkTutorial();
+        };
+        let pairCaught = false;
+
+        // ---------------------------------------------------------------- the rulebook
+        const toggleBook = (): void => {
+            s.bookOpen = !s.bookOpen;
+            book.visible = s.bookOpen;
+            if (s.bookOpen) { front(book); paintPage(); }
+            game.sound.play('rustle');
+            checkTutorial();
+        };
+        const gotoTab = (i: number): void => {
+            if (i < 0 || i >= tabs.length || i === s.bookTab) return;
+            s.bookTab = i; paintPage(); game.sound.play('rustle');
+            s.selected = s.selected?.key.startsWith('rule:') ? null : s.selected;
+        };
+        const tapBook = (x: number, y: number): void => {
+            const b = bookRect();
+            front(book);
+            const lx = x - b.x, ly = y - b.y;
+            if (ly < TAB_H + 8) {   // the tabs, with a little slack below them
+                const i = Math.floor((lx - 2) / TAB_W);
+                if (i >= 0 && i < tabs.length) gotoTab(i);
+                return;
+            }
+            const tb = TABS[s.bookTab];
+            const rr = layoutRules(tb.rules.map(k => ({ key: `rule:${k}`, text: ruleText(k, day, run.lists) }))).find(r => inside(r, lx, ly));
+            if (rr) pick(ruleMark(rr.key));
+        };
+
+        // ---------------------------------------------------------------- the rush and the gate
+        const startRush = (): void => {
+            if (s.rush || s.phase === 'closed') return;
+            s.rush = true;
+            radioSay(t('radio.rush'), true);
+            showBanner(t('banner.rush'));
+            game.feel.shake(8, 0.5);
+            s.queue = Math.min(MAX_QUEUE, s.queue + 3);
+        };
+        const closeGate = (): void => {
+            if (s.phase === 'closed') return;
+            s.phase = 'closed';
+            game.sound.play('whistle');
+            radioSay(t('radio.closed'), true);
+            showBanner(t('banner.closed'));
+            game.after(1.8, () => game.scenes.go('ledger'));
+        };
+        const endShift = (): void => {   // the clock ran out: finish the fan at the window, then close
+            s.closing = true;
+            if (s.phase === 'waiting') closeGate();
+            else hint(t('hint.last'));
+        };
+
+        booth.spawnFan = t => {
+            if (s.phase === 'closed') return;
+            if (s.phase === 'waiting') arrive(t); else run.nextFan = t;
+        };
+        booth.rush = startRush;
+        let sheetObjs: { destroy: () => void }[] = [];
+        booth.docSheet = page => {
+            for (const o of sheetObjs) o.destroy();
+            sheetObjs = [];
+            if (!s.fan || page < 0) return 0;
+            const every: DocKind[] = ['id', 'ticket', 'member', 'vip', 'press', 'vax'];   // page 10 and 11 show every kind of paper, for the layout checks
+            const rival = page === 12;   // page 12: the membership card with the rival's crest, for the double-crest check
+            const kinds = rival ? ['member' as DocKind] : page >= 10 ? every.slice((page - 10) * 3, (page - 10) * 3 + 3) : s.fan.docs.slice(page * 3, page * 3 + 3);
+            if (!kinds.length) return 0;
+            const back = game.graphics({ id: 'docsheet', layer: 'front' });
+            back.handle.z = 80;
+            back.draw(ctx => { ctx.fillStyle = '#2a2018'; ctx.fillRect(0, 0, 720, 1280); });
+            sheetObjs.push(back);
+            const shown = rival ? { ...s.fan, papers: { ...s.fan.papers, member: { ...s.fan.papers.member, crest: CLUBS.find(c => c.id !== 'home')?.id ?? 'home' } } } : s.fan;
+            kinds.forEach((kind, i) => { paintDoc(kind, shown, look()); sheetObjs.push(game.spawn({ id: `docsheet-${kind}`, texture: `paper-${kind}`, x: 360, y: 215 + i * 420, layer: 'front', z: 81, scale: 2 })); });
+            return kinds.length;
+        };
+        booth.winDay = () => { s.clock = 0; s.tut = -1; s.closing = true; closeGate(); };
+        booth.loseCitation = () => citation(t('slip.debug'));
+
+        // ---------------------------------------------------------------- the tutorial
+        const checkTutorial = (): void => {
+            if (s.tut < 0) return;
+            const done = [
+                () => s.docs.length > 0 && s.docs.every(d => d.onDesk),
+                () => s.bookOpen,
+                () => s.stamp === 'approved',
+                () => s.phase === 'leaving' || s.phase === 'waiting',
+                () => pairCaught,
+                () => s.phase === 'leaving' || s.phase === 'waiting',
+            ][s.tut];
+            if (s.tut === 4 && s.fan && !s.docs.every(d => d.onDesk)) { setPrompt(TUTORIAL()[0]); return; }
+            if (done()) {
+                s.tut++;
+                if (s.tut >= TUTORIAL_STEPS) {
+                    s.tut = -1;
+                    run.tutorial = false;
+                    game.save.write('tutorial-seen', true);
+                    setPrompt('');
+                    showBanner(t('banner.shift'), 2.4);
+                    radioSay(t('radio.welcome', { pay: PAY_PER_FAN }));
+                    return;
+                }
+            }
+            setPrompt(TUTORIAL()[s.tut]);
+        };
+        if (s.tut >= 0) setPrompt(TUTORIAL()[0]);
+
+        // ---------------------------------------------------------------- the morning
+        showBanner(t('banner.day', { n: day.n }), 2.4);
+        if (REAL_CLUBS) { venueText.text = stadiumLine(); venueText.scale = fitSize(venueText.text, 660, 20, 11) / 20; venueText.alpha = 1; venueLeft = 3.2; }
+        if (day.n > 1) game.after(1.2, () => shift === s && radioSay(t('radio.newtab', { tab: tabTitle(TABS[day.n - 1]) })));
+        game.after(5.2, () => shift === s && radioSay(t(day.derby ? 'radio.fixtureDerby' : day.n >= BAN_FROM_DAY ? 'radio.fixture' : 'radio.fixtureOpen',
+            { opp: day.opponent.name, stadium: stadiumName(), tag: day.derbyKind ? t(day.derbyKind === 'clasico' ? 'tag.clasico' : 'tag.caliente') : '' })));
+        if (day.sharedGround) game.after(11, () => shift === s && radioSay(t('radio.shared', { opp: day.opponent.name })));
+        refreshHud();
+        if (booth.openPause) { booth.openPause = false; game.after(0.3, () => { if (game.scenes.current === 'play') game.scenes.push('pause'); }); }
+
+        // the Pause menu's language switch: everything already on screen is said again in the new language
+        booth.relang = () => {
+            plaqueWord.text = t('plaque.gate');
+            dayText.text = t('hud.day', { n: day.n }); setDayName(); refreshHud();
+            if (s.tut >= 0) setPrompt(TUTORIAL()[Math.min(s.tut, TUTORIAL_STEPS - 1)]);
+            paintPage();
+            if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look());
+        };
+
+        // ---------------------------------------------------------------- input
+        const press = (x: number, y: number): Held | null => {
+            // the topmost paper or the open book under the cursor
+            const under: { z: number; held: Held }[] = [];
+            for (const d of s.docs) if (inside(docRect(d), x, y) && s.phase !== 'leaving')
+                under.push({ z: d.sprite.z, held: { kind: 'doc', doc: d, sx: x, sy: y, ox: d.sprite.x - x, oy: d.sprite.y - y, moved: false } });
+            if (s.bookOpen && inside(bookRect(), x, y)) under.push({ z: book.z, held: { kind: 'tap', sx: x, sy: y, moved: false, tap: () => tapBook(x, y) } });
+            for (const w of ['approve', 'deny'] as const) {
+                const sp = stamps[w];
+                if (Math.abs(x - sp.x) < 55 && Math.abs(y - sp.y) < 62) return { kind: 'stamp', which: w, sx: x, sy: y, moved: false };
+            }
+            if (Math.abs(x - bookClosed.x) < 75 && Math.abs(y - bookClosed.y) < 55) return { kind: 'tap', sx: x, sy: y, moved: false, tap: toggleBook };
+            if (under.length) return under.sort((a, b) => b.z - a.z)[0].held;
+            const b = s.bribe;
+            if (b?.alive && !s.bribeTaken && Math.abs(x - b.x) < 45 && Math.abs(y - b.y) < 25) return { kind: 'bribe', sx: x, sy: y, ox: b.x - x, oy: b.y - y, moved: false };
+            if (s.fan && s.phase === 'inspect' && inside(fanMark().at(), x, y)) return { kind: 'tap', sx: x, sy: y, moved: false, tap: () => pick(fanMark()) };
+            if (inside(TRAY, x, y) && s.stamp) return { kind: 'tap', sx: x, sy: y, moved: false, tap: slideBack };
+            return null;
+        };
+
+        const release = (h: Held, x: number, y: number): void => {
+            if (h.kind === 'tap') { if (!h.moved) h.tap(); return; }
+            if (h.kind === 'stamp') {
+                const id = stampDoc();
+                if (!h.moved || (id && inside(docRect(id), x, y))) stampAt(h.which);
+                else game.tween.to(stamps[h.which], { x: STAMP_POS[h.which].x, y: STAMP_POS[h.which].y }, { duration: 0.15 });
+                return;
+            }
+            if (h.kind === 'bribe') {
+                const b = s.bribe;
+                if (!b?.alive) return;
+                if (h.moved && y > DESK_TOP) {
+                    s.bribeTaken = true; run.today.bribes += BRIBE_PAY;
+                    game.sound.play('coin');
+                    floatText(t('float.bribe', { n: BRIBE_PAY }), b.x, b.y, '#8ad08a');
+                    game.tween.to(b, { x: -80, alpha: 0 }, { duration: 0.4, onComplete: () => b.destroy() });
+                    refreshHud();
+                } else {
+                    game.tween.to(b, { x: 540, y: TRAY_Y + 14 }, { duration: 0.15 });
+                    if (!h.moved) hint(t('hint.bribe'));
+                }
+                return;
+            }
+            const d = h.doc;
+            if (!h.moved) {
+                if (!d.onDesk) toDesk(d);
+                else {
+                    front(d.sprite);
+                    const r = docRect(d);
+                    const fl = FIELDS[d.kind].find(f => inside({ x: r.x + f.x, y: r.y + f.y, w: f.w, h: f.h }, x, y));
+                    if (fl) pick(fieldMark(d, fl.key));
+                }
+                return;
+            }
+            if (y < TRAY.y + TRAY.h) {
+                if (s.stamp && s.phase === 'inspect') { slideBack(); return; }
+                if (!s.stamp && d.onDesk) hint(t(stampKind() === 'ticket' ? 'hint.ticketstampfirst' : 'hint.stampfirst'));
+                toTray(d);
+                return;
+            }
+            toDesk(d, { x: x + h.ox, y: y + h.oy });
+        };
+
+        // ---------------------------------------------------------------- every step
+        let tickAt = 10;
+        let thinkLeft = -1;
+        let elapsed = 0;
+        game.step('play', dt => {
+            elapsed += dt;
+            duckLeft = Math.max(0, duckLeft - dt);
+            const musicTarget = duckLeft > 0 ? MUSIC_LEVEL.booth * 0.3 : MUSIC_LEVEL.booth;
+            if (Math.abs(musicTarget - musicLevel) > 0.002) { musicLevel += (musicTarget - musicLevel) * Math.min(1, dt * 5); setMusicLevel(musicLevel); }
+            if (booth.reopenPause) { booth.reopenPause = false; game.scenes.push('pause'); return; }
+            if (game.input.keyPressed('Escape') || game.input.keyPressed('KeyP') || padStart()) { game.scenes.push('pause'); return; }
+            if (s.bookOpen) {   // the book's tabs from the keyboard as well
+                if (game.input.keyPressed('ArrowLeft') || game.input.keyPressed('KeyQ')) gotoTab(s.bookTab - 1);
+                if (game.input.keyPressed('ArrowRight') || game.input.keyPressed('KeyE')) gotoTab(s.bookTab + 1);
+                const pt = padTab();
+                if (pt) gotoTab(s.bookTab + pt);
+            }
+            const c = readCursor(dt);
+            if (c.pressed && !s.held && s.phase !== 'closed') s.held = press(c.x, c.y);
+            const h = s.held;
+            if (h) {
+                if (!h.moved && Math.hypot(c.x - h.sx, c.y - h.sy) > DRAG_START) {
+                    h.moved = true;
+                    if (h.kind === 'doc') {
+                        front(h.doc.sprite);
+                        if (!h.doc.onDesk) { h.doc.sprite.scale = 1; h.ox = 0; h.oy = 0; }
+                        game.sound.play('paper');
+                    }
+                }
+                if (h.moved) {
+                    if (h.kind === 'doc') { h.doc.sprite.x = c.x + h.ox; h.doc.sprite.y = c.y + h.oy; }
+                    else if (h.kind === 'stamp' && s.phase === 'inspect') { stamps[h.which].x = c.x; stamps[h.which].y = c.y - 40; }
+                    else if (h.kind === 'bribe' && s.bribe?.alive) { s.bribe.x = c.x + h.ox; s.bribe.y = c.y + h.oy; s.bribe.scale = 1; }
+                }
+                if (c.released || !c.down) { s.held = null; release(h, c.x, c.y); }
+            }
+
+            // the debug autopilot
+            if (run.autopilot) {
+                if (s.tut >= 0) { s.tut = -1; run.tutorial = false; setPrompt(''); }
+                if (s.phase === 'inspect' && s.fan && !s.stamp) {
+                    if (thinkLeft < 0) thinkLeft = (AUTO_BASE + AUTO_PER_DOC * s.fan.docs.length + (s.fan.flaw ? AUTO_QUESTION : 0)) * game.rng.between(0.8, 1.2);
+                    thinkLeft -= dt;
+                    if (thinkLeft <= 0) {
+                        thinkLeft = -1;
+                        const right = game.rng.chance(AUTO_ACCURACY);
+                        s.stamp = (s.fan.flaw === null) === right ? 'approved' : 'denied';
+                        repaintDocs();
+                        leave();
+                    }
+                }
+            }
+
+            // the shift clock, the line and the rush
+            if (s.phase !== 'closed') {
+                const timed = s.tut < 0 && !run.unlimitedTime;
+                if (timed && !s.closing) {
+                    s.clock = Math.max(0, s.clock - dt);
+                    if (day.rush && !s.rush && s.clock <= day.rushAt) startRush();
+                    if (s.clock <= tickAt && tickAt > 0) { game.sound.play('tick'); tickAt -= 1; }
+                    if (s.clock <= 0) endShift();
+                }
+                s.queueTimer += dt;
+                const every = s.rush ? day.rushEvery : day.arriveEvery;
+                if (s.queueTimer >= every) { s.queueTimer = 0; s.queue = Math.min(MAX_QUEUE, s.queue + 1); }
+                if (s.phase === 'waiting' && !s.closing) {
+                    s.nextArrive -= dt;
+                    if (s.nextArrive <= 0 && (s.queue > 0 || s.tut >= 0)) arrive();
+                }
+            }
+            queue.forEach((q, i) => { q.visible = i < Math.min(6, s.queue); q.y = QUEUE_Y + (i % 2) * 10 + (s.rush ? Math.sin(elapsed * 12 + i) * 3 : 0); });
+
+            // timers for words on screen
+            if (bubbleLeft > 0) { bubbleLeft -= dt; if (bubbleLeft <= 0) bubble.visible = false; }
+            if (chatterLeft > 0) { chatterLeft -= dt; if (chatterLeft <= 0) chatter.text = ''; }
+            else if (s.phase !== 'closed') { nextChatter -= dt; if (nextChatter <= 0) radioSay(game.rng.pick(tl('chatter'))); }
+            if (hintLeft > 0) { hintLeft -= dt; if (hintLeft <= 0 && s.tut < 0) setPrompt(''); }
+            if (venueLeft > 0) { venueLeft -= dt; if (venueLeft < 0.5) venueText.alpha = Math.max(0, venueLeft / 0.5); if (venueLeft <= 0) venueText.text = ''; }
+            if (bannerLeft > 0) { bannerLeft -= dt; if (bannerLeft < 0.5) banner.alpha = Math.max(0, bannerLeft / 0.5); if (bannerLeft <= 0) banner.text = ''; }
+            if (slipLeft > 0) { slipLeft -= dt; if (slipLeft < 0.6) slip.alpha = Math.max(0, slipLeft / 0.6); if (slipLeft <= 0) slip.visible = false; }
+            if (s.pairLeft > 0) { s.pairLeft -= dt; if (s.pairLeft <= 0) s.pair = []; }
+            if (s.tut >= 0) {
+                const tg = TUT_TARGET[s.tut === 4 && !s.docs.every(d => d.onDesk) ? 0 : s.tut];
+                arrow.visible = s.phase !== 'waiting'; arrow.x = tg.x; arrow.y = tg.y;
+            } else arrow.visible = false;
+
+            // the marks, the clock and the radio's waves
+            marks.clear();
+            marks.draw(ctx => {
+                if (promptNow) { ctx.fillStyle = '#000000a0'; ctx.fillRect(20, 1048, 680, promptNow.length > 66 ? 58 : 34); }
+                const frame = (r: Rect, color: string): void => { ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4); };
+                if (s.selected) { ctx.shadowColor = '#ffe040'; ctx.shadowBlur = 12; frame(s.selected.at(), '#ffe040'); ctx.shadowBlur = 0; }
+                for (const m of s.pair) frame(m.at(), pairCaught ? '#ff4040' : '#60c0ff');
+                // shift clock
+                const left = s.clock / day.shift;
+                ctx.fillStyle = '#0a1a10'; ctx.fillRect(284, 55, 176, 14);
+                ctx.fillStyle = left < 0.2 ? '#ff4040' : s.rush ? '#ff9a30' : '#e8e0c0';
+                ctx.fillRect(286, 57, 172 * left, 10);
+                if (chatterLeft > 0) {
+                    ctx.strokeStyle = '#ffe8a0'; ctx.lineWidth = 3;
+                    const k = (elapsed * 3) % 1;
+                    for (let i = 0; i < 3; i++) { ctx.globalAlpha = 1 - ((i / 3 + k) % 1); ctx.beginPath(); ctx.arc(radio.x + 30, radio.y - 10, 10 + ((i / 3 + k) % 1) * 30, -1.2, -0.2); ctx.stroke(); }
+                    ctx.globalAlpha = 1;
+                }
+            });
+        });
+        void FAN_SIZE; void BUBBLE_SIZE;
+    },
+    exit(): void {
+        stopCrowd();
+        shift = null;
+        booth.spawnFan = () => {}; booth.rush = () => {}; booth.winDay = () => {}; booth.loseCitation = () => {}; booth.relang = () => {}; booth.reopenPause = false; booth.docSheet = () => 0;
+    },
+};

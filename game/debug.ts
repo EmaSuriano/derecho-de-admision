@@ -1,0 +1,100 @@
+import { game } from './engine.js';
+import { FAMILY_STATES, MEMBERS, has, resetRun, run, setFamilyState, startDay, type FamilyState, type FanType, type Member, type Upgrade } from './run.js';
+import { booth, shift } from './scenes/Play.js';
+import { lang, setLang } from './i18n.js';
+
+/** The design's debug controls (gdd: Debug controls), added at boot so they work from any screen. */
+const SAVED_PER_DAY = 14;   // what an average player has put by after each day
+
+const inPlay = (): boolean => game.scenes.stack.includes('play');
+const toPlay = (): void => { if (game.scenes.current === 'pause') game.scenes.pop(); if (!inPlay()) game.scenes.go('play'); };
+
+export function addDebugControls(): void
+{
+    game.cheats.add({ name: 'match-day', does: 'Start match day n as a player would find it', args: 'n: 1-8', run: n => {
+        const d = Math.max(1, Math.min(8, Number(n) || 1));
+        resetRun(d === 1);
+        run.savings += (d - 1) * SAVED_PER_DAY;
+        startDay(d);
+        game.scenes.go('play');
+        return `match day ${d}`;
+    } });
+    game.cheats.add({ name: 'club', does: 'Support a club (clubs.ts slug: river, talleres, gimnasia...) and start match day n of a new run', args: 'slug, day (default 1)', run: (slug, day) => {
+        const d = Math.max(1, Math.min(8, Number(day) || 1));
+        resetRun(false, slug);
+        run.savings += (d - 1) * SAVED_PER_DAY;
+        startDay(d);
+        game.scenes.go('play');
+        return `club ${run.club}, match day ${d}`;
+    } });
+    game.cheats.add({ name: 'screen', does: 'Open a screen: title, teams, ledger, pause or end', args: 'name', run: name => {
+        const n = name ?? 'title';
+        if (n === 'pause') { if (game.scenes.current === 'play') game.scenes.push('pause'); else { booth.openPause = true; game.scenes.go('play'); } }
+        else if (n === 'end') { run.outcome = run.outcome ?? 'dismissed'; game.scenes.go('end'); }
+        else game.scenes.go(n === 'ledger' ? 'ledger' : n === 'play' ? 'play' : n === 'teams' ? 'teams' : 'title');
+        return `screen ${n}`;
+    } });
+    game.cheats.add({ name: 'end-screen', does: 'Open the End Screen as a win or a loss', args: 'result: win, lose (or evict)', run: r => {
+        if (r === 'win') { run.day = 8; run.outcome = 'win'; } else if (r === 'evict') run.outcome = 'evicted'; else run.outcome = 'dismissed';
+        game.scenes.go('end');
+        return `end ${run.outcome}`;
+    } });
+    game.cheats.add({ name: 'doc-sheet', does: 'Show the fan\'s papers at twice the size, three to a page', args: 'page: 0, 1 (the fan\'s own papers), 10, 11 (all six kinds), -1 hides', run: pg => { const n = booth.docSheet(Number(pg ?? 0)); return `${n} papers`; } });
+    game.cheats.add({ name: 'lang', does: 'Set the language; a screen already up keeps its words until it is entered again', args: 'language: en or es', run: v => { setLang(v === 'es' ? 'es' : 'en'); return `language ${lang()}`; } });
+    game.cheats.add({ name: 'give', does: 'Add a booth upgrade', args: 'item: faster-stamp or desk-lamp', run: item => {
+        const u = (item === 'desk-lamp' ? 'desk-lamp' : 'faster-stamp') as Upgrade;
+        if (!has(u)) run.upgrades.push(u);
+        if (inPlay()) game.scenes.go('play');
+        return `gave ${u}`;
+    } });
+    game.cheats.add({ name: 'give-money', does: 'Add spare wages to the savings', run: () => { run.savings += 100; return `savings ${run.savings}`; } });
+    game.cheats.add({ name: 'set-family', does: 'Put a family member in a state', args: 'member state', run: (m, st) => {
+        const member = (MEMBERS.includes(m as Member) ? m : 'partner') as Member;
+        const state = (FAMILY_STATES.includes(st as FamilyState) ? st : 'healthy') as FamilyState;
+        setFamilyState(member, state);
+        if (game.scenes.current === 'ledger') game.scenes.go('ledger');
+        return `${member} ${state}`;
+    } });
+    game.cheats.add({ name: 'spawn-fan', does: 'Send that kind of fan to the window next', args: 'type: home, rival, vip, press or bribe', run: t => {
+        const type = (['home', 'rival', 'vip', 'press', 'bribe'].includes(t ?? '') ? t : 'home') as FanType;
+        run.nextFan = type;
+        if (!inPlay()) { run.tutorial = false; game.scenes.go('play'); }
+        else booth.spawnFan(type);
+        return `next fan ${type}`;
+    } });
+    game.cheats.add({ name: 'kickoff-rush', does: 'Start the Kickoff Rush now', run: () => { toPlay(); booth.rush(); return 'rush'; } });
+    game.cheats.add({ name: 'infinite-citations', does: 'Citations print but count for nothing', run: () => { run.infiniteCitations = !run.infiniteCitations; }, on: () => run.infiniteCitations });
+    game.cheats.add({ name: 'unlimited-time', does: 'The shift clock stops', run: () => { run.unlimitedTime = !run.unlimitedTime; }, on: () => run.unlimitedTime });
+    game.cheats.add({ name: 'free-needs', does: 'Rent, food and heat cost nothing; the family stays healthy', run: () => { run.freeNeeds = !run.freeNeeds; }, on: () => run.freeNeeds });
+    game.cheats.add({ name: 'win-day', does: 'Win the current match day through the game\'s own path', run: () => {
+        if (!inPlay()) return 'not at the booth';
+        toPlay(); booth.winDay(); return `day ${run.day} won`;
+    } });
+    game.cheats.add({ name: 'lose-citation', does: 'Print a Citation Slip through the game\'s own path', run: () => {
+        if (!inPlay()) return 'not at the booth';
+        toPlay(); booth.loseCitation(); return `citations today ${run.today.citations}, strikes ${run.docked}`;
+    } });
+    game.cheats.add({ name: 'end-run', does: 'End the run with the loss End Screen', run: () => { run.outcome = 'dismissed'; game.scenes.go('end'); return 'run ended'; } });
+
+    game.cheats.add({ name: 'autopilot', does: 'A ~80% accurate clerk plays the shifts, for tuning the economy', args: 'on or off', run: v => {
+        run.autopilot = v === 'on' ? true : v === 'off' ? false : !run.autopilot;
+        return `autopilot ${run.autopilot ? 'on' : 'off'}`;
+    }, on: () => run.autopilot });
+    game.cheats.add({ name: 'sim-report', does: 'The money and fans of each shift played so far (clears with clear)', args: 'day (or clear)', run: a => {
+        if (a === 'clear') { run.log.length = 0; return 'cleared'; }
+        const rows = run.log.filter(l => !a || l.day === Number(a));
+        const n = rows.length || 1, avg = (f: (l: typeof rows[number]) => number): string => (rows.reduce((t, l) => t + f(l), 0) / n).toFixed(1);
+        const short = rows.filter(l => l.income < l.cost).length;
+        return `${rows.length} shifts: fans ${avg(l => l.fans)}, right ${avg(l => l.correct)}, income ${avg(l => l.income)}, cost ${avg(l => l.cost)}, `
+            + `surplus ${avg(l => l.income - l.cost)}, short ${short}/${rows.length}, in 0..5 ${rows.filter(l => l.income - l.cost >= 0 && l.income - l.cost <= 5).length}`;
+    } });
+
+    game.inspect.state(() => ({
+        day: run.day, savings: run.savings, upgrades: run.upgrades, docked: run.docked, totalCitations: run.totalCitations,
+        today: run.today, family: run.family, rentMissed: run.rentMissed, log: run.log.slice(-8), outcome: run.outcome, tutorial: run.tutorial,
+        shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,
+            fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs } : null,
+            docs: shift.docs.map(d => ({ kind: d.kind, onDesk: d.onDesk, x: Math.round(d.sprite.x), y: Math.round(d.sprite.y) })),
+            bookOpen: shift.bookOpen, tutorialStep: shift.tut, selected: shift.selected?.key ?? null } : null,
+    }));
+}

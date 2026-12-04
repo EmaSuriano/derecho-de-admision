@@ -1,0 +1,170 @@
+import { lang, monthName, t, tk, type Key } from './i18n.js';
+import { REAL_CLUBS, homeNow } from './config.js';
+import { CLUB_DATA, CAPACITY_TIERS, clubData, sharesGround, tierOf, type ClubData } from './clubs.js';
+
+// The eight match days, their dates and the Daily Rulebook: one new color-coded tab each day.
+
+const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/** A date is a day number: year * 365 + day of the year (0-based). No leap years at this booth. */
+export const date = (year: number, month: number, day: number): number => {
+    let doy = day - 1;
+    for (let m = 0; m < month - 1; m++) doy += MONTH_DAYS[m];
+    return year * 365 + doy;
+};
+
+export function formatDate(d: number): string
+{
+    const year = Math.floor(d / 365);
+    let doy = d - year * 365;
+    let m = 0;
+    while (doy >= MONTH_DAYS[m]) { doy -= MONTH_DAYS[m]; m++; }
+    const dd = String(doy + 1).padStart(2, '0');
+    return `${dd} ${monthName(m)} ${String(year).slice(-2)}`;
+}
+
+export type Club = { id: string; name: string; colors: string; a: string; b: string; crest?: string; words?: [string, string] };   // `colors` is the id its colour words are filed under
+/** A club's colours in words, in the current language: 'blue-and-yellow', 'azul y amarillo'. */
+export const colorsOf = (c: Club): string => (c.words ? c.words[lang() === 'es' ? 1 : 0] : t(`colors.${c.colors}` as Key));
+const FICTION: Club[] = [
+    { id: 'home', name: 'CELESTE', colors: 'home', a: '#2a56b0', b: '#f2c218' },
+    { id: 'rojinegro', name: 'ROJINEGRO', colors: 'rojinegro', a: '#d02828', b: '#141414' },
+    { id: 'verdinegro', name: 'VERDINEGRO', colors: 'verdinegro', a: '#1f9a4a', b: '#141414' },
+    { id: 'granate', name: 'GRANATE', colors: 'granate', a: '#8a1a3a', b: '#f0f0f0' },
+    { id: 'aurinegro', name: 'AURINEGRO', colors: 'aurinegro', a: '#e8c020', b: '#141414' },
+    { id: 'naranja', name: 'NARANJA', colors: 'naranja', a: '#f08a20', b: '#ffffff' },
+];
+/** A club as the game uses it: the real club's data under the id the rest of the game knows. */
+const asClub = (d: ClubData, id: string): Club => ({ id, name: d.name, colors: id, a: d.a, b: d.b, crest: d.slug, words: d.words });
+/** The real clubs: the player's own club is the id 'home'; every other crest club has its crest slug as its id. Rebuilt when the player picks a club. */
+const realClubs = (): Club[] => [asClub(clubData(homeNow.slug), 'home'), ...CLUB_DATA.filter(c => c.slug !== homeNow.slug).map(c => asClub(c, c.slug))];
+export const CLUBS: Club[] = REAL_CLUBS ? realClubs() : FICTION;
+export const clubOf = (id: string): Club => CLUBS.find(c => c.id === id) ?? CLUBS[0];
+
+/** Support this club from now on: it becomes the home club (and gets the stadium); the other crest clubs become the opponents. */
+export function setHomeClub(slug: string): void
+{
+    if (!REAL_CLUBS) return;
+    homeNow.slug = clubData(slug).slug;
+    CLUBS.splice(0, CLUBS.length, ...realClubs());
+}
+
+// ---------------------------------------------------------------- the fixtures
+/** The club ids of the eight home match days: days 1-7 are other crest clubs (no repeats, never the classic rival), day 8 is the derby. */
+let FIXTURES: string[] = [];
+const FICTION_FIXTURES = ['verdinegro', 'naranja', 'rojinegro', 'granate', 'aurinegro', 'verdinegro', 'naranja', 'rojinegro'];
+export const fixtures = (): readonly string[] => FIXTURES;
+export function drawFixtures(shuffle: <T>(a: T[]) => T[]): string[]
+{
+    if (!REAL_CLUBS) { FIXTURES = FICTION_FIXTURES; return FIXTURES; }
+    const rival = rivalOf(homeNow.slug).slug;
+    const pool = shuffle(CLUB_DATA.filter(c => c.slug !== homeNow.slug && c.slug !== rival).map(c => c.slug));
+    FIXTURES = [...pool.slice(0, 7), rival];
+    return FIXTURES;
+}
+/** The club's classic rival (day 8) and what to call the fixture: 'clasico' for a real clásico, 'caliente' for the nearest-rival fallbacks. */
+export function rivalOf(slug: string): { slug: string; kind: 'clasico' | 'caliente' }
+{
+    const r = clubData(slug).rival;
+    return r ?? { slug: CLUB_DATA.find(c => c.slug !== slug && c.stadium)?.slug ?? 'river', kind: 'caliente' };
+}
+drawFixtures(a => a);   // a fixed first list until a run begins (run.ts draws a shuffled one)
+export const BAN_FROM_DAY = 3;
+
+export type RuleKey =
+    | 'basic-docs' | 'ticket-date' | 'id-expiry' | 'names' | 'photo'
+    | 'gates' | 'ticket-crest' | 'rival-ban' | 'vax' | 'member' | 'guest-list' | 'press-list' | 'city-ban' | 'sections';
+
+export type Place = 'sunny' | 'dusk' | 'rain';
+
+export type Tab = { title: string; color: string; rules: RuleKey[] };   // `title` is the id of the tab's name (tabTitle gives the words)
+export const tabTitle = (tab: Tab): string => tk(`tab.${tab.title}`);
+
+/** Each day's tab, added to the rulebook that morning. */
+export const TABS: Tab[] = [
+    { title: 'ENTRY', color: '#e8d26a', rules: ['basic-docs', 'ticket-date', 'id-expiry', 'names', 'photo'] },
+    { title: 'GATES', color: '#7fc8f0', rules: ['gates', 'ticket-crest'] },
+    { title: 'DERBY', color: '#e05a5a', rules: ['rival-ban', 'member'] },
+    { title: 'HEALTH', color: '#7ed07e', rules: ['vax'] },
+    { title: 'VIP', color: '#f0c040', rules: ['guest-list'] },
+    { title: 'PRESS', color: '#6a96ec', rules: ['press-list'] },
+    { title: 'FORGERY', color: '#c890ec', rules: ['city-ban'] },
+    { title: 'FINAL', color: '#f09a48', rules: ['sections'] },
+];
+
+export type DayInfo = {
+    n: number;
+    name: string;
+    place: Place;
+    today: number;
+    gates: string[];
+    sections: string[];
+    shift: number;       // seconds the gate is open
+    rush: boolean;       // a Kickoff Rush near the end of the shift
+    rushAt: number;      // seconds left when the rush starts
+    flawRate: number;    // chance a fan carries one planted flaw
+    subtle: number;      // 0 obvious flaws … 1 subtle ones
+    faded: boolean;      // papers printed in faint ink: the Desk Lamp brings them back
+    arriveEvery: number; // seconds between new fans joining the line
+    rushEvery: number;   // the same, in a rush
+    opponent: Club;      // today's fixture: CELESTE against this club
+    derby: boolean;      // the finale: the longest rush
+    derbyKind: 'clasico' | 'caliente' | null;   // what the derby is called on the fixture card (day 8 only)
+    sharedGround: boolean;   // day 8 only: the rival plays at your ground too, so their fans' tickets look home-valid
+};
+
+const opponentId = (d: number): string => (FIXTURES[d - 1] ?? FICTION_FIXTURES[d - 1]);
+
+const GATES = [['A', 'B', 'C', 'D'], ['A', 'C'], ['B', 'C'], ['A', 'B'], ['C', 'D'], ['A', 'D'], ['B', 'D'], ['A', 'C']];
+
+export const ALL_GATES = ['A', 'B', 'C', 'D'];
+export const ALL_SECTIONS = ['NORTE', 'SUR', 'ESTE', 'OESTE'];
+export const FIRST_DAY = date(2026, 3, 7);
+export const DAY_GAP = 4;
+
+export function dayInfo(n: number): DayInfo
+{
+    const d = Math.max(1, Math.min(8, n));
+    const spawn = REAL_CLUBS ? CAPACITY_TIERS[tierOf(clubData(homeNow.slug))].spawn : 1;
+    return {
+        n: d,
+        name: tk(`day.${d}`),
+        place: d <= 3 ? 'sunny' : d <= 6 ? 'dusk' : 'rain',
+        today: FIRST_DAY + (d - 1) * DAY_GAP,
+        gates: GATES[d - 1],
+        sections: d === 8 ? ['NORTE', 'SUR'] : ALL_SECTIONS,
+        shift: d === 1 ? 120 : d === 8 ? 125 : 110,
+        rush: d >= 3,
+        rushAt: d === 8 ? 40 : d === 7 ? 35 : 30,   // the rush is the last 30 to 40 s; the final's is the longest
+        flawRate: Math.min(0.62, 0.32 + d * 0.04),
+        subtle: d <= 2 ? 0 : d <= 4 ? 0.3 : d <= 6 ? 0.55 : 0.85,
+        faded: d >= 7,
+        arriveEvery: Math.max(4, 8 - d * 0.4) / spawn,   // a bigger ground, a denser line (clubs.ts CAPACITY_TIERS)
+        rushEvery: (d === 8 ? 1.1 : Math.max(1.2, 3 - d * 0.2)) / spawn,
+        opponent: clubOf(opponentId(d)),
+        derby: d === 8,
+        derbyKind: d === 8 && REAL_CLUBS ? rivalOf(homeNow.slug).kind : null,
+        sharedGround: d === 8 && REAL_CLUBS && sharesGround(clubData(homeNow.slug), clubData(rivalOf(homeNow.slug).slug)),
+    };
+}
+
+/** The day's own lists: who is on the guest list, which outlets the press may come from. */
+export type DayLists = { guests: string[]; press: string[] };
+
+/** The words a rule shows in the rulebook on day n. */
+export function ruleText(key: RuleKey, day: DayInfo, lists: DayLists): string
+{
+    const opp = day.opponent.name, colors = colorsOf(day.opponent);
+    switch (key) {
+        case 'ticket-date': return t('rule.ticket-date', { date: formatDate(day.today) });
+        case 'gates': return t('rule.gates', { gates: day.gates.join(', ') });
+        case 'rival-ban': return t('rule.rival-ban', { opp, colors });
+        case 'vax': return t('rule.vax', { date: formatDate(day.today - 365) });
+        case 'guest-list': return t('rule.guest-list', { list: lists.guests.join(', ') });
+        case 'press-list': return t('rule.press-list', { list: lists.press.join(', ') });
+        default: return tk(`rule.${key}`);
+    }
+}
+
+/** The short name of a rule, as a Citation Slip prints it. */
+export const ruleShort = (key: RuleKey): string => tk(`short.${key}`);
