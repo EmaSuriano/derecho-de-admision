@@ -39,6 +39,9 @@ export async function decodeSources(): Promise<void>
 
 export const hasSource = (name: string): boolean => bitmaps.has(name);
 
+/** The picture as the Artist drew it, before any home-club tint (kits.ts paints shirts from this). */
+export const originalOf = (name: string): Pic | undefined => originals.get(name);
+
 /** Draw a source whole (at x, y, optionally resized), or a crop of it into a box. Returns false when it did not load. */
 export function blit(ctx: Ctx, name: string, x = 0, y = 0, w?: number, h?: number): boolean
 {
@@ -82,7 +85,8 @@ export function blitRecolored(ctx: Ctx, name: string, x: number, y: number, colo
 const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 /** Which of the Artist's pictures carry the home club's blue and gold, and the value (0-1) of the blue they were drawn with. */
 // title-art, book-closed and the rulebook page stay AFA (celeste and white) and are deliberately not in this list
-const TINTED: Record<string, number> = { 'doc-ticket': 0.71, 'doc-member': 0.86, 'fan-body-home': 0.71, 'view-sunny': 0.6, 'view-dusk': 0.6, 'view-rain': 0.6, 'queue-fan': 0.7 };
+// fan-body-home and queue-fan are painted with the club's real kit pattern (kits.ts), so they stay as the Artist drew them
+const TINTED: Record<string, number> = { 'doc-ticket': 0.71, 'doc-member': 0.86, 'view-sunny': 0.6, 'view-dusk': 0.6, 'view-rain': 0.6 };
 let tintedFor = '';
 
 /**
