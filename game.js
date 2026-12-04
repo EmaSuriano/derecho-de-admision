@@ -39560,6 +39560,12 @@ var T2 = {
   "pause.title": ["Paused", "Pausa"],
   "pause.resume": ["Resume", "Seguir"],
   "pause.restart": ["Restart Run", "Empezar de nuevo"],
+  "pause.menu": ["Main menu", "Men\xFA principal"],
+  "pause.leave.title": ["Leave the run?", "\xBFSalir de la partida?"],
+  "pause.leave.body1": ["This run is not saved.", "Esta partida no se guarda."],
+  "pause.leave.body2": ["Progress from every day will be lost.", "Se pierde el progreso de todas las fechas."],
+  "pause.leave.confirm": ["Leave", "Salir"],
+  "pause.leave.cancel": ["Cancel", "Cancelar"],
   // booth hud
   "hud.day": ["DAY {n}", "FECHA {n}"],
   "hud.saved": ["SAVED {n}", "AHORRO {n}"],
@@ -41653,6 +41659,8 @@ var TUT_TARGET = [
 ];
 var stopCrowd = () => {
 };
+var stopRoar = () => {
+};
 var Play = {
   name: "play",
   enter() {
@@ -41808,7 +41816,8 @@ var Play = {
       nextChatter = CHATTER_EVERY + game.rng.between(-3, 3);
       game.sound.play("radio");
       if (loud) {
-        game.sound.play("roar");
+        stopRoar();
+        stopRoar = game.sound.play("roar");
         duckLeft = 2.4;
       }
     };
@@ -42497,6 +42506,11 @@ var Play = {
   },
   exit() {
     stopCrowd();
+    stopRoar();
+    stopCrowd = () => {
+    };
+    stopRoar = () => {
+    };
     shift3 = null;
     booth.spawnFan = () => {
     };
@@ -43180,7 +43194,7 @@ var Pause = {
   enter() {
     const W = game.screen.width, H = game.screen.height;
     game.ui.panel({ anchor: "center", w: W, h: H, safeArea: false, style: { fill: "#000000a0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
-    const menu = game.ui.window({ anchor: "center", w: deterministicMath.min(W - 96, 460), h: "auto", title: t("pause.title"), titleHeight: 56, layout: { padding: 24, gap: 14, align: "stretch" } });
+    const menu = game.ui.window({ anchor: "center", w: deterministicMath.min(W - 96, 460), h: 520, title: t("pause.title"), titleHeight: 56, layout: { padding: 24, gap: 14, align: "stretch" } });
     game.ui.button({ parent: menu, h: 80, text: t("pause.resume"), style: "good", icon: "play", onClick: () => game.scenes.pop() });
     muteToggle({ parent: menu });
     game.ui.button({ parent: menu, h: 64, text: t("btn.lang"), style: "flat", onClick: () => {
@@ -43189,14 +43203,67 @@ var Pause = {
       booth.reopenPause = true;
       game.scenes.pop();
     } });
+    game.ui.button({ parent: menu, h: 72, text: t("pause.menu"), style: "flat", icon: "back", onClick: () => openLeaveConfirm() });
     game.ui.button({ parent: menu, h: 72, text: t("pause.restart"), style: "warn", icon: "restart", onClick: () => {
       resetRun(false);
       game.scenes.go("play");
     } });
+    menu.ui.relayout();
     menu.ui.y = -H;
     game.tween.to(menu.ui, { y: 0 }, { duration: 0.35, ease: "easeOutBack" });
+    let leave = null;
+    let backHeld = true;
+    const padCancelHeld = () => {
+      const pad = game.kernel.input.gamepads[0];
+      return !!pad?.connected && (pad.button("b") || pad.button("back"));
+    };
+    const hideMenu = (hidden) => {
+      menu.ui.hidden = hidden;
+      for (const child of menu.ui.children) {
+        child.ui.hidden = hidden;
+        child.ui.disabled = hidden;
+      }
+    };
+    const closeLeaveConfirm = () => {
+      if (!leave) return;
+      const dlg = leave;
+      leave = null;
+      dlg.kill();
+      hideMenu(false);
+      backHeld = padCancelHeld();
+    };
+    const openLeaveConfirm = () => {
+      if (leave) return;
+      hideMenu(true);
+      const dlg = game.ui.window({
+        anchor: "center",
+        w: deterministicMath.min(W - 80, 500),
+        h: 386,
+        title: t("pause.leave.title"),
+        titleHeight: 56,
+        layout: { padding: 24, gap: 14, align: "stretch" }
+      });
+      game.ui.label({ parent: dlg, h: 52, text: t("pause.leave.body1"), style: "label" });
+      game.ui.label({ parent: dlg, h: 52, text: t("pause.leave.body2"), style: "label" });
+      game.ui.button({ parent: dlg, h: 72, text: t("pause.leave.confirm"), style: "bad", icon: "back", onClick: () => {
+        closeLeaveConfirm();
+        game.scenes.go("title");
+      } });
+      game.ui.button({ parent: dlg, h: 64, text: t("pause.leave.cancel"), style: "flat", onClick: closeLeaveConfirm });
+      dlg.ui.relayout();
+      leave = dlg;
+      backHeld = padCancelHeld();
+    };
     game.step("pause", () => {
-      if (game.input.keyPressed("Escape") || game.input.keyPressed("KeyP")) game.scenes.pop();
+      const padCancel = padCancelHeld();
+      const padEdge = padCancel && !backHeld;
+      backHeld = padCancel;
+      const esc = game.input.keyPressed("Escape") || game.kernel.input.keyPressed("Escape");
+      if (leave) {
+        if (esc || padEdge) closeLeaveConfirm();
+        return;
+      }
+      if (esc || game.input.keyPressed("KeyP") || padEdge) game.scenes.pop();
     });
   }
 };
