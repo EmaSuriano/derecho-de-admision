@@ -1,6 +1,6 @@
 {
   "name": "stamp-the-barra",
-  "sourceIdentity": "ae160ccd9f9bde5b156f0f707b6f7a8aa3ce5b56e7bf858f67c881a057038ae2",
+  "sourceIdentity": "8cb71767cf2693962be21b867ff3403c67885ef1205bd4e7f6750ff2fdc8f051",
   "sources": {
     "game/art.ts": "5136e272d29559eafdc4c07b98ad2652585b31218f8debe93254e30afb8c38a4",
     "game/artsrc.ts": "6c176bb3c63dacb8d961b1e227fcd9c7cb77988f26892289b0047cbf832d62d6",
@@ -47,7 +47,7 @@
     "game/node_modules/@phaser-ae/wgsl-glsl/dist/index.js": "7aad8f29ed557e1c7c8ae0b7ebc47b7127fc5abab8aa5de6f7431595fc1f0033",
     "game/node_modules/@phaser-ae/world-screen/dist/index.js": "be127cd033fd23475530e1db5ef19786097bfc6c399e8a6627a140818743eb27",
     "game/node_modules/@phaser-ae/world-side/dist/index.js": "4d2fd7990987741ce81448523fff235fa502f66072eb6166f727ab1e38676375",
-    "game/papers.ts": "70049ff4db31c6c9c51dfd620006d24aa688e92037bce7d1424fd92cf89abf3e",
+    "game/papers.ts": "1a6ebcd37009703e20923453474bf39c3602212a23e94d760f61124452e0ac3b",
     "game/run.ts": "b76d9ba10275c10470d9aacbcc33cb8ecfda13c90284a3cdd0fbac295daddd2e",
     "game/scenes/End.ts": "2c2d5270dc371623524ca2952751f037975fe753d51228392f96c67fb929707a",
     "game/scenes/Ledger.ts": "d8e3ac9f2e69e501729fb3097f95cca13b2e7f74d8c72596469d0938e7e8679c",
@@ -283,7 +283,7 @@
     "assets/audio/thud.m4a": "ea73bb30b9e03bce07746705141563a306ca41c3bc05f16d1cf6c222e9606087",
     "assets/audio/tick.m4a": "68099b263ad138eae46dc89b5957f16e454207ef9c75b752ba0eeac4ad4f2279",
     "assets/audio/whistle.m4a": "394638797a1e4a916e342887b88136b121776438180b943ed7f4aafe4992bfd7",
-    "game.js": "7fe7d0dea0a634559f209987af5419aec9d8f600f5b2a21242d02ca430d58055",
+    "game.js": "ff6f243649ac12092ad8bdc29701c057650a3d17c8992648501da3e33e8f60cf",
     "index.html": "1e16d06e6aa3db3f93e89e70af03647d4081330f703181dc1c2695077898c50b",
     "text-shaper.wasm": "67cf5be0116894e5b38038ddbd4fc9b0bf979317b3ecdbd0ece2d67edc960f7d"
   },

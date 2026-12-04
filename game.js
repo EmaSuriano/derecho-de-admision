@@ -41070,9 +41070,9 @@ function paintView(place) {
 }
 function paintQueue() {
   if (!hasSource("queue-fan")) return "queue-fan";
-  game.paint("queue-fan-club", 240, 110, (ctx) => {
+  game.paint("queue-fan-club", 60, 110, (ctx, i) => {
     ctx.imageSmoothingEnabled = false;
-    blit(ctx, "queue-fan", 0, 0, 240, 110);
+    blitCrop(ctx, "queue-fan", i * 60, 0, 60, 110, 0, 0, 60, 110);
   }, { frames: 4 });
   return "queue-fan-club";
 }
