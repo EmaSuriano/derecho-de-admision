@@ -45,6 +45,12 @@ const T = {
     'pause.title': ['Paused', 'Pausa'],
     'pause.resume': ['Resume', 'Seguir'],
     'pause.restart': ['Restart Run', 'Empezar de nuevo'],
+    'pause.menu': ['Main menu', 'Menú principal'],
+    'pause.leave.title': ['Leave the run?', '¿Salir de la partida?'],
+    'pause.leave.body1': ['This run is not saved.', 'Esta partida no se guarda.'],
+    'pause.leave.body2': ['Progress from every day will be lost.', 'Se pierde el progreso de todas las fechas.'],
+    'pause.leave.confirm': ['Leave', 'Salir'],
+    'pause.leave.cancel': ['Cancel', 'Cancelar'],
     // booth hud
     'hud.day': ['DAY {n}', 'FECHA {n}'],
     'hud.saved': ['SAVED {n}', 'AHORRO {n}'],
