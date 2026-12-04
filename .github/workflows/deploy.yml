@@ -30,12 +30,16 @@ jobs:
           cache-dependency-path: phaser/package-lock.json
 
       # Root package.json has no npm dependencies. The bake tool lives in
-      # the vendored Phaser AE engine (not published on npm; downloading a
-      # release from phaser.io needs PHASER_AE_TOKEN). Install its tools
-      # from the committed lockfile, then run the project's build script.
+      # the vendored Phaser AE engine (not published on npm). Packs are not
+      # committed; CI downloads them with PHASER_AE_TOKEN.
       - name: Install engine tools
         working-directory: phaser
         run: npm ci
+
+      - name: Install Phaser AE packs
+        env:
+          PHASER_AE_TOKEN: ${{ secrets.PHASER_AE_TOKEN }}
+        run: node scripts/ci-install-packs.mjs
 
       - name: Build
         run: npm run -s build
