@@ -39378,6 +39378,132 @@ var assets_default = {
         kind: "binary",
         key: "src-fan-hair-m4",
         url: "assets/art/fan/fan-hair-m4.png"
+      },
+      {
+        kind: "image",
+        key: "perk-photo-1",
+        url: "assets/art/perks/perk-photo-1.png"
+      },
+      {
+        kind: "image",
+        key: "perk-photo-2",
+        url: "assets/art/perks/perk-photo-2.png"
+      },
+      {
+        kind: "image",
+        key: "perk-estampita-ready",
+        url: "assets/art/perks/perk-estampita-ready.png",
+        w: 54,
+        h: 80,
+        cols: 4
+      },
+      {
+        kind: "image",
+        key: "perk-estampita-spent",
+        url: "assets/art/perks/perk-estampita-spent.png",
+        w: 54,
+        h: 80,
+        cols: 2
+      },
+      {
+        kind: "image",
+        key: "perk-estampita-snuff",
+        url: "assets/art/perks/perk-estampita-snuff.png",
+        w: 54,
+        h: 80,
+        cols: 4
+      },
+      {
+        kind: "image",
+        key: "perk-termo-1",
+        url: "assets/art/perks/perk-termo-1.png"
+      },
+      {
+        kind: "image",
+        key: "perk-termo-2",
+        url: "assets/art/perks/perk-termo-2.png"
+      },
+      {
+        kind: "image",
+        key: "perk-steam-1",
+        url: "assets/art/perks/perk-steam-1.png",
+        w: 16,
+        h: 40,
+        cols: 4
+      },
+      {
+        kind: "image",
+        key: "perk-steam-2",
+        url: "assets/art/perks/perk-steam-2.png",
+        w: 24,
+        h: 48,
+        cols: 4
+      },
+      {
+        kind: "image",
+        key: "perk-stamp-fast",
+        url: "assets/art/perks/perk-stamp-fast.png",
+        w: 110,
+        h: 120,
+        cols: 3
+      },
+      {
+        kind: "image",
+        key: "fx-photo-glint",
+        url: "assets/art/perks/fx-photo-glint.png",
+        w: 30,
+        h: 30,
+        cols: 5
+      },
+      {
+        kind: "image",
+        key: "fx-photo-glint-wink",
+        url: "assets/art/perks/fx-photo-glint-wink.png",
+        w: 30,
+        h: 30,
+        cols: 5
+      },
+      {
+        kind: "image",
+        key: "fx-photo-halo",
+        url: "assets/art/perks/fx-photo-halo.png",
+        w: 128,
+        h: 136,
+        cols: 4
+      },
+      {
+        kind: "image",
+        key: "fx-photo-halo-wink",
+        url: "assets/art/perks/fx-photo-halo-wink.png",
+        w: 128,
+        h: 136,
+        cols: 4
+      },
+      {
+        kind: "image",
+        key: "fx-check",
+        url: "assets/art/perks/fx-check.png"
+      },
+      {
+        kind: "image",
+        key: "fx-star",
+        url: "assets/art/perks/fx-star.png"
+      },
+      {
+        kind: "image",
+        key: "fx-ledger-flash",
+        url: "assets/art/perks/fx-ledger-flash.png",
+        w: 132,
+        h: 132,
+        cols: 5
+      },
+      {
+        kind: "image",
+        key: "fx-estampita-fly",
+        url: "assets/art/perks/fx-estampita-fly.png",
+        w: 102,
+        h: 120,
+        cols: 6
       }
     ]
   }
@@ -41782,8 +41908,12 @@ var upgrades = {
   stats: /* @__PURE__ */ new Map(),
   force: null,
   // debug: every roll hits ('confess'/'wink') or misses ('none')
-  gauchitoUsed: 0
+  gauchitoUsed: 0,
   // charges spent tonight (refilled each night)
+  lastSavedNight: 0,
+  // the night the estampita last cancelled a card (0 = never): the booth greys it out the morning after
+  boothShown: null
+  // what the booth last showed for the estampita, so it snuffs or relights once at a shift's start
 };
 var confessed = /* @__PURE__ */ new WeakSet();
 var winked = /* @__PURE__ */ new WeakSet();
@@ -41792,6 +41922,8 @@ function resetUpgrades() {
   upgrades.stats.clear();
   upgrades.force = null;
   upgrades.gauchitoUsed = 0;
+  upgrades.lastSavedNight = 0;
+  upgrades.boothShown = null;
 }
 var statsOf = (day = run.day) => {
   let s = upgrades.stats.get(day);
@@ -41888,12 +42020,25 @@ function gauchitoPick(landing) {
 }
 function gauchitoUsed(day, id2) {
   upgrades.gauchitoUsed++;
+  upgrades.lastSavedNight = day;
   statsOf(day).blocked.push(id2);
   dbg(`night ${day}: the estampita cancelled ${id2}`);
 }
 var newNightCharges = () => {
   upgrades.gauchitoUsed = 0;
 };
+function estampitaLook(day) {
+  if (!owns("estampita-gauchito")) {
+    upgrades.boothShown = null;
+    return "hidden";
+  }
+  const want = upgrades.lastSavedNight > 0 && upgrades.lastSavedNight === day - 1 ? "spent" : "ready";
+  const was = upgrades.boothShown;
+  upgrades.boothShown = want;
+  if (was === "ready" && want === "spent") return "snuff";
+  if (was === "spent" && want === "ready") return "relight";
+  return want;
+}
 var gauchitoStamp = () => brand(GAUCHITO_SAVE.stamp[idx2()]);
 var gauchitoLine = () => brand(GAUCHITO_SAVE.line[idx2()]);
 function logShiftStart(day) {
@@ -44506,6 +44651,186 @@ function showDayBrief(args) {
   game.sound.play("paper");
 }
 
+// game/perkProps.ts
+var centre = (f2) => ({ x: f2.x + f2.w / 2, y: f2.y + f2.h / 2 });
+var PHOTO = { x: 528, y: 222, w: 72, h: 80 };
+var PHOTO_CENTRE = { x: 560, y: 266 };
+var ESTAMPITA = { x: 42, y: 252, w: 54, h: 80 };
+var TERMO = { 1: { x: 110, y: 342, w: 56, h: 72 }, 2: { x: 110, y: 326, w: 84, h: 88 } };
+var STEAM = { 1: { x: 118, y: 308, w: 16, h: 40 }, 2: { x: 116, y: 290, w: 24, h: 48 } };
+var HALO = { x: 496, y: 198, w: 128, h: 136 };
+var GLINTS = [{ dx: -34, dy: -34, at: 0 }, { dx: 38, dy: 18, at: 0.06 }, { dx: -26, dy: 40, at: 0.12 }];
+var MARK_AT = { x: 504, y: 216, w: 30, h: 24 };
+var Z_PROP = 9;
+var Z_FX = 9.5;
+var STAMP_FAST_SEQUENCE = [0, 1, 2, 1, 0];
+var STAMP_FAST_FPS = 12;
+var SNUFF_FPS = 8;
+var FLAME_FPS = 5;
+var SMOKE_FPS = 2;
+function spawnPerks(stamps, day) {
+  const state = { photo: 0, termo: 0, estampita: "hidden", collar: false, fx: { confess: 0, wink: 0 } };
+  const anims = /* @__PURE__ */ new Set();
+  const run3 = (a) => {
+    anims.add(a);
+    return a;
+  };
+  const at = (f2) => centre(f2);
+  const strip = (id2, key, f2, z, frame = 0) => game.spawn({ id: id2, texture: key, frame, x: at(f2).x, y: at(f2).y, layer: "back", z });
+  state.photo = owns("foto-autografiada") ? 2 : owns("foto-mattioli") ? 1 : 0;
+  const photo2 = state.photo ? strip("perk-photo", `perk-photo-${state.photo}`, PHOTO, Z_PROP) : null;
+  state.termo = owns("termo-mate-ii") ? 2 : owns("termo-mate") ? 1 : 0;
+  if (state.termo) {
+    const k = state.termo;
+    strip("perk-termo", `perk-termo-${k}`, TERMO[k], Z_PROP);
+    const steam = strip("perk-steam", `perk-steam-${k}`, STEAM[k], Z_PROP + 0.1);
+    run3({ sp: steam, n: 4, fps: k === 1 ? 5 : 6, mode: "loop", t: game.rng.between(0, 2) });
+  }
+  const card = owns("estampita-gauchito") ? strip("perk-estampita", "perk-estampita-ready", ESTAMPITA, Z_PROP) : null;
+  let cardAnim = null;
+  const show3 = (look) => {
+    if (!card) return;
+    if (cardAnim) anims.delete(cardAnim);
+    state.estampita = look;
+    const spent = () => {
+      card.setTexture("perk-estampita-spent", 0);
+      state.estampita = "spent";
+      cardAnim = run3({ sp: card, n: 2, fps: SMOKE_FPS, mode: "loop", t: 0 });
+    };
+    const ready = () => {
+      card.setTexture("perk-estampita-ready", 0);
+      state.estampita = "ready";
+      cardAnim = run3({ sp: card, n: 4, fps: FLAME_FPS, mode: "loop", t: game.rng.between(0, 4 / FLAME_FPS) });
+    };
+    if (look === "spent") spent();
+    else if (look === "ready") ready();
+    else if (look === "snuff") {
+      card.setTexture("perk-estampita-snuff", 0);
+      cardAnim = run3({ sp: card, n: 4, fps: SNUFF_FPS, mode: "once", t: 0, done: spent });
+    } else if (look === "relight") {
+      card.setTexture("perk-estampita-snuff", 3);
+      cardAnim = run3({ sp: card, n: 4, fps: SNUFF_FPS, mode: "rev", t: 0, done: ready });
+    }
+  };
+  let pending = null;
+  if (card) {
+    const look = estampitaLook(day);
+    if (look === "snuff" || look === "relight") {
+      show3(look === "snuff" ? "ready" : "spent");
+      pending = look;
+    } else show3(look);
+  }
+  const collars = has("faster-stamp") ? ["approve", "deny"].map((which) => ({ which, sp: game.spawn({ id: `perk-stamp-fast-${which}`, texture: "perk-stamp-fast", frame: 0, x: stamps[which].x, y: stamps[which].y, layer: "world", z: 5001 }) })) : [];
+  state.collar = collars.length > 0;
+  const flare2 = (kind) => {
+    if (!photo2?.alive) return;
+    const wink = kind === "wink", sfx = wink ? "-wink" : "";
+    state.fx[kind]++;
+    const halo = game.spawn({ id: "fx-halo", texture: `fx-photo-halo${sfx}`, frame: 0, x: at(HALO).x, y: at(HALO).y, layer: "back", z: Z_PROP - 0.1 });
+    run3({ sp: halo, n: 4, fps: 10, mode: "once", t: 0, done: () => halo.destroy() });
+    for (const g of GLINTS) game.after(g.at, () => {
+      const sp = game.spawn({ id: "fx-glint", texture: `fx-photo-glint${sfx}`, frame: 0, x: PHOTO_CENTRE.x + g.dx, y: PHOTO_CENTRE.y + g.dy, layer: "back", z: Z_FX });
+      run3({ sp, n: 5, fps: 15, mode: "once", t: 0, done: () => sp.destroy() });
+    });
+    const y0 = photo2.y;
+    game.tween.to(photo2, { y: y0 - 2 }, { duration: 0.08, ease: "easeOutQuad", onComplete: () => {
+      if (photo2.alive) game.tween.to(photo2, { y: y0 }, { duration: 0.08 });
+    } });
+    game.after(0.05, () => {
+      const mark2 = game.spawn({ id: "fx-mark", texture: wink ? "fx-star" : "fx-check", x: at(MARK_AT).x, y: at(MARK_AT).y, layer: "back", z: Z_FX + 0.1 });
+      game.tween.to(mark2, { y: mark2.y - 24 }, { duration: 0.7, ease: "easeOutQuad" });
+      game.after(0.45, () => {
+        if (mark2.alive) game.tween.to(mark2, { alpha: 0 }, { duration: 0.25, onComplete: () => mark2.destroy() });
+      });
+    });
+  };
+  const pulse = /* @__PURE__ */ new Map();
+  const perks = {
+    state,
+    confess: () => flare2("confess"),
+    wink: () => flare2("wink"),
+    thump: (which) => {
+      const c = collars.find((x) => x.which === which);
+      if (!c) return;
+      const old = pulse.get(which);
+      if (old) anims.delete(old);
+      pulse.set(which, run3({ sp: c.sp, n: STAMP_FAST_SEQUENCE.length, fps: STAMP_FAST_FPS, mode: "seq", seq: STAMP_FAST_SEQUENCE, t: 0 }));
+    },
+    estampita: (look) => {
+      pending = null;
+      show3(look);
+    },
+    shiftStart: () => {
+      const look = pending;
+      pending = null;
+      if (look) game.after(0.5, () => {
+        if (card?.alive && state.estampita !== "hidden") show3(look);
+      });
+    }
+  };
+  game.step("perks", (dt) => {
+    for (const a of anims) {
+      if (!a.sp.alive) {
+        anims.delete(a);
+        continue;
+      }
+      a.t += dt;
+      const f2 = deterministicMath.floor(a.t * a.fps);
+      if (a.mode === "loop") a.sp.setFrame(f2 % a.n);
+      else if (a.mode === "seq") {
+        if (f2 >= a.n) {
+          a.sp.setFrame(0);
+          anims.delete(a);
+        } else a.sp.setFrame(a.seq[f2]);
+      } else if (f2 >= a.n) {
+        anims.delete(a);
+        a.sp.setFrame(a.mode === "rev" ? 0 : a.n - 1);
+        a.done?.();
+      } else a.sp.setFrame(a.mode === "rev" ? a.n - 1 - f2 : f2);
+    }
+    for (const c of collars) {
+      const s = stamps[c.which];
+      c.sp.x = s.x;
+      c.sp.y = s.y;
+      c.sp.visible = s.visible;
+    }
+  });
+  return perks;
+}
+var SAVE_FX = { flyAt: 0, flyFor: 0.5, flashAt: 0.5, greyAt: 0.55, stampAt: 0.7, noteAt: 1.5 };
+function ledgerSaveFx(line, endX, greyOut, stampIn) {
+  const anims = /* @__PURE__ */ new Set();
+  const fly = game.spawn({ id: "fx-fly", texture: "fx-estampita-fly", frame: 0, x: deterministicMath.min(endX + 150, 640), y: line.y - 150, layer: "world", z: 40 });
+  anims.add({ sp: fly, n: 6, fps: 12, mode: "once", t: 0 });
+  game.tween.to(fly, { x: endX - 10, y: line.y - 34 }, { duration: SAVE_FX.flyFor, ease: "easeInQuad" });
+  game.after(SAVE_FX.flashAt, () => {
+    fly.destroy();
+    const flash = game.spawn({ id: "fx-flash", texture: "fx-ledger-flash", frame: 0, x: line.x, y: line.y, layer: "world", z: 41 });
+    anims.add({ sp: flash, n: 5, fps: 14, mode: "once", t: 0, done: () => flash.destroy() });
+    game.sound.play("stamp");
+  });
+  game.after(SAVE_FX.greyAt, greyOut);
+  game.after(SAVE_FX.stampAt, () => {
+    game.sound.play("thud");
+    stampIn();
+  });
+  game.step("perk-fx", (dt) => {
+    for (const a of anims) {
+      if (!a.sp.alive) {
+        anims.delete(a);
+        continue;
+      }
+      a.t += dt;
+      const f2 = deterministicMath.floor(a.t * a.fps);
+      if (f2 >= a.n) {
+        anims.delete(a);
+        a.sp.setFrame(a.n - 1);
+        a.done?.();
+      } else a.sp.setFrame(f2);
+    }
+  });
+}
+
 // game/desk/layout.ts
 var W = 720;
 var H = 1280;
@@ -44551,6 +44876,8 @@ var booth = {
   },
   rush: () => {
   },
+  perks: null,
+  // the desk props for what you own (perkProps.ts); the debug controls drive them
   winDay: () => {
   },
   loseCitation: () => {
@@ -44651,6 +44978,8 @@ var Play = {
       approve: game.spawn({ id: "stamp-approve", texture: "stamp-approve", x: STAMP_POS.approve.x, y: STAMP_POS.approve.y, layer: "world", z: 5e3 }),
       deny: game.spawn({ id: "stamp-deny", texture: "stamp-deny", x: STAMP_POS.deny.x, y: STAMP_POS.deny.y, layer: "world", z: 5e3 })
     };
+    const perks = spawnPerks(stamps, run.day);
+    booth.perks = perks;
     const bookClosed = game.spawn({ id: "book-closed", texture: "book-closed", x: BOOK_POS.x, y: BOOK_POS.y, layer: "world", z: 4999 });
     const tabs = TABS.slice(0, run.day);
     const paintPage = () => {
@@ -44864,11 +45193,13 @@ var Play = {
       pairCaught = true;
       if (fan.flaw.hidden) repaintDocs();
       tag2(t("shop.confessed.tag"), "#7fd8ff");
+      perks.confess();
       setPrompt(t("shop.confessed", { rule: ruleShort(fan.flaw.rule), n: CONFESS_DENY_BONUS }));
       hintLeft = 6;
       game.sound.play("question");
     };
     const flagWink = () => {
+      perks.wink();
       tag2(t("shop.wink.tag"), "#ffd34d");
       setPrompt(t("shop.wink"));
       hintLeft = 4.5;
@@ -45101,6 +45432,7 @@ var Play = {
           repaintDocs();
           game.sound.play("stamp");
           game.sound.play("thud");
+          perks.thump(which);
           game.feel.shake(5, 0.12);
           game.particles.burst({
             x: tx2,
@@ -45317,6 +45649,8 @@ var Play = {
       if (s.started) return;
       s.started = true;
       closeBrief();
+      perks.shiftStart();
+      if (shiftBonus() > 0) game.after(0.7, () => floatText(`+${shiftBonus()}s`, 138, 350, "#8fd8ff"));
       s.queue = START_QUEUE;
       s.nextArrive = 1.6;
       if (s.tut >= 0) setPrompt(TUTORIAL()[0]);
@@ -45708,6 +46042,7 @@ var Play = {
     };
     booth.stamp = () => {
     };
+    booth.perks = null;
     booth.lastBubble = null;
   }
 };
@@ -45805,49 +46140,13 @@ var painted = /* @__PURE__ */ new Set();
 function upgradeIcon(id2) {
   if (id2 === "faster-stamp") return "lightning";
   if (id2 === "desk-lamp") return "sun";
+  if (id2 === "foto-mattioli" || id2 === "foto-autografiada") return id2 === "foto-mattioli" ? "perk-photo-1" : "perk-photo-2";
+  if (id2 === "termo-mate" || id2 === "termo-mate-ii") return id2 === "termo-mate" ? "perk-termo-1" : "perk-termo-2";
   const key = `up-${id2}`;
   if (painted.has(key)) return key;
   painted.add(key);
   game.paint(key, S7, S7, (ctx) => {
-    const frame = () => {
-      ctx.fillStyle = "#6b3f1d";
-      ctx.fillRect(6, 4, 52, 56);
-      ctx.fillStyle = "#e9d9b0";
-      ctx.fillRect(11, 9, 42, 46);
-      ctx.fillStyle = "#9fb3c8";
-      ctx.fillRect(14, 12, 36, 40);
-      ctx.fillStyle = "#4a3a2a";
-      ctx.beginPath();
-      ctx.arc(32, 28, 8, 0, deterministicMath.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(32, 52, 15, 12, 0, deterministicMath.PI, 0);
-      ctx.fill();
-    };
-    if (id2 === "termo-mate" || id2 === "termo-mate-ii") {
-      const big = id2 === "termo-mate-ii";
-      ctx.fillStyle = "#c9ccd2";
-      ctx.fillRect(big ? 12 : 16, big ? 6 : 12, big ? 24 : 20, big ? 52 : 46);
-      ctx.fillStyle = "#b02020";
-      ctx.fillRect(big ? 12 : 16, big ? 6 : 12, big ? 24 : 20, 8);
-      ctx.fillStyle = "#8a8d94";
-      ctx.fillRect(big ? 17 : 20, big ? 24 : 26, 3, big ? 28 : 26);
-      ctx.fillStyle = "#3a7a2a";
-      ctx.beginPath();
-      ctx.arc(46, 46, 11, 0, deterministicMath.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#7ab04a";
-      ctx.beginPath();
-      ctx.ellipse(46, 38, 9, 3, 0, 0, deterministicMath.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#d8d8d8";
-      ctx.fillRect(48, 22, 3, 18);
-      if (big) {
-        ctx.fillStyle = "#ffd34d";
-        ctx.font = "bold 13px monospace";
-        ctx.fillText("II", 50, 14);
-      }
-    } else if (id2 === "estampita-gauchito") {
+    if (id2 === "estampita-gauchito") {
       ctx.fillStyle = "#e6d8b0";
       ctx.fillRect(10, 4, 44, 56);
       ctx.fillStyle = "#b02020";
@@ -45867,17 +46166,6 @@ function upgradeIcon(id2) {
       ctx.fillStyle = "#ffd34d";
       ctx.fillRect(31, 36, 2, 12);
       ctx.fillRect(28, 40, 8, 2);
-    } else {
-      frame();
-      if (id2 === "foto-autografiada") {
-        ctx.strokeStyle = "#ffd34d";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(16, 46);
-        ctx.bezierCurveTo(22, 36, 26, 56, 32, 44);
-        ctx.bezierCurveTo(38, 34, 42, 54, 50, 40);
-        ctx.stroke();
-      }
     }
   });
   return key;
@@ -46064,7 +46352,10 @@ function openShop(ctx, onClose) {
 // game/upgradesDebug.ts
 var ids = UPGRADES.map((u) => u.id);
 var need = () => shopBridge.ctx ? null : "open the ledger first (screen ledger, or shop-night n)";
+var LOOKS = ["ready", "spent", "snuff", "relight"];
+var inPlay2 = () => game.scenes.stack.includes("play");
 function addUpgradesDebug() {
+  addPerkDebug();
   game.cheats.add({ name: "shop-night", does: "Go to the ledger of night n with this many coins in the savings (bills still to pay), without banking the day again", args: "n (1-8), coins (default 60)", run: (n, coins) => {
     run.day = deterministicMath.max(1, deterministicMath.min(8, Number(n) || 1));
     run.savings = coins !== void 0 ? Number(coins) : 60;
@@ -46129,13 +46420,51 @@ function addUpgradesDebug() {
     return bad.length ? `OVERFLOW: ${bad.join(", ")}` : "all bubbles fit";
   } });
 }
+function addPerkDebug() {
+  game.cheats.add({ name: "perk-state", does: "The desk props on screen: photo / termo tier, estampita look, stamp collar, and the estampita state logic (JSON)", run: () => JSON.stringify({
+    day: run.day,
+    booth: booth.perks ? booth.perks.state : "not at the booth",
+    owned: run.upgrades,
+    estampita: { lastSavedNight: upgrades.lastSavedNight, boothShown: upgrades.boothShown, gauchitoUsedTonight: upgrades.gauchitoUsed }
+  }) });
+  game.cheats.add({ name: "perk-estampita", does: "Show the estampita prop in a state: lit, greyed out (spent), snuffing out, or relighting (needs the estampita owned)", args: LOOKS.join(", "), run: (l) => {
+    if (!booth.perks || !inPlay2()) return "open the booth first (match-day n, or screen play)";
+    if (booth.perks.state.estampita === "hidden") return "own it first: shop-give estampita-gauchito, then screen play";
+    booth.perks.estampita(LOOKS.includes(l) ? l : "ready");
+    return `estampita ${l}`;
+  } });
+  game.cheats.add({ name: "perk-trigger", does: "Play the photo's effect now: the glint, halo and check of a confession, or the cool glint and star of a wink (needs a photo)", args: "confess, wink", run: (k) => {
+    if (!booth.perks || !inPlay2()) return "open the booth first";
+    if (!booth.perks.state.photo) return "own a photo first: shop-give foto-mattioli, then screen play";
+    if (k === "wink") booth.perks.wink();
+    else booth.perks.confess();
+    return `photo ${k === "wink" ? "wink" : "confess"} effect`;
+  } });
+  game.cheats.add({ name: "perk-morning-after", does: "Pretend the estampita saved you last night and open this booth: once the briefing is confirmed (start-shift) it snuffs out once, then stays greyed (off: it relights)", args: "on, off", run: (v) => {
+    run.upgrades.includes("estampita-gauchito") || run.upgrades.push("estampita-gauchito");
+    if (v === "off") upgrades.lastSavedNight = 0;
+    else upgrades.lastSavedNight = deterministicMath.max(1, run.day - 1);
+    if (v !== "off" && upgrades.boothShown !== "ready") upgrades.boothShown = "ready";
+    if (v === "off" && upgrades.boothShown !== "spent") upgrades.boothShown = "spent";
+    game.scenes.go("play");
+    return `night ${run.day}: confirm the briefing (start-shift) and the estampita ${v === "off" ? "relights" : "snuffs out"}`;
+  } });
+  game.cheats.add({ name: "perk-ledger", does: "Own the estampita, queue a multa and an amenaza for tonight and open the ledger: the card flies in, the flash, the greyed line, the stamp (club run: club boca 4 first)", run: () => {
+    run.upgrades.includes("estampita-gauchito") || run.upgrades.push("estampita-gauchito");
+    capo.pending.push({ id: "amenaza", due: run.day, rolled: run.day }, { id: "multa", due: run.day, rolled: run.day });
+    capo.nightDone = 0;
+    run.today.banked = true;
+    game.scenes.go("ledger");
+    return `ledger of night ${run.day}`;
+  } });
+}
 
 // game/debug.ts
 var SAVED_PER_DAY = 14;
-var inPlay2 = () => game.scenes.stack.includes("play");
+var inPlay3 = () => game.scenes.stack.includes("play");
 var toPlay = () => {
   if (game.scenes.current === "pause") game.scenes.pop();
-  if (!inPlay2()) game.scenes.go("play");
+  if (!inPlay3()) game.scenes.go("play");
 };
 function addDebugControls() {
   game.cheats.add({ name: "match-day", does: "Start match day n as a player would find it", args: "n: 1-8", run: (n) => {
@@ -46188,7 +46517,7 @@ function addDebugControls() {
   game.cheats.add({ name: "give", does: "Add a booth upgrade", args: "item: faster-stamp or desk-lamp", run: (item) => {
     const u = item === "desk-lamp" ? "desk-lamp" : "faster-stamp";
     if (!has(u)) run.upgrades.push(u);
-    if (inPlay2()) game.scenes.go("play");
+    if (inPlay3()) game.scenes.go("play");
     return `gave ${u}`;
   } });
   game.cheats.add({ name: "give-money", does: "Add spare wages to the savings", run: () => {
@@ -46209,7 +46538,7 @@ function addDebugControls() {
     run.nextFan = type;
     run.nextFlawed = flawed ?? null;
     run.nextFlawKind = kind ?? null;
-    if (!inPlay2()) {
+    if (!inPlay3()) {
       run.tutorial = false;
       game.scenes.go("play");
     } else booth.spawnFan(type, flawed, kind);
@@ -46217,7 +46546,7 @@ function addDebugControls() {
   } });
   game.cheats.add({ name: "queue-shout", does: "Make a queue fan shout now", args: "kind: auto, queue, chant, taunt or flavor (optional)", run: (k) => {
     const kind = ["auto", "queue", "chant", "taunt", "flavor"].includes(k ?? "") ? k : "auto";
-    if (!inPlay2()) {
+    if (!inPlay3()) {
       run.tutorial = false;
       game.scenes.go("play");
     }
@@ -46250,13 +46579,13 @@ function addDebugControls() {
     run.freeNeeds = !run.freeNeeds;
   }, on: () => run.freeNeeds });
   game.cheats.add({ name: "win-day", does: "Win the current match day through the game's own path", run: () => {
-    if (!inPlay2()) return "not at the booth";
+    if (!inPlay3()) return "not at the booth";
     toPlay();
     booth.winDay();
     return `day ${run.day} won`;
   } });
   game.cheats.add({ name: "lose-citation", does: "Print a Citation Slip through the game's own path", run: () => {
-    if (!inPlay2()) return "not at the booth";
+    if (!inPlay3()) return "not at the booth";
     toPlay();
     booth.loseCitation();
     return `citations today ${run.today.citations}, strikes ${run.docked}`;
@@ -46717,8 +47046,28 @@ var Ledger = {
       capoLines.push(`${t("capo.ledger")}: ${parts.length ? parts.join(" \xB7 ") : t("capo.ledger.none")}`);
     }
     if (night?.stamp) game.spawn({ id: "capo-stamp", texture: paintClubStamp(night.stamp, t(`capo.stamp.${night.stamp}`)), x: 455, y: 304, layer: "world", z: 2, scale: 0.8 });
-    if (night?.cards.some((c6) => c6.saved)) game.spawn({ id: "up-save-stamp", texture: paintSaveStamp(gauchitoStamp().toUpperCase()), x: 500, y: 944, layer: "world", z: 3, scale: 0.9 });
-    [...capoLines, ...run.lastNotes].slice(0, 3).forEach((n, i) => t2(n, 110, 903 + i * 21, fitSize(n, 540, 15, 10), i < capoLines.length ? "#2a3a6a" : "#8a2a1a"));
+    const savedCard2 = night?.cards.find((c6) => c6.saved);
+    const lineTexts = [...capoLines, ...run.lastNotes].slice(0, 3).map((n, i) => t2(n, 110, 903 + i * 21, fitSize(n, 540, 15, 10), i < capoLines.length ? "#2a3a6a" : "#8a2a1a"));
+    let saveFx = false;
+    if (savedCard2 && capoLines.length) {
+      const line = lineTexts[0], full = capoLines[0], part = `${savedCard2.title} (${t("shop.ledger.cancelled")})`;
+      const charW = line.width / deterministicMath.max(1, full.length), from = deterministicMath.max(0, full.indexOf(part));
+      const stamp = game.spawn({ id: "up-save-stamp", texture: paintSaveStamp(gauchitoStamp().toUpperCase()), x: 500, y: 944, layer: "world", z: 3, scale: 0.9, visible: false });
+      saveFx = !run.autopilot;
+      if (saveFx) ledgerSaveFx(
+        { x: 110 + (from + part.length / 2) * charW, y: line.y },
+        110 + (from + part.length) * charW,
+        () => {
+          line.alpha = 0.45;
+        },
+        () => {
+          stamp.visible = true;
+          stamp.scale = 1.4;
+          game.tween.to(stamp, { scale: 0.9 }, { duration: 0.18, ease: "easeOutQuad" });
+        }
+      );
+      else stamp.visible = true;
+    }
     shopBridge.ctx = null;
     resetShop();
     if (shopOpen()) {
@@ -46737,7 +47086,7 @@ var Ledger = {
         ...night.note ? [`${t("capo.from")} ${night.note}`] : [],
         ...night.cards.flatMap((c6) => c6.saved ? [{ text: `${c6.title.toUpperCase()}: ${c6.text}`, color: "#8c8c8c" }, { text: `\u2605 ${gauchitoLine()}`, color: "#e8c25a" }] : [`${c6.title.toUpperCase()}${c6.coins ? ` (${c6.coins > 0 ? "+" : ""}${c6.coins})` : ""}: ${c6.text}${c6.extra && !/^\d/.test(c6.extra) ? ` ${t("capo.removed", { what: c6.extra })}` : ""}`])
       ];
-      game.after(0.4, () => {
+      game.after(saveFx ? SAVE_FX.noteAt : 0.4, () => {
         if (!gone) showNote({ title: t("capo.title.night"), paras, button: t("capo.ok") });
       });
     }
