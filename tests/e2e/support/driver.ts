@@ -256,9 +256,9 @@ export class Driver {
   async stampByHand(which: 'approve' | 'deny'): Promise<void> {
     for (const d of await this.docs()) if (!d.onDesk) await this.tap(d.x, d.y);   // a tap on a paper on the tray slides it onto the desk
     // the stamp pads sit at the bottom corners of the desk (game/desk/layout.ts STAMP_POS)
-    await this.tap(which === 'approve' ? 110 : 610, 1190);
+    await this.tap(which === 'approve' ? 110 : 610, 1182);
     await this.until(`${which} stamp lands`, st => st.shift?.stamp === (which === 'approve' ? 'approved' : 'denied'), { within: 5, step: 0.1 });
-    await this.tap(340, 555);   // tap the tray: the papers slide back and the fan is judged
+    await this.tap(340, 612);   // tap the tray (game/desk/layout.ts TRAY, desk E): the papers slide back and the fan is judged
   }
   /** Finish the fan at the window: wait for the judgement and the fan to leave. */
   async untilFanGone(): Promise<State> {

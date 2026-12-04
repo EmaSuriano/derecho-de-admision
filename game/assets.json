@@ -56,6 +56,50 @@
         "url": "assets/art/desk.png"
       },
       {
+        "kind": "image",
+        "key": "info-slate",
+        "url": "assets/art/info-slate.png"
+      },
+      {
+        "kind": "image",
+        "key": "passes-tab",
+        "url": "assets/art/passes-tab.png"
+      },
+      {
+        "kind": "image",
+        "key": "prompt-banner",
+        "url": "assets/art/prompt-banner.png"
+      },
+      {
+        "kind": "image",
+        "key": "button-tray",
+        "url": "assets/art/button-tray.png"
+      },
+      {
+        "kind": "image",
+        "key": "plate-approve",
+        "url": "assets/art/plate-approve.png",
+        "w": 204,
+        "h": 138,
+        "cols": 3
+      },
+      {
+        "kind": "image",
+        "key": "plate-wood",
+        "url": "assets/art/plate-wood.png",
+        "w": 240,
+        "h": 138,
+        "cols": 3
+      },
+      {
+        "kind": "image",
+        "key": "plate-deny",
+        "url": "assets/art/plate-deny.png",
+        "w": 204,
+        "h": 138,
+        "cols": 3
+      },
+      {
         "kind": "binary",
         "key": "src-doc-id",
         "url": "assets/art/doc-id.png"

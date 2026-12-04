@@ -11,7 +11,7 @@ import { FAMILY_STATES } from './run.js';
  */
 export const ART_SIZES: Record<string, [number, number, number?]> = {
     'view-sunny': [600, 360], 'view-dusk': [600, 360], 'view-rain': [600, 360], 'rain': [600, 360, 3],
-    'window-frame': [640, 380], 'queue-fan': [60, 110, 4], 'desk': [720, 814], 'hud-bar': [720, 96],
+    'window-frame': [640, 380], 'queue-fan': [60, 110, 4], 'desk': [720, 810], 'hud-bar': [720, 96],
     'stamp-approve': [110, 120], 'stamp-deny': [110, 120], 'pad-approve': [140, 56], 'pad-deny': [140, 56],
     'book-closed': [150, 110], 'printer': [112, 64], 'radio': [100, 66], 'lamp': [90, 120], 'lamp-glow': [420, 420],
     'banknote': [120, 60], 'coin': [28, 28], 'warn': [30, 28], 'clock': [30, 30],

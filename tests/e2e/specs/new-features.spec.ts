@@ -25,12 +25,12 @@ test.describe('features merged since the first suite', () => {
     for (const d of await game.docs()) if (!d.onDesk) await game.tap(d.x, d.y);
     await game.advance(0.5);
     const d = (await game.docs())[0];
-    await game.drag({ x: d.x, y: d.y }, { x: 40, y: 1000 });   // the left turnstile strip
+    await game.drag({ x: d.x, y: d.y }, { x: 40, y: 1000 });   // the far left edge of the pad (desk E has no turnstile strip)
     let moved = (await game.docs()).find(x => x.kind === d.kind)!;
-    expect(moved.x, "past where the desk used to end").toBeLessThan(200);
-    await game.drag({ x: moved.x, y: moved.y }, { x: 360, y: 1279 });   // off the bottom edge: clamped on the table
+    expect(moved.x, "all the way to the pad's left edge").toBeLessThan(200);
+    await game.drag({ x: moved.x, y: moved.y }, { x: 360, y: 1279 });   // off the bottom: clamped to the pad, above the prompt banner
     moved = (await game.docs()).find(x => x.kind === d.kind)!;
-    expect(moved.y).toBeLessThan(1280);
+    expect(moved.y, 'a paper never covers the prompt banner (y 1053)').toBeLessThan(1050);
     expect(moved.onDesk).toBe(true);
   });
 
