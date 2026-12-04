@@ -176,7 +176,9 @@ export class Driver {
 
   /** Tap a club's crest on team select, found by the name printed under it (as the player would). */
   async tapClub(name: string): Promise<void> {
-    const label = (await this.objects()).find(o => o.text?.text === name && o.y < 900 && o.y > 150);
+    // labels sit under the crests, above the detail panel at y 922 (a full 6-row grid ends around y 901)
+
+    const label = (await this.objects()).find(o => o.text?.text === name && o.y < 920 && o.y > 150);
     if (!label) throw new Error(`no club named ${name} on team select`);
     await this.tap(label.x, label.y - 63);   // the crest button is 92 tall, its name 17 below it (game/scenes/TeamSelect.ts)
   }
