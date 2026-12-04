@@ -81,6 +81,7 @@ export function blitRecolored(ctx: Ctx, name: string, x: number, y: number, colo
 // ------------------------------------------------------------------ the home club's colours
 const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 /** Which of the Artist's pictures carry the home club's blue and gold, and the value (0-1) of the blue they were drawn with. */
+// title-art, book-closed and the rulebook page stay AFA (celeste and white) and are deliberately not in this list
 const TINTED: Record<string, number> = { 'doc-ticket': 0.71, 'doc-member': 0.86, 'fan-body-home': 0.71, 'view-sunny': 0.6, 'view-dusk': 0.6, 'view-rain': 0.6, 'queue-fan': 0.7 };
 let tintedFor = '';
 

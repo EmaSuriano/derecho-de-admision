@@ -99,11 +99,13 @@ export function paintArt(): void
         paint(`pad-${name}`, ctx => { rect(ctx, 0, 6, 140, 50, '#303030'); rect(ctx, 8, 12, 124, 36, ink); rect(ctx, 8, 12, 124, 6, '#ffffff40'); });
     }
     paint('book-closed', ctx => {
-        rect(ctx, 6, 6, 144, 104, '#00000050'); rect(ctx, 0, 0, 140, 100, '#2a4a8a'); rect(ctx, 0, 0, 14, 100, '#1a2a50');
-        for (let y = 8; y < 100; y += 14) rect(ctx, 2, y, 10, 6, '#909090');
-        const tabs = ['#e8d26a', '#7fc8f0', '#e05a5a', '#7ed07e'];
-        tabs.forEach((c, i) => rect(ctx, 140, 8 + i * 22, 10, 18, c));
-        ctx.fillStyle = '#f0e8c8'; ctx.font = 'bold 14px monospace'; ctx.fillText('DAILY', 40, 44); ctx.fillText('RULEBOOK', 26, 64);
+        // AFA-style spiral book: celeste cover, white band, small gold shield (the loaded PNG wins when present)
+        rect(ctx, 8, 8, 142, 102, '#00000050');
+        rect(ctx, 10, 2, 140, 106, '#5eb3e0');
+        rect(ctx, 10, 40, 140, 28, '#f4f7fb');
+        for (let y = 10; y < 100; y += 16) { ctx.fillStyle = '#d0d6de'; ctx.beginPath(); ctx.arc(12, y, 5, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#e8c040';
+        ctx.beginPath(); ctx.moveTo(70, 46); ctx.lineTo(90, 52); ctx.lineTo(90, 72); ctx.lineTo(80, 82); ctx.lineTo(70, 72); ctx.closePath(); ctx.fill();
     });
     paint('printer', ctx => {
         rect(ctx, 0, 0, 112, 64, '#4a4e56'); rect(ctx, 4, 4, 104, 8, '#7a7e86'); rect(ctx, 16, 46, 80, 8, '#101010');
@@ -156,10 +158,20 @@ export function paintArt(): void
     paint('arrow', ctx => { ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, 2); ctx.lineTo(34, 2); ctx.lineTo(34, 24); ctx.lineTo(46, 24); ctx.lineTo(24, 46); ctx.lineTo(2, 24); ctx.lineTo(14, 24); ctx.closePath(); ctx.fill(); ctx.stroke(); });
     paint('pad-cursor', ctx => { ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(2, 2); ctx.lineTo(30, 16); ctx.lineTo(16, 20); ctx.lineTo(10, 34); ctx.closePath(); ctx.fill(); ctx.stroke(); });
     paint('title-art', ctx => {
-        stadium(ctx, 720, 760, ['#4aa0e8', '#ffd8a0'], '#fff0b0', '#2a3a5a', true);
-        rect(ctx, 0, 760, 720, 520, '#7a4e2c');
-        for (let y = 760; y < 1280; y += 18) rect(ctx, 0, y, 720, 2, '#6a4224');
-        rect(ctx, 80, 980, 560, 220, '#245a40');
+        // Night stadium in AFA celeste and white, no club colours (the loaded PNG wins when present)
+        const sky = ctx.createLinearGradient(0, 0, 0, 760);
+        sky.addColorStop(0, '#07182e'); sky.addColorStop(1, '#15345a');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, 720, 760);
+        for (let i = 0; i < 40; i++) rect(ctx, (i * 97) % 720, (i * 53) % 200, 2, 2, '#d8e6f8');
+        rect(ctx, 0, 360, 720, 400, '#1a2a44');
+        for (let x = 80; x < 640; x += 90) {
+            rect(ctx, x, 310, 70, 14, '#74acdf'); rect(ctx, x, 324, 70, 14, '#f4f7fb'); rect(ctx, x, 338, 70, 14, '#74acdf');
+        }
+        ctx.fillStyle = '#74acdf';
+        ctx.beginPath(); ctx.moveTo(340, 250); ctx.lineTo(400, 250); ctx.lineTo(400, 310); ctx.lineTo(370, 330); ctx.lineTo(340, 310); ctx.closePath(); ctx.fill();
+        rect(ctx, 364, 258, 12, 56, '#f4f7fb');
+        rect(ctx, 40, 520, 300, 200, '#3a5a38');
+        rect(ctx, 0, 760, 720, 520, '#2a2a2c');
     });
     paint('newspaper', ctx => {
         rect(ctx, 8, 8, 660, 1000, '#00000060'); rect(ctx, 0, 0, 652, 992, '#ece6d4');

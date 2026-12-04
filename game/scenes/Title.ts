@@ -11,9 +11,9 @@ export const Title = {
     enter(): void {
         const W = game.screen.width;
         game.background.picture('title-art', 'cover');
-        game.text(t('title.1'), W / 2, 150, { size: 64, font: 'mono-bold', color: '#f2c218', stroke: { color: '#1a1410', width: 6 } });
-        game.text(t('title.2'), W / 2, 232, { size: 96, font: 'mono-bold', color: '#5a8cf0', stroke: { color: '#10183a', width: 7 } });
-        game.text(t('title.sub'), W / 2, 300, { size: fitSize(t('title.sub'), 680, 20, 12), font: 'mono-bold', color: '#ffffff', stroke: { color: '#000000', width: 3 } });
+        game.text(t('title.1'), W / 2, 140, { size: 64, font: 'mono-bold', color: '#f4f7fb', stroke: { color: '#0a1a3a', width: 6 } });
+        game.text(t('title.2'), W / 2, 222, { size: 96, font: 'mono-bold', color: '#74d0f5', stroke: { color: '#0a1a3a', width: 7 } });
+        game.text(t('title.sub'), W / 2, 290, { size: fitSize(t('title.sub'), 680, 20, 12), font: 'mono-bold', color: '#ffffff', stroke: { color: '#000000', width: 3 } });
         const start = (tutorial: boolean): void => newGame(tutorial);   // team select first, then the run
         const seen = game.save.read('tutorial-seen', false);
         game.ui.button({ anchor: 'center', y: 280, h: 100, text: t('btn.start'), style: 'good', icon: 'play', onClick: () => start(!seen) });
