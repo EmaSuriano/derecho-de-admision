@@ -5,6 +5,7 @@ import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
 import { auditFanGenders, auditFanParts } from './fans.js';
 import { addCapoDebug } from './capoDebug.js';
+import { addUpgradesDebug } from './upgradesDebug.js';
 import { capo } from './capo.js';
 
 /** The design's debug controls (gdd: Debug controls), added at boot so they work from any screen. */
@@ -115,6 +116,7 @@ export function addDebugControls(): void
     } });
 
     addCapoDebug();
+    addUpgradesDebug();
 
     game.inspect.state(() => ({
         capo: { respeto: capo.respeto, confianza: capo.confianza, plan: capo.today.plan, pending: capo.pending, protection: capo.protection },

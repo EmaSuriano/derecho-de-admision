@@ -1,13 +1,15 @@
 import { game } from '../engine.js';
 import { MUSIC_LEVEL, playTheme } from '../sounds.js';
 import { dayInfo } from '../days.js';
-import { DENY_BONUS, REAL_CLUBS, stadiumLine } from '../config.js';
+import { REAL_CLUBS, stadiumLine } from '../config.js';
 import { fitSize, t as tr } from '../i18n.js';
 import { capoNight } from '../capo.js';
 import { paintClubStamp } from '../capoArt.js';
-import { showNote } from '../capoNote.js';
-import { DAYS, DISMISS_LIMIT, EVICT_AFTER, FAMILY_STATES, FOOD_COST_EACH, MEDICINE_COST, MEMBERS, UPGRADE_COST, alive, applyNight, costs, familyNote, familyState, has, net, run, startDay,
-    type Upgrade } from '../run.js';
+import { showNote, type NotePara } from '../capoNote.js';
+import { openShop, resetShop, shopBridge } from '../shop.js';
+import { gauchitoLine, gauchitoStamp, logNight, shopOpen } from '../upgrades.js';
+import { paintSaveStamp } from '../upgradeArt.js';
+import { DAYS, DISMISS_LIMIT, EVICT_AFTER, FAMILY_STATES, FOOD_COST_EACH, MEDICINE_COST, MEMBERS, alive, applyNight, costs, denyBonusTotal, familyNote, familyState, net, run, startDay } from '../run.js';
 
 /**
  * The End-of-Day Family Ledger: the day's pay is tallied with clinking coins, then rent, food and heat are chosen
@@ -45,9 +47,10 @@ export const Ledger = {
         }
         // El capo de la barra, after pay: what was due lands, tonight's rolls are made (once a day; see capo.ts)
         const night = capoNight(run.day);
+        logNight(run.day);
         t(tr('ledger.pay'), 110, 178); const payText = t('0', 620, 178, 20, '#7a5a00', 'right');
         t(tr('ledger.bribes'), 110, 202); t(`+${today.bribes}`, 620, 202, 20, '#2a6a2a', 'right');
-        t(tr('ledger.denials', { n: today.correctDenials }), 110, 226); t(`+${today.correctDenials * DENY_BONUS}`, 620, 226, 20, '#2a6a2a', 'right');
+        t(tr('ledger.denials', { n: today.correctDenials }), 110, 226); t(`+${denyBonusTotal()}`, 620, 226, 20, '#2a6a2a', 'right');
         t(tr('ledger.citations', { n: today.citations }), 110, 250); t(`-${today.dock}`, 620, 250, 20, '#a02020', 'right');
         t(tr('ledger.strikes', { max: DISMISS_LIMIT }), 110, 274, 20, run.docked >= DISMISS_LIMIT - 1 ? '#a02020' : ink);
         t(`${run.docked}/${DISMISS_LIMIT}`, 620, 274, 20, run.docked >= DISMISS_LIMIT - 1 ? '#a02020' : ink, 'right');
@@ -116,33 +119,29 @@ export const Ledger = {
         // the barra and the club: tonight's results in a line (the full notes come up over the ledger), the club's stamp on the tally
         const capoLines: string[] = [];
         if (night && (night.stamp || night.cards.length)) {
-            const parts = night.cards.map(c => `${c.title}${c.extra && /^\d/.test(c.extra) ? ` ${c.extra}` : ''}${c.coins ? ` ${c.coins > 0 ? '+' : ''}${c.coins}` : ''}`);
+            const parts = night.cards.map(c => c.saved ? `${c.title} (${tr('shop.ledger.cancelled')})` : `${c.title}${c.extra && /^\d/.test(c.extra) ? ` ${c.extra}` : ''}${c.coins ? ` ${c.coins > 0 ? '+' : ''}${c.coins}` : ''}`);
             capoLines.push(`${tr('capo.ledger')}: ${parts.length ? parts.join(' · ') : tr('capo.ledger.none')}`);
         }
         if (night?.stamp) game.spawn({ id: 'capo-stamp', texture: paintClubStamp(night.stamp, tr(`capo.stamp.${night.stamp}` as 'capo.stamp.low')), x: 455, y: 304, layer: 'world', z: 2, scale: 0.8 });
+        if (night?.cards.some(c => c.saved)) game.spawn({ id: 'up-save-stamp', texture: paintSaveStamp(gauchitoStamp().toUpperCase()), x: 500, y: 944, layer: 'world', z: 3, scale: 0.9 });
         [...capoLines, ...run.lastNotes].slice(0, 3).forEach((n, i) => t(n, 110, 903 + i * 21, fitSize(n, 540, 15, 10), i < capoLines.length ? '#2a3a6a' : '#8a2a1a'));
 
-        // booth upgrades
-        t(tr('ledger.upgrades'), 110, 995, 22);
-        const offers: [Upgrade, string][] = [['faster-stamp', tr('up.faster-stamp')], ['desk-lamp', tr('up.desk-lamp')]];
-        offers.forEach(([u, name], i) => {
-            const owned = has(u);
-            const b = game.ui.button({ anchor: 'top-left', x: 50 + i * 330, y: 1020, h: 60, text: owned ? `${name} ✓` : `${name} ${UPGRADE_COST[u]}`,
-                style: owned ? 'flat' : 'warn', icon: owned ? 'check' : 'coin', disabled: owned, onClick: () => {
-                    if (has(u)) return;
-                    if (run.savings - spend() < UPGRADE_COST[u]) { game.sound.play('buzz'); return; }
-                    run.savings -= UPGRADE_COST[u]; run.upgrades.push(u);
-                    game.sound.play('coin');
-                    b.ui.text = `${name} ✓`; b.ui.disabled = true;
-                    refresh();
-                } });
-        });
+        // booth upgrades: the shop (shop.ts) opens over the ledger; it sells what the coins left after the bills can buy, nights 1-7
+        shopBridge.ctx = null; resetShop();
+        if (shopOpen()) {
+            t(tr('ledger.upgrades'), 110, 995, 22);
+            const shopCtx = { funds: () => run.savings - spend(), pay: (c: number) => { run.savings -= c; }, changed: refresh };
+            shopBridge.ctx = shopCtx;
+            game.ui.button({ anchor: 'top-left', x: 50, y: 1020, w: 620, h: 60, text: tr('shop.open'), style: 'warn', icon: 'shop', onClick: () => { if (!gone) openShop(shopCtx); } });
+        }
         refresh();
         // the notes that came under the door tonight: El Turco's word, then each card that landed
         if (night && (night.note || night.cards.length) && !run.autopilot) {
-            const paras = [
+            const paras: NotePara[] = [
                 ...(night.note ? [`${tr('capo.from')} ${night.note}`] : []),
-                ...night.cards.map(c => `${c.title.toUpperCase()}${c.coins ? ` (${c.coins > 0 ? '+' : ''}${c.coins})` : ''}: ${c.text}${c.extra && !/^\d/.test(c.extra) ? ` ${tr('capo.removed', { what: c.extra })}` : ''}`),
+                ...night.cards.flatMap((c): NotePara[] => c.saved
+                    ? [{ text: `${c.title.toUpperCase()}: ${c.text}`, color: '#8c8c8c' }, { text: `★ ${gauchitoLine()}`, color: '#e8c25a' }]
+                    : [`${c.title.toUpperCase()}${c.coins ? ` (${c.coins > 0 ? '+' : ''}${c.coins})` : ''}: ${c.text}${c.extra && !/^\d/.test(c.extra) ? ` ${tr('capo.removed', { what: c.extra })}` : ''}`]),
             ];
             game.after(0.4, () => { if (!gone) showNote({ title: tr('capo.title.night'), paras, button: tr('capo.ok') }); });
         }
@@ -151,6 +150,7 @@ export const Ledger = {
         const go = (): void => {
             if (gone) return;
             gone = true;
+            shopBridge.ctx = null;
             run.lastNotes = applyNight(paid);
             if (run.docked >= DISMISS_LIMIT && !run.infiniteCitations) { run.outcome = 'dismissed'; game.scenes.go('end'); return; }   // an Expediente can be the last strike
             if (run.rentMissed >= EVICT_AFTER) { run.outcome = 'evicted'; game.scenes.go('end'); return; }

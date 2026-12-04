@@ -15,7 +15,7 @@ export const closeTopNote = (): boolean => { const c = closers[closers.length - 
 export const noteOpen = (): boolean => open > 0;
 
 /** Words wrapped to a width in proportional type. */
-function wrapProp(text: string, width: number): string[]
+export function wrapProp(text: string, width: number): string[]
 {
     const per = Math.max(10, Math.floor(width / (SIZE * LETTER)));
     const out: string[] = [];
@@ -29,7 +29,12 @@ function wrapProp(text: string, width: number): string[]
     return out;
 }
 
-export type NoteSpec = { title: string; paras: string[]; button: string; onClose?: () => void };
+/** A paragraph is plain text, or text in a colour (a card the estampita cancelled is greyed out). */
+export type NotePara = string | { text: string; color: string };
+/** An extra button above the close button (the shop's Buy): it runs, then the note closes. */
+export type NoteAction = { text: string; icon?: string; disabled?: boolean; onClick: () => void };
+export type NoteSpec = { title: string; paras: NotePara[]; button: string; action?: NoteAction; onClose?: () => void };
+export const NOTE_SIZE = SIZE;
 
 /** Show a note; the button (or Enter/Space, from the caller's step) closes it. Returns the close function. */
 export function showNote(spec: NoteSpec): () => void
@@ -38,14 +43,16 @@ export function showNote(spec: NoteSpec): () => void
     open++;
     const dim = game.ui.panel({ anchor: 'center', w: W, h: H, safeArea: false, style: { fill: '#000000b0', radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
     const inner = W_NOTE - PAD * 2 - 8;
-    const blocks = spec.paras.map(p => wrapProp(p, inner));
+    const blocks = spec.paras.map(p => wrapProp(typeof p === 'string' ? p : p.text, inner));
     const lines = blocks.reduce((n, b) => n + b.length, 0);
     const maxH = H - 120;
-    const h = Math.min(maxH, TITLE_H + PAD * 2 + lines * LINE_H + (blocks.length - 1) * GAP_PARA + BUTTON_H + 16);
+    const h = Math.min(maxH, TITLE_H + PAD * 2 + lines * LINE_H + (blocks.length - 1) * GAP_PARA + BUTTON_H * (spec.action ? 2 : 1) + (spec.action ? 10 : 0) + 16);
     const win = game.ui.window({ anchor: 'center', w: W_NOTE, h, title: spec.title, titleHeight: TITLE_H, layout: { padding: PAD, gap: 0, align: 'stretch' } });
     blocks.forEach((b, i) => {
         if (i > 0) game.ui.label({ parent: win, h: GAP_PARA, text: ' ', style: NOTE_STYLE });
-        for (const l of b) game.ui.label({ parent: win, h: LINE_H, text: l, style: NOTE_STYLE });
+        const para = spec.paras[i];
+        const style = typeof para === 'string' ? NOTE_STYLE : { ...NOTE_STYLE, textColor: para.color };
+        for (const l of b) game.ui.label({ parent: win, h: LINE_H, text: l, style });
     });
     game.ui.label({ parent: win, h: 16, text: ' ', style: NOTE_STYLE });
     let closed = false;
@@ -57,7 +64,12 @@ export function showNote(spec: NoteSpec): () => void
         spec.onClose?.();
     };
     closers.push(close);
-    game.ui.button({ parent: win, h: BUTTON_H, text: spec.button, style: 'good', onClick: () => { game.sound.play('paper'); close(); } });
+    if (spec.action) {
+        const a = spec.action;
+        game.ui.button({ parent: win, h: BUTTON_H, text: a.text, icon: a.icon, style: 'warn', disabled: a.disabled, onClick: () => { close(); a.onClick(); } });
+        game.ui.label({ parent: win, h: 10, text: ' ', style: NOTE_STYLE });
+    }
+    game.ui.button({ parent: win, h: BUTTON_H, text: spec.button, style: spec.action ? 'flat' : 'good', onClick: () => { game.sound.play('paper'); close(); } });
     win.ui.relayout();
     game.ui.modal(win);
     game.sound.play('paper');
