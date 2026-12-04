@@ -39066,6 +39066,16 @@ var assets_default = {
       },
       {
         kind: "binary",
+        key: "src-crest-ferro",
+        url: "assets/art/crests/ferro.png"
+      },
+      {
+        kind: "binary",
+        key: "src-crest-s-ferro",
+        url: "assets/art/crests/small/ferro.png"
+      },
+      {
+        kind: "binary",
         key: "src-crest-gimnasia",
         url: "assets/art/crests/gimnasia.png"
       },
@@ -39526,6 +39536,17 @@ var CLUB_DATA = [
     stadium: S("Diego Armando Maradona (La Paternal)", "DIEGO A. MARADONA", 24380, "CABA"),
     rival: { slug: "velez", kind: "caliente" }
   },
+  // Clásico del Oeste is Vélez (already in the game). Vélez's day-8 fixture stays Argentinos, so that club's existing derby and taunts are unchanged.
+  {
+    slug: "ferro",
+    name: "FERRO",
+    proper: "Ferro",
+    a: "#007f3b",
+    b: "#ffffff",
+    words: ["green-and-white", "verde y blanco"],
+    stadium: S("Arquitecto Ricardo Etcheverri (Caballito)", "ARQ. R. ETCHEVERRI", 24442, "CABA"),
+    rival: { slug: "velez", kind: "clasico" }
+  },
   // Tigre (the real clásico) has no crest: re-pointed to Vélez, the nearest crest club in Greater Buenos Aires.
   {
     slug: "platense",
@@ -39568,6 +39589,16 @@ var CLUB_DATA = [
     rival: { slug: "central-cordoba", kind: "caliente" }
   },
   {
+    slug: "colon",
+    name: "COL\xD3N",
+    proper: "Col\xF3n",
+    a: "#d02828",
+    b: "#141414",
+    words: ["red-and-black", "rojo y negro"],
+    stadium: S("Brigadier General Estanislao L\xF3pez (Cementerio de los Elefantes)", "BRIGADIER L\xD3PEZ", 33716, "Santa Fe"),
+    rival: { slug: "union", kind: "clasico" }
+  },
+  {
     slug: "union",
     name: "UNI\xD3N",
     proper: "Uni\xF3n",
@@ -39599,7 +39630,6 @@ var CLUB_DATA = [
   },
   // crest clubs that are not on Ema's stadium list: opponents only
   { slug: "arsenal", name: "ARSENAL", proper: "Arsenal", a: "#7ab0e0", b: "#d02828", words: ["sky-blue-and-red", "celeste y rojo"], stadium: null },
-  { slug: "colon", name: "COL\xD3N", proper: "Col\xF3n", a: "#d02828", b: "#141414", words: ["red-and-black", "rojo y negro"], stadium: null, rival: { slug: "union", kind: "clasico" } },
   { slug: "godoy-cruz", name: "GODOY CRUZ", proper: "Godoy Cruz", a: "#1a46a0", b: "#ffffff", words: ["blue-and-white", "azul y blanco"], stadium: null },
   { slug: "patronato", name: "PATRONATO", proper: "Patronato", a: "#d02828", b: "#141414", words: ["red-and-black", "rojo y negro"], stadium: null }
 ];
@@ -40702,8 +40732,8 @@ var CLUB_CHANTS = {
       [],
       []
     ],
-    rival: null,
-    pickable: false
+    rival: "union",
+    pickable: true
   },
   "godoy-cruz": {
     chantTag: ["the Tomba", "el Tomba"],
@@ -41937,6 +41967,7 @@ var KIT = {
   "central-cordoba": { pattern: "stripes", base: "#1a1a1e", secondary: "#ffffff", trim: "#1a1a1e", count: 8 },
   defensa: { pattern: "solid", base: "#f0d420", secondary: "#1f9a4a", trim: "#1f7a3a" },
   estudiantes: { pattern: "stripes", base: "#d02828", secondary: "#ffffff", trim: "#d02828", count: 7 },
+  ferro: { pattern: "solid", base: "#007f3b", secondary: "#ffffff", trim: "#ffffff" },
   gimnasia: { pattern: "band", base: "#f4f4f0", secondary: "#1a2a6a", trim: "#1a2a6a", band: [0.28, 0.5] },
   huracan: { pattern: "solid", base: "#f4f4f0", secondary: "#d02828", trim: "#d02828" },
   independiente: { pattern: "solid", base: "#d4181f", secondary: "#ffffff", trim: "#ffffff" },
@@ -41951,10 +41982,10 @@ var KIT = {
   talleres: { pattern: "stripes", base: "#1a2a6a", secondary: "#ffffff", trim: "#1a2a6a", count: 8 },
   union: { pattern: "stripes", base: "#c43040", secondary: "#ffffff", trim: "#c43040", count: 7 },
   velez: { pattern: "vee", base: "#f4f4f0", secondary: "#1a46a0", trim: "#1a46a0", veeW: 0.155, tip: 0.62 },
+  colon: { pattern: "halves", base: "#d02828", secondary: "#141414", trim: "#141414" },
   // opponent-only crest clubs
   "godoy-cruz": { pattern: "stripes", base: "#1a46a0", secondary: "#ffffff", trim: "#1a46a0", count: 13 },
   arsenal: { pattern: "sash", base: "#6eb4e0", secondary: "#d02828", trim: "#6eb4e0", sash: "tl-br", sashW: 0.16 },
-  colon: { pattern: "halves", base: "#d02828", secondary: "#141414", trim: "#141414" },
   patronato: { pattern: "stripes", base: "#d02828", secondary: "#141414", trim: "#141414", count: 8 }
 };
 function kitOf(id2) {
