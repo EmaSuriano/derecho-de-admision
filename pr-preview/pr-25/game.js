@@ -40803,7 +40803,6 @@ var T2 = {
   "tag.clasico": ["CL\xC1SICO", "CL\xC1SICO"],
   "tag.caliente": ["HOT MATCH", "PARTIDO CALIENTE"],
   "ticket.away": ["AWAY", "VISITA"],
-  "btn.mute": ["Mute", "Silencio"],
   "btn.volume": ["Volume", "Volumen"],
   "btn.lang": ["Espa\xF1ol (AR)", "English"],
   "pause.title": ["Paused", "Pausa"],
@@ -40818,7 +40817,6 @@ var T2 = {
   // booth hud
   "hud.date": ["{d} {month} {year}", "{d} de {month} de {year}"],
   "hud.saved": ["SAVED {n}", "AHORRO {n}"],
-  "plaque.gate": ["GATE", "PUERTA"],
   "day.1": ["Opening Fixture", "Fecha inaugural"],
   "day.2": ["Midweek Qualifier", "Clasificatorio de media semana"],
   "day.3": ["Away Ban Begins", "Arranca la veda visitante"],
@@ -44519,7 +44517,6 @@ var TRAY = { x: 120, y: 500, w: 460, h: 110 };
 var TRAY_Y = 560;
 var TRAY_SCALE = 0.36;
 var DESK_TOP = 584;
-var PLAQUE = { x: 69, y: 705 };
 var DESK_SLOTS = [{ x: 305, y: 700 }, { x: 305, y: 930 }, { x: 560, y: 790 }, { x: 560, y: 1010 }, { x: 430, y: 870 }];
 var STAMP_POS = { approve: { x: 110, y: 1190 }, deny: { x: 610, y: 1190 } };
 var BOOK_POS = { x: 360, y: 1200 };
@@ -44643,8 +44640,6 @@ var Play = {
     }
     game.spawn({ id: "window-frame", texture: "window-frame", x: VIEW.x, y: VIEW.y, layer: "back", z: 8 });
     game.spawn({ id: "desk", texture: "desk", x: 360, y: 873, layer: "back", z: 10 });
-    const plaqueWord = game.text(t("plaque.gate"), PLAQUE.x, PLAQUE.y - 16, { size: 13, font: "mono-bold", color: "#c8c0a0" });
-    game.text(`#${day.n}`, PLAQUE.x, PLAQUE.y + 12, { size: 26, font: "mono-bold", color: "#f2c218" });
     if (has("desk-lamp")) {
       game.spawn({ id: "lamp-glow", texture: "lamp-glow", x: 260, y: 820, layer: "back", z: 11, scale: 1.5 });
       game.spawn({ id: "lamp", texture: "lamp", x: LAMP_POS.x, y: LAMP_POS.y, layer: "back", z: 12 });
@@ -44721,7 +44716,6 @@ var Play = {
     const arrow = game.spawn({ id: "arrow", texture: "arrow", x: 0, y: 0, layer: "front", z: 9, visible: false });
     game.tween.to(arrow, { sy: 0.8 }, { duration: 0.35, yoyo: true, loop: true });
     game.ui.pauseButton();
-    game.ui.muteButton();
     stopCrowd = game.sound.loop("crowd");
     playTheme(MUSIC_LEVEL.booth);
     let musicLevel = MUSIC_LEVEL.booth, duckLeft = 0;
@@ -45399,7 +45393,6 @@ var Play = {
       });
     }
     booth.relang = () => {
-      plaqueWord.text = t("plaque.gate");
       setDayLabel();
       setDayName();
       refreshHud();
@@ -46136,27 +46129,7 @@ function addUpgradesDebug() {
   } });
 }
 
-// game/mute.ts
-function applySavedMute() {
-  applyVolume();
-  if (game.save.read("muted", false)) game.commands.mute();
-}
-function setMuted(on) {
-  if (on) game.commands.mute();
-  else game.commands.unmute();
-  if (!on) applyVolume();
-  game.save.write("muted", on);
-}
-function muteToggle(spec) {
-  const icon = () => game.sound.muted ? "sound-off" : "sound-on";
-  const b = game.ui.button({ ...spec, h: spec.h ?? 72, text: t("btn.mute"), icon: icon(), onClick: () => {
-    setMuted(!game.sound.muted);
-    b.ui.icon = icon();
-  } });
-  return { refresh: () => {
-    b.ui.icon = icon();
-  } };
-}
+// game/volume.ts
 var BASE_MASTER = 0.25;
 var DEFAULT_VOLUME = 100;
 function volumeLevel() {
@@ -46169,13 +46142,16 @@ function applyVolume() {
   } catch {
   }
 }
-function setVolume(level) {
-  const v = deterministicMath.max(0, deterministicMath.min(100, deterministicMath.round(level)));
-  game.save.write("volume", v);
-  if (v > 0 && game.sound.muted) setMuted(false);
+function applySavedVolume() {
+  if (game.save.read("muted", false)) game.save.write("volume", 0);
+  game.save.remove("muted");
   applyVolume();
 }
-function volumeSlider(spec, mute) {
+function setVolume(level) {
+  game.save.write("volume", deterministicMath.max(0, deterministicMath.min(100, deterministicMath.round(level))));
+  applyVolume();
+}
+function volumeSlider(spec) {
   const w = spec.w ?? 412, h = spec.h ?? 56;
   const row = game.ui.panel({ parent: spec.parent, anchor: spec.anchor, y: spec.y, w, h, style: { fill: "#0a1a3ab0", radius: 14, border: 0, bevel: 0, gloss: 0, shadow: 0 }, layout: { direction: "row", padding: { left: 16, right: 16, top: 0, bottom: 0 }, gap: 14, align: "center", justify: "start" } });
   const text2 = (v) => `${t("btn.volume")} ${v}%`;
@@ -46183,7 +46159,6 @@ function volumeSlider(spec, mute) {
   game.ui.slider({ parent: row, w: w - 216, h: 28, min: 0, max: 100, step: 5, value: volumeLevel(), onChange: (v) => {
     setVolume(v);
     label.ui.text = text2(volumeLevel());
-    mute?.refresh();
   } });
   row.ui.relayout();
 }
@@ -46249,7 +46224,7 @@ function addDebugControls() {
     if (inPlay2()) game.scenes.go("play");
     return `gave ${u}`;
   } });
-  game.cheats.add({ name: "volume", does: "Set the master volume (saved, like the slider); above 0 unmutes", args: "level: 0-100", run: (v) => {
+  game.cheats.add({ name: "volume", does: "Set the master volume (saved, like the slider); 0 is silent", args: "level: 0-100", run: (v) => {
     setVolume(Number(v ?? 100) || 0);
     return `volume ${volumeLevel()}%`;
   } });
@@ -46629,11 +46604,10 @@ var Title = {
     game.text(t("title.sub"), W2 / 2, 290, { size: fitSize(t("title.sub"), 680, 20, 12), font: "mono-bold", color: "#ffffff", stroke: { color: "#000000", width: 3 } });
     const start = (tutorial) => newGame(tutorial);
     const seen = game.save.read("tutorial-seen", false);
-    game.ui.button({ anchor: "center", y: 250, h: 100, text: t("btn.start"), style: "good", icon: "play", onClick: () => start(!seen) });
-    game.ui.button({ anchor: "center", y: 355, h: 80, text: t("btn.how"), style: "blue", icon: "question", onClick: () => start(true) });
-    const mute = muteToggle({ anchor: "center", y: 440 });
-    volumeSlider({ anchor: "center", y: 515 }, mute);
-    game.ui.button({ anchor: "center", y: 592, h: 64, text: t("btn.lang"), style: "flat", onClick: () => {
+    game.ui.button({ anchor: "center", y: 280, h: 100, text: t("btn.start"), style: "good", icon: "play", onClick: () => start(!seen) });
+    game.ui.button({ anchor: "center", y: 395, h: 80, text: t("btn.how"), style: "blue", icon: "question", onClick: () => start(true) });
+    volumeSlider({ anchor: "center", y: 490 });
+    game.ui.button({ anchor: "center", y: 580, h: 64, text: t("btn.lang"), style: "flat", onClick: () => {
       toggleLang();
       game.scenes.go("title");
     } });
@@ -46886,10 +46860,9 @@ var Pause = {
   enter() {
     const W2 = game.screen.width, H2 = game.screen.height;
     game.ui.panel({ anchor: "center", w: W2, h: H2, safeArea: false, style: { fill: "#000000a0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
-    const menu = game.ui.window({ anchor: "center", w: deterministicMath.min(W2 - 96, 460), h: 590, title: t("pause.title"), titleHeight: 56, layout: { padding: 24, gap: 14, align: "stretch" } });
+    const menu = game.ui.window({ anchor: "center", w: deterministicMath.min(W2 - 96, 460), h: 504, title: t("pause.title"), titleHeight: 56, layout: { padding: 24, gap: 14, align: "stretch" } });
     game.ui.button({ parent: menu, h: 80, text: t("pause.resume"), style: "good", icon: "play", onClick: () => game.scenes.pop() });
-    const mute = muteToggle({ parent: menu });
-    volumeSlider({ parent: menu, w: deterministicMath.min(W2 - 96, 460) - 84 }, mute);
+    volumeSlider({ parent: menu, w: deterministicMath.min(W2 - 96, 460) - 84 });
     game.ui.button({ parent: menu, h: 64, text: t("btn.lang"), style: "flat", onClick: () => {
       toggleLang();
       booth.relang();
@@ -46978,7 +46951,7 @@ game.scenes.register(End);
 game.scenes.register(Pause);
 addDebugControls();
 await game.start();
-applySavedMute();
+applySavedVolume();
 initLang();
 chooseClub(savedClub());
 game.scenes.go("title");
