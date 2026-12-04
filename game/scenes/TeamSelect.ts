@@ -6,6 +6,7 @@ import { rivalOf } from '../days.js';
 import { fitSize, lang, t } from '../i18n.js';
 import { resetRun, savedClub } from '../run.js';
 import { blit, hasSource } from '../artsrc.js';
+import { MUSIC_LEVEL, playTheme } from '../sounds.js';
 
 /**
  * Team select, after Start / How to Play: the clubs we have a crest and a stadium for, as a grid of crests (the Crypt skin). Tap, click, arrow keys
@@ -38,6 +39,7 @@ export const TeamSelect = {
     enter(): void {
         starting = false;
         const W = game.screen.width, H = game.screen.height;
+        playTheme(MUSIC_LEVEL.teams);   // same track as the title, no restart
         game.background.color('#120a0c');
         game.text(t('teams.title'), W / 2, 62, { size: fitSize(t('teams.title'), 600, 44, 24), font: 'mono-bold', color: '#f0d28a', stroke: { color: '#2a0c10', width: 6 } });
         game.text(t('teams.sub'), W / 2, 112, { size: fitSize(t('teams.sub'), 660, 20, 12), font: 'mono-bold', color: '#d8cdb0', stroke: { color: '#000000', width: 3 } });
