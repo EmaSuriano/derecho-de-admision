@@ -64,6 +64,7 @@ const TUT_TARGET = [{ x: 360, y: 440 }, { x: BOOK_POS.x, y: BOOK_POS.y - 80 }, {
     { x: 360, y: 440 }, { x: 250, y: 650 }, { x: STAMP_POS.deny.x, y: STAMP_POS.deny.y - 90 }];
 
 let stopCrowd = (): void => {};
+let stopRoar = (): void => {};
 
 export const Play = {
     name: 'play',
@@ -173,7 +174,7 @@ export const Play = {
         const radioSay = (line: string, loud = false): void => {
             chatter.text = line; chatter.scale = fitSize(line, 690, 15, 10) / 15; chatterLeft = loud ? 5 : 3.6; nextChatter = CHATTER_EVERY + game.rng.between(-3, 3);
             game.sound.play('radio');
-            if (loud) { game.sound.play('roar'); duckLeft = 2.4; }
+            if (loud) { stopRoar(); stopRoar = game.sound.play('roar'); duckLeft = 2.4; }
         };
         let hintLeft = 0;
         const hint = (t: string): void => { if (s.tut >= 0) return; setPrompt(t); hintLeft = 2.2; };
@@ -693,6 +694,9 @@ export const Play = {
     },
     exit(): void {
         stopCrowd();
+        stopRoar();
+        stopCrowd = () => {};
+        stopRoar = () => {};
         shift = null;
         booth.spawnFan = () => {}; booth.rush = () => {}; booth.winDay = () => {}; booth.loseCitation = () => {}; booth.relang = () => {}; booth.reopenPause = false; booth.docSheet = () => 0;
     },
