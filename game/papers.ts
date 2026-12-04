@@ -6,6 +6,7 @@ import { fitSize, t, tk } from './i18n.js';
 import { REAL_CLUBS, homeName, homeNow, stadiumName } from './config.js';
 import { HAIRS, SKINS, type DocKind, type Face, type Fan } from './fans.js';
 import { blit, blitCrop, blitRecolored, hasSource } from './artsrc.js';
+import { blitKit, blitQueueKit, kitOf, plainShirt } from './kits.js';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Field = Rect & { key: string };
@@ -274,9 +275,12 @@ export function paintFan(fan: Fan): void
     game.paint('fan', w, h, ctx => {
         ctx.imageSmoothingEnabled = false;
         const away = fan.jersey === 'away' ? clubOf(fan.club) : null;
-        const bodyName = fan.jersey === 'home' ? 'fan-body-home' : fan.jersey === 'away' ? 'fan-body-rival' : fan.jersey === 'suit' ? 'fan-body-vip' : 'fan-body-press';
+        const bodyName = fan.jersey === 'home' || fan.jersey === 'away' ? 'fan-body-home' : fan.jersey === 'suit' ? 'fan-body-vip' : 'fan-body-press';
+        const kit = fan.jersey === 'home' || fan.jersey === 'away' ? kitOf(fan.jersey === 'home' ? 'home' : fan.club) : null;
+        const plain = fan.jersey === 'home' && plainShirt(fan.name);
         let drawn = false;
-        if (away) drawn = blitRecolored(ctx, bodyName, 0, 0, away.a);   // the away body's sash is red: every away club wears its own colour
+        if (kit) drawn = blitKit(ctx, kit, plain);   // the real kit pattern on the home body's shape
+        else if (away) drawn = blitRecolored(ctx, 'fan-body-rival', 0, 0, away.a);   // fiction: the away body's sash, in that club's colour
         if (!drawn) drawn = blit(ctx, bodyName, 0, 0, w, h);
         const chest = (club: Club | null, x: number): void => {   // the little crest on the shirt: the home club's, or the away club's, over the one baked into the art
             if (!REAL_CLUBS || !club?.crest) return;
@@ -284,7 +288,7 @@ export function paintFan(fan: Fan): void
             blit(ctx, `crest-s-${club.crest}`, x - 15, 205, 30, 30);
         };
         if (drawn && fan.jersey === 'home') chest(clubOf('home'), 198);
-        if (drawn && away) chest(away, 104);
+        if (drawn && away) chest(away, 198);   // the home body's crest sits on the wearer's left chest
         if (!drawn) {   // no art loaded: the old painted stand-in
             ctx.fillStyle = away?.a ?? clubOf('home').a; ctx.fillRect(w / 2 - 110, 190, 220, 130);
             drawFace(ctx, fan.face, w / 2, 100, 9);
@@ -440,14 +444,20 @@ export function paintView(place: 'sunny' | 'dusk' | 'rain'): string
     return out;
 }
 
-/** The line of fans outside the window, in the home club's colours: a 4-frame strip (60x110 each). Returns the picture's name. */
+/** The line of fans outside the window, in the home club's kit: a 4-frame strip (60x110 each). Returns the picture's name. */
 export function paintQueue(): string
 {
     if (!hasSource('queue-fan')) return 'queue-fan';
+    const kit = kitOf('home');
     // Each frame is one fan (60x110). Painting the whole 240-wide strip as the frame size made every
     // sprite 4 fans wide, so the leftmost fan was drawn on the booth wall outside the window frame.
     game.paint('queue-fan-club', 60, 110, (ctx, i) => {
         ctx.imageSmoothingEnabled = false;
+        if (kit) {
+            const sheet = new OffscreenCanvas(240, 110);
+            const sc = sheet.getContext('2d')!;
+            if (blitQueueKit(sc, kit)) { ctx.drawImage(sheet, i * 60, 0, 60, 110, 0, 0, 60, 110); return; }
+        }
         blitCrop(ctx, 'queue-fan', i * 60, 0, 60, 110, 0, 0, 60, 110);
     }, { frames: 4 });
     return 'queue-fan-club';
