@@ -9,6 +9,10 @@ import { game } from './engine.js';
  * URLs are absolute (beside game.js, /bundle/<id>/v<n>/). A relative URL would resolve against the play page and 404,
  * which is what broke v2. If a file fails to load or decode, the game still starts: playTheme and the SFX calls swallow
  * the error so a mute game is preferred to a stuck loading screen.
+ *
+ * The current theme is a louder AAC loop (~-18.6 LUFS, versus the old chiptune at -27.6), so the music-bus levels below
+ * stay around 0.5-0.6 on menus and drop further under the crowd at the booth. The file is already crossfaded, so it
+ * loops with `loop: true` on the whole track (the engine streams it as an HTMLAudioElement; it has no loopStart).
  */
 export const SFX = ['stamp', 'thud', 'paper', 'slide', 'rustle', 'buzz', 'print', 'coin', 'correct', 'question', 'select', 'radio', 'whistle', 'tick'] as const;
 export const AMBIENCE = ['crowd', 'roar'] as const;
@@ -28,10 +32,11 @@ export function defineSounds(): void
 
 /**
  * The theme is background music for the whole game: it starts once (on Title, or at the first tap or key if the browser
- * held it back) and keeps going through the shift, the ledger and the end screen. Each screen sets how loud it sits on
- * the music bus (`MUSIC_LEVEL`), so the same track is quiet under the crowd at the booth and full on the menus.
+ * held it back) and keeps going through team select, the shift, the ledger, the rulebook and the end screen. Each screen
+ * sets how loud it sits on the music bus (`MUSIC_LEVEL`), so the same track is quiet under the crowd at the booth and
+ * full on the menus. Never call `sound.music` again while it is playing: that would replace the element and restart it.
  */
-export const MUSIC_LEVEL = { title: 0.85, booth: 0.32, ledger: 0.6, end: 0.6 } as const;
+export const MUSIC_LEVEL = { title: 0.55, teams: 0.55, booth: 0.22, ledger: 0.45, end: 0.45 } as const;
 let themeOn = false;
 
 /** Start the theme if it is not already playing, and set the music bus to `level`. A missing or undecodable theme is ignored so the game can still open, muted. */

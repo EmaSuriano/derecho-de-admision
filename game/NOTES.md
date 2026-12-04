@@ -77,4 +77,4 @@
 - scenes/TeamSelect.ts after New Game: crest grid, detail panel, double-tap or Confirm. Club saved with the run. Cheat: `club <slug> [day]`.
 - The slot id 'home' is the chosen club; the art is tinted at runtime (blue = a, gold = b). brand() rewrites CELESTE/ESTADIO CELESTE.
 - Days 1-7 other crest clubs (no repeats, never the rival); day 8 derby. Away tickets days 1-2; away ban from day 3. Forged ticket crest from day 2. Shared-ground twist only Estudiantes/Gimnasia on day 8.
-- Known: title art and rulebook cover still baked Boca blue.
+- Title, closed rulebook and the open rulebook page use neutral AFA (celeste and white) art and are not tinted with the chosen club. In-booth views, tickets and home jerseys still tint as before.
