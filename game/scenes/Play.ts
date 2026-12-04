@@ -1,6 +1,6 @@
 import { game, type Sprite } from '../engine.js';
 import { DENY_BONUS, REAL_CLUBS, stadiumLine, stadiumName } from '../config.js';
-import { BAN_FROM_DAY, CLUBS, dayInfo, ruleShort, ruleText, tabTitle, TABS, type DayInfo } from '../days.js';
+import { BAN_FROM_DAY, CLUBS, dayInfo, formatHudDate, ruleShort, ruleText, tabTitle, TABS, type DayInfo } from '../days.js';
 import { fitSize, radioTerrace, t, terraceLine, tl, type TerraceKind } from '../i18n.js';
 import { MUSIC_LEVEL, playTheme, setMusicLevel } from '../sounds.js';
 import { answer, makeFan, type DocKind, type Fan } from '../fans.js';
@@ -142,9 +142,15 @@ export const Play = {
         // ---------------------------------------------------------------- the HUD
         game.spawn({ id: 'hud-bar', texture: 'hud-bar', x: 360, y: 48, layer: 'back', z: 20 });
         // The Artist's HUD bar has three dark slots (x 15-234, 247-471, 486-703; y 15-77): day, coins and clock, saved
-        const dayText = game.text(t('hud.day', { n: day.n }), 28, 30, { size: 26, font: 'mono-bold', align: 'left', color: '#ffd34d' });
+        const dayText = game.text('', 28, 30, { size: 26, font: 'mono-bold', align: 'left', color: '#ffd34d' });
         const dayName = game.text('', 28, 58, { size: 14, font: 'mono-bold', align: 'left', color: '#c8d8b0' });
+        const setDayLabel = (): void => {
+            const label = formatHudDate(day.today);
+            dayText.text = label;
+            dayText.scale = fitSize(label, 200, 26, 16) / 26;
+        };
         const setDayName = (): void => { const nm = dayInfo(day.n).name.toUpperCase(); dayName.text = nm; dayName.scale = fitSize(nm, 200, 14, 9) / 14; };
+        setDayLabel();
         setDayName();
         game.spawn({ id: 'coin-icon', texture: 'coin', x: 266, y: 32, layer: 'front', z: 1 });
         const coinText = game.text('0', 286, 32, { size: 22, font: 'mono-bold', align: 'left', color: '#ffd34d' });
@@ -677,7 +683,7 @@ export const Play = {
         // the Pause menu's language switch: everything already on screen is said again in the new language
         booth.relang = () => {
             plaqueWord.text = t('plaque.gate');
-            dayText.text = t('hud.day', { n: day.n }); setDayName(); refreshHud();
+            setDayLabel(); setDayName(); refreshHud();
             if (s.tut >= 0) setPrompt(TUTORIAL()[Math.min(s.tut, TUTORIAL_STEPS - 1)]);
             paintPage();
             if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look());

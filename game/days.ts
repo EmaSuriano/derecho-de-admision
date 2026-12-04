@@ -1,4 +1,4 @@
-import { lang, monthName, t, tk, type Key } from './i18n.js';
+import { lang, monthName, monthNameFull, t, tk, type Key } from './i18n.js';
 import { REAL_CLUBS, homeNow } from './config.js';
 import { CLUB_DATA, CAPACITY_TIERS, clubData, sharesGround, tierOf, type ClubData } from './clubs.js';
 
@@ -13,14 +13,25 @@ export const date = (year: number, month: number, day: number): number => {
     return year * 365 + doy;
 };
 
-export function formatDate(d: number): string
-{
+const ymd = (d: number): { year: number; month: number; day: number } => {
     const year = Math.floor(d / 365);
     let doy = d - year * 365;
     let m = 0;
     while (doy >= MONTH_DAYS[m]) { doy -= MONTH_DAYS[m]; m++; }
-    const dd = String(doy + 1).padStart(2, '0');
-    return `${dd} ${monthName(m)} ${String(year).slice(-2)}`;
+    return { year, month: m, day: doy + 1 };
+};
+
+export function formatDate(d: number): string
+{
+    const { year, month, day } = ymd(d);
+    return `${String(day).padStart(2, '0')} ${monthName(month)} ${String(year).slice(-2)}`;
+}
+
+/** The match date as shown at the top of the booth: "3 March" / "3 de marzo". */
+export function formatHudDate(d: number): string
+{
+    const { month, day } = ymd(d);
+    return t('hud.date', { d: day, month: monthNameFull(month) });
 }
 
 export type Club = { id: string; name: string; colors: string; a: string; b: string; crest?: string; words?: [string, string] };   // `colors` is the id its colour words are filed under
