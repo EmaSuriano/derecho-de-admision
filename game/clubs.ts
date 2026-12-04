@@ -35,7 +35,7 @@ export const CLUB_DATA: ClubData[] = [
     { slug: 'rosario-central', name: 'ROSARIO CENTRAL', proper: 'Central', a: '#1a3f8a', b: '#f7c800', words: ['blue-and-yellow', 'azul y amarillo'],
         stadium: S('Gigante de Arroyito', 'GIGANTE DE ARROYITO', 41654, 'Santa Fe'), rival: { slug: 'newells', kind: 'clasico' } },
     { slug: 'velez', name: 'VÉLEZ', proper: 'Vélez', a: '#1a46a0', b: '#ffffff', words: ['white-and-blue', 'blanco y azul'],
-        stadium: S('José Amalfitani', 'JOSÉ AMALFITANI', 49540, 'CABA'), rival: { slug: 'argentinos', kind: 'caliente' } },
+        stadium: S('José Amalfitani', 'JOSÉ AMALFITANI', 49540, 'CABA'), rival: { slug: 'ferro', kind: 'clasico' } },
     { slug: 'huracan', name: 'HURACÁN', proper: 'Huracán', a: '#d02828', b: '#ffffff', words: ['white-and-red', 'blanco y rojo'],
         stadium: S('Tomás Adolfo Ducó', 'TOMÁS A. DUCÓ', 48314, 'CABA'), rival: { slug: 'san-lorenzo', kind: 'clasico' } },
     { slug: 'lanus', name: 'LANÚS', proper: 'Lanús', a: '#8a1a3a', b: '#f0f0f0', words: ['maroon-and-white', 'granate y blanco'],
@@ -52,8 +52,8 @@ export const CLUB_DATA: ClubData[] = [
     { slug: 'aldosivi', name: 'ALDOSIVI', proper: 'Aldosivi', a: '#f2c218', b: '#1f8a3a', words: ['yellow-and-green', 'amarillo y verde'],
         stadium: S('José María Minella', 'JOSÉ M. MINELLA', 35354, 'Buenos Aires'), rival: { slug: 'sarmiento', kind: 'caliente' } },
     { slug: 'argentinos', name: 'ARGENTINOS', proper: 'Argentinos', a: '#d02828', b: '#ffffff', words: ['red-and-white', 'rojo y blanco'],
-        stadium: S('Diego Armando Maradona (La Paternal)', 'DIEGO A. MARADONA', 24380, 'CABA'), rival: { slug: 'velez', kind: 'caliente' } },
-    // Clásico del Oeste is Vélez (already in the game). Vélez's day-8 fixture stays Argentinos, so that club's existing derby and taunts are unchanged.
+        stadium: S('Diego Armando Maradona (La Paternal)', 'DIEGO A. MARADONA', 24380, 'CABA'), rival: { slug: 'godoy-cruz', kind: 'caliente' } },
+    // Clásico del Oeste: Vélez and Ferro.
     { slug: 'ferro', name: 'FERRO', proper: 'Ferro', a: '#007f3b', b: '#ffffff', words: ['green-and-white', 'verde y blanco'],
         stadium: S('Arquitecto Ricardo Etcheverri (Caballito)', 'ARQ. R. ETCHEVERRI', 24442, 'CABA'), rival: { slug: 'velez', kind: 'clasico' } },
     // Tigre (the real clásico) has no crest: re-pointed to Vélez, the nearest crest club in Greater Buenos Aires.
@@ -74,9 +74,9 @@ export const CLUB_DATA: ClubData[] = [
     { slug: 'central-cordoba', name: 'CENTRAL CÓRDOBA', proper: 'Central Córdoba', a: '#2a2a2e', b: '#ffffff', words: ['black-and-white', 'blanco y negro'],
         stadium: S('Madre de Ciudades', 'MADRE DE CIUDADES', 30000, 'Santiago del Estero'), rival: { slug: 'atletico-tucuman', kind: 'caliente' } },
     // crest clubs that are not on Ema's stadium list: opponents only
-    { slug: 'arsenal', name: 'ARSENAL', proper: 'Arsenal', a: '#7ab0e0', b: '#d02828', words: ['sky-blue-and-red', 'celeste y rojo'], stadium: null },
-    { slug: 'godoy-cruz', name: 'GODOY CRUZ', proper: 'Godoy Cruz', a: '#1a46a0', b: '#ffffff', words: ['blue-and-white', 'azul y blanco'], stadium: null },
-    { slug: 'patronato', name: 'PATRONATO', proper: 'Patronato', a: '#d02828', b: '#141414', words: ['red-and-black', 'rojo y negro'], stadium: null },
+    { slug: 'arsenal', name: 'ARSENAL', proper: 'Arsenal', a: '#7ab0e0', b: '#d02828', words: ['sky-blue-and-red', 'celeste y rojo'], stadium: null, rival: { slug: 'patronato', kind: 'caliente' } },
+    { slug: 'godoy-cruz', name: 'GODOY CRUZ', proper: 'Godoy Cruz', a: '#1a46a0', b: '#ffffff', words: ['blue-and-white', 'azul y blanco'], stadium: null, rival: { slug: 'argentinos', kind: 'caliente' } },
+    { slug: 'patronato', name: 'PATRONATO', proper: 'Patronato', a: '#d02828', b: '#141414', words: ['red-and-black', 'rojo y negro'], stadium: null, rival: { slug: 'arsenal', kind: 'caliente' } },
 ];
 
 export const CREST_SLUGS: string[] = CLUB_DATA.map(c => c.slug);

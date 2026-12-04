@@ -828,7 +828,7 @@ export const Play = {
         game.step('play', dt => {
             elapsed += dt;
             duckLeft = Math.max(0, duckLeft - dt);
-            const musicTarget = duckLeft > 0 ? MUSIC_LEVEL.booth * 0.3 : MUSIC_LEVEL.booth;
+            const musicTarget = duckLeft > 0 ? MUSIC_LEVEL.booth * 0.5 : MUSIC_LEVEL.booth;
             if (Math.abs(musicTarget - musicLevel) > 0.002) { musicLevel += (musicTarget - musicLevel) * Math.min(1, dt * 5); setMusicLevel(musicLevel); }
             if (booth.reopenPause) { booth.reopenPause = false; if (briefOpen()) setBriefVisible(false); game.scenes.push('pause'); return; }
             if (briefOpen()) {
