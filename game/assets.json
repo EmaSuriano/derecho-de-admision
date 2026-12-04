@@ -699,6 +699,132 @@
         "kind": "binary",
         "key": "src-fan-hair-m4",
         "url": "assets/art/fan/fan-hair-m4.png"
+      },
+      {
+        "kind": "image",
+        "key": "perk-photo-1",
+        "url": "assets/art/perks/perk-photo-1.png"
+      },
+      {
+        "kind": "image",
+        "key": "perk-photo-2",
+        "url": "assets/art/perks/perk-photo-2.png"
+      },
+      {
+        "kind": "image",
+        "key": "perk-estampita-ready",
+        "url": "assets/art/perks/perk-estampita-ready.png",
+        "w": 54,
+        "h": 80,
+        "cols": 4
+      },
+      {
+        "kind": "image",
+        "key": "perk-estampita-spent",
+        "url": "assets/art/perks/perk-estampita-spent.png",
+        "w": 54,
+        "h": 80,
+        "cols": 2
+      },
+      {
+        "kind": "image",
+        "key": "perk-estampita-snuff",
+        "url": "assets/art/perks/perk-estampita-snuff.png",
+        "w": 54,
+        "h": 80,
+        "cols": 4
+      },
+      {
+        "kind": "image",
+        "key": "perk-termo-1",
+        "url": "assets/art/perks/perk-termo-1.png"
+      },
+      {
+        "kind": "image",
+        "key": "perk-termo-2",
+        "url": "assets/art/perks/perk-termo-2.png"
+      },
+      {
+        "kind": "image",
+        "key": "perk-steam-1",
+        "url": "assets/art/perks/perk-steam-1.png",
+        "w": 16,
+        "h": 40,
+        "cols": 4
+      },
+      {
+        "kind": "image",
+        "key": "perk-steam-2",
+        "url": "assets/art/perks/perk-steam-2.png",
+        "w": 24,
+        "h": 48,
+        "cols": 4
+      },
+      {
+        "kind": "image",
+        "key": "perk-stamp-fast",
+        "url": "assets/art/perks/perk-stamp-fast.png",
+        "w": 110,
+        "h": 120,
+        "cols": 3
+      },
+      {
+        "kind": "image",
+        "key": "fx-photo-glint",
+        "url": "assets/art/perks/fx-photo-glint.png",
+        "w": 30,
+        "h": 30,
+        "cols": 5
+      },
+      {
+        "kind": "image",
+        "key": "fx-photo-glint-wink",
+        "url": "assets/art/perks/fx-photo-glint-wink.png",
+        "w": 30,
+        "h": 30,
+        "cols": 5
+      },
+      {
+        "kind": "image",
+        "key": "fx-photo-halo",
+        "url": "assets/art/perks/fx-photo-halo.png",
+        "w": 128,
+        "h": 136,
+        "cols": 4
+      },
+      {
+        "kind": "image",
+        "key": "fx-photo-halo-wink",
+        "url": "assets/art/perks/fx-photo-halo-wink.png",
+        "w": 128,
+        "h": 136,
+        "cols": 4
+      },
+      {
+        "kind": "image",
+        "key": "fx-check",
+        "url": "assets/art/perks/fx-check.png"
+      },
+      {
+        "kind": "image",
+        "key": "fx-star",
+        "url": "assets/art/perks/fx-star.png"
+      },
+      {
+        "kind": "image",
+        "key": "fx-ledger-flash",
+        "url": "assets/art/perks/fx-ledger-flash.png",
+        "w": 132,
+        "h": 132,
+        "cols": 5
+      },
+      {
+        "kind": "image",
+        "key": "fx-estampita-fly",
+        "url": "assets/art/perks/fx-estampita-fly.png",
+        "w": 102,
+        "h": 120,
+        "cols": 6
       }
     ]
   }

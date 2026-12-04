@@ -94,4 +94,19 @@
   and the muchacho wink (20% / 35%). Only fans with a confession line (8 flaw kinds), no rivals, flares or muchachos, can confess.
 - Debug: `shop-night n coins` (ledger of night n, bills unpaid), `shop-open`, `shop-detail id`, `shop-give id|all|clear`, `shop-force confess|wink|none|off`, `shop-state` (JSON),
   `shop-audit`, `shop-lines-audit`. With `?debug` (or `capo-debug on`) purchases, confessions, winks and cancelled cards log to the console as `[upgrades]`.
-- Art is placeholder, drawn in code (`upgradeArt.ts`): mate, termo, estampita, photo frame, the "El Gauchito te cuidó" stamp. No real person's picture is used.
+- Art: the shop icons for the photo and the termo use the Artist's sprites (see Booth perks below); the estampita icon and the "El Gauchito te cuidó" stamp are still drawn in code (`upgradeArt.ts`).
+
+## Booth perks (what you own shows on the desk)
+- The Artist's 16-bit sprites are in `assets/art/perks/` (18 PNGs, entries in `assets.json`, files in `manifest.json`). The Foto de Leo Mattioli sprite is a redraw of Ema's own sticker of him, on her explicit request:
+  the earlier "no real person's likeness" placeholder rule is lifted for this one picture (the code-drawn placeholder is gone).
+- `perkProps.ts` (`spawnPerks`, called from `Play.ts`): photo I/II at (528,222) over the right pane; estampita at (42,252); termo I/II with a steam loop; the Sello rápido collar
+  (`perk-stamp-fast`) follows each stamp (its x/y/visible are copied every step, so it rides the drag) and pulses on every thump; the lamp is unchanged. Positions are the Artist's
+  top-left in the 720x1280 booth (the engine spawns by centre). No HUD icon row: the props are the indicator.
+- Effects: confession = photo glint + halo + green check; capo muchacho wink = the cool glint/halo + gold star; the ledger card the Gauchito cancels = ledger flash + the estampita flies
+  onto it (timings in `SAVE_FX`, aligned to the card's name in `Ledger.ts`; the autopilot skips it).
+- **Estampita state in the booth** is a pure mirror of the real charge, which `capo.ts` / `upgrades.ts` still own (one block per night, 2-cards cap untouched):
+  `gauchitoUsed` records `lastSavedNight`; `estampitaLook(day)` = `spent` on the shift where `lastSavedNight === day - 1`, `ready` otherwise (the first shift after buying it is ready).
+  At the start of a spent shift the estampita is shown lit, the flame snuffs out once after 0.5 s (`perk-estampita-snuff`), then the greyed `spent` loop; a ready shift after a spent one relights it
+  (snuff in reverse). `boothShown` makes sure the snuff plays once per shift.
+- Debug cheats (all in `upgradesDebug.ts`): `perk-state` (JSON), `perk-estampita ready|spent|snuff|relight`, `perk-trigger confess|wink`, `perk-morning-after on|off`, `perk-ledger` (plays the ledger effect).
+- e2e: `tests/e2e/specs/perks.spec.ts` (needs the PR #20 harness): tiers, collars, the estampita morning after / charge, confession, quiet photo, wink, ledger fx.
