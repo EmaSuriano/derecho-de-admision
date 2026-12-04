@@ -1,10 +1,10 @@
 import { game, type Sprite } from '../engine.js';
 import { DENY_BONUS, REAL_CLUBS, stadiumLine, stadiumName } from '../config.js';
 import { BAN_FROM_DAY, CLUBS, dayInfo, ruleShort, ruleText, tabTitle, TABS, type DayInfo } from '../days.js';
-import { fitSize, t, tl } from '../i18n.js';
+import { fitSize, radioTerrace, t, terraceLine, tl, type TerraceKind } from '../i18n.js';
 import { MUSIC_LEVEL, playTheme, setMusicLevel } from '../sounds.js';
 import { answer, makeFan, type DocKind, type Fan } from '../fans.js';
-import { paintQueue, paintView, BOOK_SIZE, BUBBLE_SIZE, DOC_SIZE, FIELDS, FAN_SIZE, STAMP_SPOT, type DocLook, type StampKind, TAB_H, TAB_W, layoutRules, paintBook, paintBubble,
+import { paintQueue, paintView, BOOK_SIZE, BUBBLE_SIZE, QUEUE_BUBBLE_SIZE, DOC_SIZE, FIELDS, FAN_SIZE, STAMP_SPOT, type DocLook, type StampKind, TAB_H, TAB_W, layoutRules, paintBook, paintBubble,
     paintDoc, paintFan, paintSlip, wrap, type Rect } from '../papers.js';
 import { BRIBE_PAY, CITATION_DOCK, DISMISS_LIMIT, FREE_WARNINGS, PAY_PER_EXTRA_DOC, PAY_PER_FAN, RUSH_BONUS, has, net, run, type FanType } from '../run.js';
 import { cursorEnter, padStart, padTab, readCursor } from '../desk/cursor.js';
@@ -22,6 +22,8 @@ const ARRIVE_DELAY = 1.1, RUSH_ARRIVE_DELAY = 0.35;
 const START_QUEUE = 4, MAX_QUEUE = 9;
 const BUBBLE_SECONDS = 3.4;
 const CHATTER_EVERY = 11;
+const QUEUE_SHOUT_EVERY = 16;
+const QUEUE_BUBBLE_POS = { x: 168, y: 262 };   // over the queue, under the window fan's bubble
 const MARK_SECONDS = 2.6;
 const SLIP_SECONDS = 3.4;
 // The debug autopilot: a clerk who is right about this share of fans and takes this long over each one.
@@ -48,7 +50,7 @@ export type Shift = {
 export let shift: Shift | null = null;
 /** What the debug controls ask of the booth. Set while the booth is up. */
 export const booth = {
-    spawnFan: (_t: FanType, _flawed?: boolean): void => {},
+    spawnFan: (_t: FanType, _flawed?: boolean, _kind?: string): void => {},
     rush: (): void => {},
     winDay: (): void => {},
     loseCitation: (): void => {},
@@ -56,6 +58,9 @@ export const booth = {
     reopenPause: false,   // the Pause menu changed the language: refresh the booth, then open the menu again
     relang: (): void => {},
     docSheet: (_page: number): number => 0,   // debug: this fan's papers at twice the size on a dark sheet, three to a page
+    queueShout: (_kind?: TerraceKind): void => {},
+    stamp: (_which: 'approve' | 'deny'): void => {},
+    lastBubble: null as { text: string; lines: string[]; size: number; fits: boolean; where: 'fan' | 'queue' } | null,
 };
 
 const TUTORIAL = (): string[] => [1, 2, 3, 4, 5, 6].map(i => t(`tut.${i}` as 'tut.1'));
@@ -122,6 +127,8 @@ export const Play = {
         paintBubble(' ', 'fan');
         paintSlip(' ', ' ');
         const bubble = game.spawn({ id: 'bubble', texture: 'speech', x: BUBBLE_POS.x, y: BUBBLE_POS.y, layer: 'front', z: 5, visible: false });
+        paintBubble('', 'queue', 'speech-queue', QUEUE_BUBBLE_SIZE);   // register the strip before the sprite is spawned
+        const queueBubble = game.spawn({ id: 'queue-bubble', texture: 'speech-queue', x: QUEUE_BUBBLE_POS.x, y: QUEUE_BUBBLE_POS.y, layer: 'front', z: 4, visible: false, scale: 0.92 });
         const slip = game.spawn({ id: 'citation', texture: 'slip', x: SLIP_FROM.x, y: SLIP_FROM.y, layer: 'front', z: 6, visible: false });
         const marks = game.graphics({ id: 'marks', layer: 'front' });
 
@@ -166,10 +173,26 @@ export const Play = {
         let bannerLeft = 0;
         const showBanner = (t: string, secs = 2.2): void => { banner.text = t; banner.alpha = 1; bannerLeft = secs; };
         let bubbleLeft = 0;
-        const say = (t: string, tone: 'fan' | 'caught' | 'radio' = 'fan'): void => {
-            paintBubble(t, tone); bubble.visible = true; bubbleLeft = BUBBLE_SECONDS;
+        const say = (line: string, tone: 'fan' | 'caught' | 'radio' = 'fan'): void => {
+            const painted = paintBubble(line, tone);
+            booth.lastBubble = { ...painted, where: 'fan' };
+            bubble.visible = true; bubbleLeft = BUBBLE_SECONDS;
             bubble.scale = 0.8; game.tween.to(bubble, { scale: 1 }, { duration: 0.18, ease: 'easeOutBack' });
         };
+        let queueShoutLeft = 0, nextQueueShout = 9;
+        const shoutFromQueue = (kind: TerraceKind = 'auto'): void => {
+            if (s.queue < 1 || s.phase === 'closed') return;
+            const line = terraceLine(kind, day.derby);
+            const painted = paintBubble(line, 'queue', 'speech-queue', QUEUE_BUBBLE_SIZE);
+            booth.lastBubble = { ...painted, where: 'queue' };
+            const slot = Math.min(3, Math.max(0, s.queue - 1));
+            queueBubble.x = QUEUE_BUBBLE_POS.x + game.rng.int(0, slot) * 36;
+            queueBubble.y = QUEUE_BUBBLE_POS.y;
+            queueBubble.visible = true; queueShoutLeft = BUBBLE_SECONDS;
+            queueBubble.scale = 0.8; game.tween.to(queueBubble, { scale: 0.92 }, { duration: 0.18, ease: 'easeOutBack' });
+            nextQueueShout = QUEUE_SHOUT_EVERY + game.rng.between(-4, 5);
+        };
+        booth.queueShout = shoutFromQueue;
         let chatterLeft = 0, nextChatter = 4;
         const radioSay = (line: string, loud = false): void => {
             chatter.text = line; chatter.scale = fitSize(line, 690, 15, 10) / 15; chatterLeft = loud ? 5 : 3.6; nextChatter = CHATTER_EVERY + game.rng.between(-3, 3);
@@ -237,8 +260,10 @@ export const Play = {
             if (s.tut === 0) { type = 'home'; flawed = false; }
             if (s.tut === 4) { type = 'home'; flawed = true; kind = 'name'; }
             const wantFlawed = flawed ?? run.nextFlawed ?? undefined;
+            const wantKind = kind ?? run.nextFlawKind ?? undefined;
             run.nextFlawed = null;
-            const fan = makeFan(day, type ?? run.nextFan, wantFlawed, kind);
+            run.nextFlawKind = null;
+            const fan = makeFan(day, type ?? run.nextFan, wantFlawed, wantKind);
             run.nextFan = null;
             pairCaught = false;
             thinkLeft = -1;
@@ -278,6 +303,7 @@ export const Play = {
             game.sound.play('slide');
             decide();
             const approved = s.stamp === 'approved';
+            say(game.rng.pick(tl(approved ? 'approved' : 'denied')), approved ? 'fan' : 'caught');
             game.tween.to(fanSprite, approved ? { x: FAN_POS.x - 200, alpha: 0 } : { x: FAN_POS.x + 220, alpha: 0 }, { duration: 0.5, delay: 0.3, ease: 'easeInQuad' });
             game.after(0.85, () => {
                 fanSprite.visible = false;
@@ -448,10 +474,20 @@ export const Play = {
             else hint(t('hint.last'));
         };
 
-        booth.spawnFan = (t, flawed) => {
+        booth.spawnFan = (t, flawed, kind) => {
             if (s.phase === 'closed') return;
-            if (s.phase === 'waiting') arrive(t, flawed);
-            else { run.nextFan = t; run.nextFlawed = flawed ?? null; }
+            if (s.phase === 'waiting') arrive(t, flawed, kind);
+            else { run.nextFan = t; run.nextFlawed = flawed ?? (kind ? true : null); run.nextFlawKind = kind ?? null; }
+        };
+        booth.stamp = (which) => {
+            if (s.phase !== 'inspect' || !s.fan) return;
+            const id = stampDoc();
+            if (id && !id.onDesk) {   // debug: put the paper on the desk so the stamp can land
+                id.onDesk = true; front(id.sprite);
+                const to = freeSlot(); id.tx = to.x; id.ty = to.y;
+                id.sprite.x = to.x; id.sprite.y = to.y; id.sprite.scale = 1;
+            }
+            stampAt(which);
         };
         booth.rush = startRush;
         let sheetObjs: { destroy: () => void }[] = [];
@@ -658,8 +694,16 @@ export const Play = {
 
             // timers for words on screen
             if (bubbleLeft > 0) { bubbleLeft -= dt; if (bubbleLeft <= 0) bubble.visible = false; }
+            if (queueShoutLeft > 0) { queueShoutLeft -= dt; if (queueShoutLeft <= 0) queueBubble.visible = false; }
+            else if (s.phase !== 'closed' && s.queue > 0 && bubbleLeft <= 1.2) {
+                nextQueueShout -= dt;
+                if (nextQueueShout <= 0) shoutFromQueue('auto');
+            }
             if (chatterLeft > 0) { chatterLeft -= dt; if (chatterLeft <= 0) chatter.text = ''; }
-            else if (s.phase !== 'closed') { nextChatter -= dt; if (nextChatter <= 0) radioSay(game.rng.pick(tl('chatter'))); }
+            else if (s.phase !== 'closed') {
+                nextChatter -= dt;
+                if (nextChatter <= 0) radioSay(game.rng.chance(0.28) ? radioTerrace(day.derby) : game.rng.pick(tl('chatter')));
+            }
             if (hintLeft > 0) { hintLeft -= dt; if (hintLeft <= 0 && s.tut < 0) setPrompt(''); }
             if (venueLeft > 0) { venueLeft -= dt; if (venueLeft < 0.5) venueText.alpha = Math.max(0, venueLeft / 0.5); if (venueLeft <= 0) venueText.text = ''; }
             if (bannerLeft > 0) { bannerLeft -= dt; if (bannerLeft < 0.5) banner.alpha = Math.max(0, bannerLeft / 0.5); if (bannerLeft <= 0) banner.text = ''; }
@@ -699,5 +743,6 @@ export const Play = {
         stopRoar = () => {};
         shift = null;
         booth.spawnFan = () => {}; booth.rush = () => {}; booth.winDay = () => {}; booth.loseCitation = () => {}; booth.relang = () => {}; booth.reopenPause = false; booth.docSheet = () => 0;
+        booth.queueShout = () => {}; booth.stamp = () => {}; booth.lastBubble = null;
     },
 };

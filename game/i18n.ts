@@ -2,7 +2,9 @@
 // Each entry is [en, es]; `{name}` marks a value filled in by t(). The language is remembered like mute, and defaults to the
 // browser's: any Spanish (es-*) becomes es-AR, everything else English.
 import { game } from './engine.js';
-import { brand } from './config.js';
+import { brand, homeName, homeNow } from './config.js';
+import { clubData } from './clubs.js';
+import { CLUB_CHANTS, FAN_LISTS } from './fanLines.js';
 
 export type Lang = 'en' | 'es';
 let current: Lang = 'en';
@@ -283,20 +285,7 @@ export function t(key: Key, vars?: Record<string, string | number>): string
 export const tk = (key: string, vars?: Record<string, string | number>): string => (key in T ? t(key as Key, vars) : key);
 
 const L = {
-    'hello.home': [['Vamos Celeste! Here are my papers.', 'Big match today, eh?', 'Quick, I will miss kickoff!', 'Good afternoon, officer.'],
-        ['¡Vamos Celeste! Acá tenés mis papeles.', '¡Hoy hay partidazo, eh!', '¡Rápido, que me pierdo el inicio!', 'Buenas tardes, jefe.']],
-    'hello.rival': [['Just a neutral fan, I promise.', 'Nice booth. Can I go in?', 'I support... football. In general.'],
-        ['Soy un hincha neutral, te lo juro.', 'Qué lindo puesto. ¿Puedo pasar?', 'Yo soy hincha de... el fútbol. En general.']],
-    'hello.vip': [["I'm expected. Don't keep me waiting.", 'The president invited me personally.'],
-        ['Me esperan. No me hagas esperar.', 'Me invitó el presidente en persona.']],
-    'hello.press': [['Press. I need the tunnel before kickoff.', 'Two minutes, I have a live report.'],
-        ['Prensa. Necesito el túnel antes del inicio.', 'Dos minutos, tengo un móvil en vivo.']],
-    'hello.bribe': [['Psst... maybe you look the other way?', 'Rent is due for you too, right? Take this.'],
-        ['Psst... ¿y si mirás para otro lado?', 'El alquiler también te llega a vos, ¿no? Tomá.']],
-    'fine': [['Both say the same, boss.', "That's all in order. Look again.", 'Nothing wrong there, I swear.'],
-        ['Dicen lo mismo, jefe.', 'Está todo en orden. Mirá de nuevo.', 'No hay nada mal ahí, te lo juro.']],
-    'bluff': [["That's fine! Check it yourself.", 'I have no idea what you mean.', 'Everything is normal there.'],
-        ['¡Eso está bien! Fijate vos.', 'No sé de qué hablás.', 'Ahí está todo normal.']],
+    ...FAN_LISTS,
     'chatter': [['RADIO: ...and the stands are filling up nicely...', 'RADIO: The coach keeps the same eleven as last week.',
         'RADIO: Smell of choripan all around the stadium!', 'RADIO: Fans singing in the north stand already.',
         'RADIO: Police report fake tickets sold outside.', 'RADIO: Weather looking interesting tonight, folks.'],
@@ -309,6 +298,79 @@ export type ListKey = keyof typeof L;
 /** A list of lines in the current language; both languages have the same length, so a pick by index is the same in each. */
 export const tl = (key: ListKey): readonly string[] => L[key][idx()].map(brand);
 export const listLength = (key: ListKey): number => L[key][0].length;
+
+export const hasList = (key: string): key is ListKey => key in L;
+
+/** The followed club's chant tag in the current language, or the club's display name. */
+export function chantTagOf(slug: string): string
+{
+    const c = CLUB_CHANTS[slug];
+    return c ? c.chantTag[idx()] : (slug === homeNow.slug ? homeName() : slug);
+}
+/** The followed (or named) club's terrace chant in the current language. */
+export function chantOf(slug: string): string
+{
+    const c = CLUB_CHANTS[slug];
+    return c?.chant[idx()] ?? '';
+}
+/** Taunts this club's fans shout at their rival. */
+export function tauntsOf(slug: string): readonly string[]
+{
+    const c = CLUB_CHANTS[slug];
+    return c?.taunts[idx()] ?? [];
+}
+/** The followed club's derby rival: clubs.ts first, then the chant table. */
+export function rivalSlugOf(followed = homeNow.slug): string | null
+{
+    return clubData(followed).rival?.slug ?? CLUB_CHANTS[followed]?.rival ?? null;
+}
+
+export type TerraceKind = 'auto' | 'queue' | 'chant' | 'taunt' | 'flavor';
+
+/**
+ * A line from the queue or the terrace: ordinary queue shouts, the followed club's chant,
+ * a taunt aimed at that club's rival, or the leftover flavour lines. `auto` mixes them
+ * (more taunts on a derby day) so the queue does not repeat the same kind of line.
+ */
+export function terraceLine(kind: TerraceKind = 'auto', derby = false): string
+{
+    const which: TerraceKind = kind !== 'auto' ? kind : (
+        game.rng.chance(0.18) ? 'chant' :
+        game.rng.chance(derby ? 0.28 : 0.14) ? 'taunt' :
+        game.rng.chance(0.08) ? 'flavor' : 'queue'
+    );
+    const home = homeNow.slug;
+    if (which === 'chant') {
+        const line = chantOf(home);
+        if (line) return line;
+    }
+    if (which === 'taunt') {
+        const lines = tauntsOf(home);
+        if (lines.length) return game.rng.pick(lines);
+    }
+    if (which === 'flavor') return game.rng.pick(tl('flavor'));
+    return game.rng.pick(tl('queue'));
+}
+
+/** Occasional radio colour that names the followed club (and its rival on a derby day). */
+export function radioTerrace(derby = false): string
+{
+    const tag = chantTagOf(homeNow.slug);
+    const rival = rivalSlugOf(homeNow.slug);
+    const rivalTag = rival ? chantTagOf(rival) : '';
+    const en = [
+        `RADIO: ${tag} already singing in the north stand.`,
+        `RADIO: The barra of ${tag} is in full voice.`,
+        ...(derby && rivalTag ? [`RADIO: Derby day, and ${tag} are already taunting ${rivalTag}.`] : []),
+    ];
+    const es = [
+        `RADIO: La de ${tag} ya canta en la popular norte.`,
+        `RADIO: La barra de ${tag} está que no para.`,
+        ...(derby && rivalTag ? [`RADIO: Día de clásico, y ${tag} ya le canta a ${rivalTag}.`] : []),
+    ];
+    return game.rng.pick(idx() === 1 ? es : en);
+}
+
 
 const MONTHS: readonly [readonly string[], readonly string[]] = [
     ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],

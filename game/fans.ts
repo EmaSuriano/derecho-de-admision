@@ -1,7 +1,7 @@
 // The fans at the window and their papers: each fan's papers are all valid, or carry one planted flaw.
 import { game } from './engine.js';
 import { ALL_GATES, ALL_SECTIONS, BAN_FROM_DAY, CLUBS, dayInfo, type DayInfo, type RuleKey } from './days.js';
-import { tk, tl, type ListKey } from './i18n.js';
+import { hasList, tk, tl, type ListKey } from './i18n.js';
 import { run, OUTLETS, VIP_NAMES, VIP_SEX, type FanType } from './run.js';
 
 export type Sex = 'M' | 'F';
@@ -53,7 +53,18 @@ const CITIES = ['BUENOS AIRES', 'ROSARIO', 'LA PLATA', 'MENDOZA', 'SALTA', 'TUCU
 const CLINICS = ['CLINICA SAN JOSE', 'HOSPITAL ITALIANO', 'SANATORIO GUEMES', 'POLICLINICO SUR'];
 const TIERS = ['GOLD', 'PLATINUM', 'PALCO'];
 
-/** What a fan says when caught is filed under `confess.<flaw kind>` in i18n; hellos, fine and bluff are lists there too. */
+/** What a fan says when caught is filed under `confess.<flaw kind>` in i18n; hellos, chamuyos, fine and bluff are lists there too. */
+
+/** Arrival line: a flawed fan offers a chamuyo that matches their flaw; a valid fan greets by type. */
+export function greeting(fan: Fan): string
+{
+    if (fan.flaw) {
+        const key = `excuse.${fan.flaw.kind}`;
+        if (hasList(key)) return pick(tl(key));
+    }
+    if (fan.type === 'home') return pick([...tl('arrival.valid'), ...tl('hello.home')]);
+    return pick(tl(`hello.${fan.type}` as ListKey));
+}
 
 const rng = () => game.rng;
 const pick = <T>(a: ReadonlyArray<T>): T => rng().pick(a);
@@ -289,9 +300,10 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
     if (n >= 3 && (kind === 'home' || kind === 'rival' || kind === 'bribe')) docs.push('member');
     if (n >= 4) docs.push('vax');
     const jersey: Jersey = kind === 'rival' ? 'away' : kind === 'vip' ? 'suit' : kind === 'press' ? 'press' : 'home';
-    const fan: Fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === 'bribe', hello: pick(tl(`hello.${kind}` as ListKey)), revealed: false };
+    const fan: Fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === 'bribe', hello: '', revealed: false };
     if (kind === 'rival' && n >= BAN_FROM_DAY && club === day.opponent.id) {
         fan.flaw = rivalFlaw(fan, rng().chance(day.subtle), day.sharedGround);
+        fan.hello = greeting(fan);
         return fan;
     }
     const wantFlaw = flawed ?? rng().chance(kind === 'bribe' ? 0.75 : day.flawRate);
@@ -303,6 +315,7 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
             fan.flaw = maker.make(fan, day, rng().chance(day.subtle));
         }
     }
+    fan.hello = greeting(fan);
     return fan;
 }
 
