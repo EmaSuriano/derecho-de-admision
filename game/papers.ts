@@ -444,6 +444,11 @@ export function paintView(place: 'sunny' | 'dusk' | 'rain'): string
 export function paintQueue(): string
 {
     if (!hasSource('queue-fan')) return 'queue-fan';
-    game.paint('queue-fan-club', 240, 110, ctx => { ctx.imageSmoothingEnabled = false; blit(ctx, 'queue-fan', 0, 0, 240, 110); }, { frames: 4 });
+    // Each frame is one fan (60x110). Painting the whole 240-wide strip as the frame size made every
+    // sprite 4 fans wide, so the leftmost fan was drawn on the booth wall outside the window frame.
+    game.paint('queue-fan-club', 60, 110, (ctx, i) => {
+        ctx.imageSmoothingEnabled = false;
+        blitCrop(ctx, 'queue-fan', i * 60, 0, 60, 110, 0, 0, 60, 110);
+    }, { frames: 4 });
     return 'queue-fan-club';
 }
