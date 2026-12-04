@@ -1,5 +1,5 @@
 // Every player-facing word, in English and in Spanish as spoken in Argentina (es-AR: voseo, hinchada, socio, DNI, fecha...).
-// Each entry is [en, es]; `{name}` marks a value filled in by t(). The language is remembered like mute. A saved choice
+// Each entry is [en, es]; `{name}` marks a value filled in by t(). The language is remembered like the volume. A saved choice
 // wins; otherwise the first launch is es-AR, whatever the browser language is.
 import { game } from './engine.js';
 import { brand, homeName, homeNow } from './config.js';
@@ -41,7 +41,6 @@ const T = {
     'tag.clasico': ['CLÁSICO', 'CLÁSICO'],
     'tag.caliente': ['HOT MATCH', 'PARTIDO CALIENTE'],
     'ticket.away': ['AWAY', 'VISITA'],
-    'btn.mute': ['Mute', 'Silencio'],
     'btn.volume': ['Volume', 'Volumen'],
     'btn.lang': ['Español (AR)', 'English'],
     'pause.title': ['Paused', 'Pausa'],

@@ -100,7 +100,7 @@ export function showDayBrief(args: BriefArgs): void
     closeBrief();
     lastArgs = args;
     const W = game.screen.width, H = game.screen.height;
-    const HUD = 96;   // leave the HUD (pause and mute) free so the player can still pause
+    const HUD = 96;   // leave the HUD (pause button) free so the player can still pause
     const dim = game.ui.panel({
         anchor: 'top', y: HUD, w: W, h: H - HUD, safeArea: false,
         style: { fill: '#000000b0', radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 },

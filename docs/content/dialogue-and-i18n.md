@@ -1,6 +1,6 @@
 # Dialogue and internationalization
 
-*Shipped. Player-facing copy is always a pair `[english, es-AR]`. First launch with no saved language is **es-AR**, whatever the browser language is (`initLang` in `game/i18n.ts`). A later choice is saved under the `stamp-the-barra:` save prefix, alongside the last club and mute.*
+*Shipped. Player-facing copy is always a pair `[english, es-AR]`. First launch with no saved language is **es-AR**, whatever the browser language is (`initLang` in `game/i18n.ts`). A later choice is saved under the `stamp-the-barra:` save prefix, alongside the last club and the volume.*
 
 ## Where lines live
 

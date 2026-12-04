@@ -6,7 +6,7 @@ import { paintArt } from './art.js';
 import { decodeSources } from './artsrc.js';
 import { defineSounds } from './sounds.js';
 import { addDebugControls } from './debug.js';
-import { applySavedMute } from './mute.js';
+import { applySavedVolume } from './volume.js';
 import { initLang } from './i18n.js';
 import { chooseClub, savedClub } from './run.js';
 import { useCrypt } from './uitheme.js';
@@ -37,7 +37,7 @@ game.scenes.register(Pause);
 addDebugControls();
 
 await game.start();
-applySavedMute();
+applySavedVolume();
 initLang();
 chooseClub(savedClub());   // the club saved from the last game is at home from the start (team select offers it first)
 game.scenes.go('title');

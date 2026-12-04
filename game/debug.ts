@@ -8,7 +8,7 @@ import { auditFanGenders, auditFanParts } from './fans.js';
 import { addCapoDebug } from './capoDebug.js';
 import { addUpgradesDebug } from './upgradesDebug.js';
 import { capo } from './capo.js';
-import { setVolume, volumeLevel } from './mute.js';
+import { setVolume, volumeLevel } from './volume.js';
 
 /** The design's debug controls (gdd: Debug controls), added at boot so they work from any screen. */
 const SAVED_PER_DAY = 14;   // what an average player has put by after each day
@@ -54,7 +54,7 @@ export function addDebugControls(): void
         if (inPlay()) game.scenes.go('play');
         return `gave ${u}`;
     } });
-    game.cheats.add({ name: 'volume', does: 'Set the master volume (saved, like the slider); above 0 unmutes', args: 'level: 0-100', run: v => { setVolume(Number(v ?? 100) || 0); return `volume ${volumeLevel()}%`; } });
+    game.cheats.add({ name: 'volume', does: 'Set the master volume (saved, like the slider); 0 is silent', args: 'level: 0-100', run: v => { setVolume(Number(v ?? 100) || 0); return `volume ${volumeLevel()}%`; } });
     game.cheats.add({ name: 'give-money', does: 'Add spare wages to the savings', run: () => { run.savings += 100; return `savings ${run.savings}`; } });
     game.cheats.add({ name: 'set-family', does: 'Put a family member in a state', args: 'member state', run: (m, st) => {
         const member = (MEMBERS.includes(m as Member) ? m : 'partner') as Member;

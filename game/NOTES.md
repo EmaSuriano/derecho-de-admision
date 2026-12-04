@@ -39,7 +39,7 @@
 - sounds.ts: every sound by name; replace a synth spec with a file URL under the same name.
 - papers.ts: per-fan pictures (doc-*, fan, rulebook, bubble, citation) and field rectangles.
 - days.ts: the 8 match days, rulebook tabs and rule texts. fans.ts: fan generation and planted flaws, questioning.
-- run.ts: run state, economy, family upkeep. mute.ts: remembered mute.
+- run.ts: run state, economy, family upkeep. volume.ts: remembered master volume (0% mutes).
 - scenes/Play.ts: the booth (shift clock, queue, rush, drag, stamp, question, citations, guided first shift).
 - scenes/Ledger.ts, End.ts, Title.ts, Pause.ts. desk/layout.ts positions; desk/cursor.ts mouse/touch/gamepad cursor.
 

@@ -45,7 +45,7 @@ should keep running.
   it. A title screen designed on phaser.io comes as `title-screen` in the `title` pack: with the `title-screen`
   pack in the manifest, `Title.ts` plays it as designed, Start included; without one it shows the game's name
   (`NAME`) as a heading and a Play button over a gradient. The way between them is already there: Play, Space or
-  Enter starts from the title, and Play again, Space or Enter plays again from game over (Title goes back), and `Play.ts` reads taps and swipes each step. `Play.ts` puts the pause and sound buttons top right (`game.ui.pauseButton()`, `game.ui.muteButton()`, in
+  Enter starts from the title, and Play again, Space or Enter plays again from game over (Title goes back), and `Play.ts` reads taps and swipes each step. `Play.ts` puts the pause button top right (`game.ui.pauseButton()`, in
   the engine's icons), and the pause button, P or Escape opens `Pause.ts`, the pause menu, over play: Resume,
   Restart, Title and the sound. Use the engine's icons on buttons (`icon: 'restart'`, docs/ui.md), or the
   design's own art by name, never letters standing in for a symbol. Delete a screen the game

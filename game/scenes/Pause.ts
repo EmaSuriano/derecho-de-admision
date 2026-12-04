@@ -1,20 +1,19 @@
 import { game } from '../engine.js';
 import { resetRun } from '../run.js';
-import { muteToggle, volumeSlider } from '../mute.js';
+import { volumeSlider } from '../volume.js';
 import { t, toggleLang } from '../i18n.js';
 import { booth } from './Play.js';
 
-/** The Pause Menu over the booth: Resume, Mute, Volume, Main menu and Restart Run. */
+/** The Pause Menu over the booth: Resume, Volume, Main menu and Restart Run. */
 export const Pause = {
     name: 'pause',
     enter(): void {
         const W = game.screen.width, H = game.screen.height;
         game.ui.panel({ anchor: 'center', w: W, h: H, safeArea: false, style: { fill: '#000000a0', radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
-        // title 56 + pad 48 + 80+72+56+64+72+72 + 5*14 gaps = 590
-        const menu = game.ui.window({ anchor: 'center', w: Math.min(W - 96, 460), h: 590, title: t('pause.title'), titleHeight: 56, layout: { padding: 24, gap: 14, align: 'stretch' } });
+        // title 56 + pad 48 + 80+56+64+72+72 + 4*14 gaps = 504
+        const menu = game.ui.window({ anchor: 'center', w: Math.min(W - 96, 460), h: 504, title: t('pause.title'), titleHeight: 56, layout: { padding: 24, gap: 14, align: 'stretch' } });
         game.ui.button({ parent: menu, h: 80, text: t('pause.resume'), style: 'good', icon: 'play', onClick: () => game.scenes.pop() });
-        const mute = muteToggle({ parent: menu });
-        volumeSlider({ parent: menu, w: Math.min(W - 96, 460) - 84 }, mute);   // the window's frame inset eats more than its padding
+        volumeSlider({ parent: menu, w: Math.min(W - 96, 460) - 84 });   // the window's frame inset eats more than its padding
         game.ui.button({ parent: menu, h: 64, text: t('btn.lang'), style: 'flat', onClick: () => { toggleLang(); booth.relang(); booth.reopenPause = true; game.scenes.pop(); } });
         game.ui.button({ parent: menu, h: 72, text: t('pause.menu'), style: 'flat', icon: 'back', onClick: () => openLeaveConfirm() });
         game.ui.button({ parent: menu, h: 72, text: t('pause.restart'), style: 'warn', icon: 'restart', onClick: () => { resetRun(false); game.scenes.go('play'); } });
@@ -23,7 +22,7 @@ export const Pause = {
         game.tween.to(menu.ui, { y: 0 }, { duration: 0.35, ease: 'easeOutBack' });
 
         // A confirm replaces the pause window over the same dimmer. The run itself is only in memory
-        // (club, language, mute and tutorial-seen are the only saved keys), so leaving loses every day's
+        // (club, language, volume and tutorial-seen are the only saved keys), so leaving loses every day's
         // progress, not just today's shift. The confirm is not a ui.modal: a modal swallows Esc and B.
         let leave: ReturnType<typeof game.ui.window> | null = null;
         let backHeld = true;   // ignore a B/Back already down when the menu (or the confirm) opens

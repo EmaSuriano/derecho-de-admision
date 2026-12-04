@@ -173,7 +173,6 @@ export const Play = {
         const arrow = game.spawn({ id: 'arrow', texture: 'arrow', x: 0, y: 0, layer: 'front', z: 9, visible: false });
         game.tween.to(arrow, { sy: 0.8 }, { duration: 0.35, yoyo: true, loop: true });
         game.ui.pauseButton();
-        game.ui.muteButton();
         stopCrowd = game.sound.loop('crowd');
         // the theme plays quietly under the crowd for the whole shift, and ducks while the rush roar swells
         playTheme(MUSIC_LEVEL.booth);
