@@ -157,7 +157,8 @@ Do not run `npm run publish` unless you have been asked to put a build on phaser
 | `game/docs/` | Generated Phaser AE manuals. Do not edit these by hand. |
 | `art-sets/` | Real and fictional art sets, plus `switch.mjs`. |
 | `design/` | Design document and guides. |
-| `docs/images/` | Screenshots used in this README. |
+| `docs/` | Design docs: start at [docs/README.md](docs/README.md). `docs/images/` holds the README screenshots. |
+| `content/dialogue/` | Dialogue sources and generators (see [docs/content/dialogue-and-i18n.md](docs/content/dialogue-and-i18n.md)). |
 | `phaser/` | The engine (gitignored; installed locally and in CI). |
 | `dist/` | Build output (gitignored; published to the `gh-pages` branch). |
 

@@ -53,7 +53,7 @@ const T = {
     'pause.leave.confirm': ['Leave', 'Salir'],
     'pause.leave.cancel': ['Cancel', 'Cancelar'],
     // booth hud
-    'hud.day': ['DAY {n}', 'FECHA {n}'],
+    'hud.date': ['{d} {month} {year}', '{d} de {month} de {year}'],
     'hud.saved': ['SAVED {n}', 'AHORRO {n}'],
     'plaque.gate': ['GATE', 'PUERTA'],
     'day.1': ['Opening Fixture', 'Fecha inaugural'],
@@ -85,6 +85,12 @@ const T = {
     'book.ban': ['{opp} FANS BARRED ({colors})', 'NO ENTRA LA HINCHADA DE {opp} ({colors})'],
     'book.banDerby': ['DERBY FINAL · {opp} FANS BARRED ({colors})', 'CLÁSICO FINAL · NO ENTRA {opp} ({colors})'],
     'book.noban': ['{date} · NO AWAY BAN YET', '{date} · TODAVÍA SIN VEDA A VISITANTES'],
+    'brief.new': ['New today', 'Nuevo hoy'],
+    'brief.active': ['Still in force', 'Sigue en vigor'],
+    'brief.rush': ['Near the end of the shift the crowd surges — Kickoff Rush.',
+        'Casi al final del turno la hinchada se viene encima: llega la avalancha.'],
+    'brief.faded': ['Papers are printed in faint ink today.', 'Hoy los papeles vienen con tinta borrosa.'],
+    'brief.scroll': ['Scroll to read every rule', 'Deslizá para ver todas las reglas'],
     'rule.basic-docs': ['Every fan shows a NATIONAL ID CARD and a MATCH TICKET. VIP guests and press show their own pass instead of a ticket.',
         'Todo hincha muestra su DNI y su ENTRADA. Los invitados VIP y la prensa muestran su pase propio en lugar de la entrada.'],
     'rule.ticket-date': ["Tickets must be for today's match: {date}.", 'La entrada tiene que ser para el partido de hoy: {date}.'],
@@ -414,6 +420,13 @@ const MONTHS: readonly [readonly string[], readonly string[]] = [
     ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'],
 ];
 export const monthName = (m: number): string => MONTHS[idx()][m];
+
+const MONTHS_FULL: readonly [readonly string[], readonly string[]] = [
+    ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+];
+/** The month's full name in the current language, for a calendar date on the HUD. */
+export const monthNameFull = (m: number): string => MONTHS_FULL[idx()][m];
 
 /** The size at which `text` fits in `maxW` px in a monospace face (0.6 of the size a letter), never above `size` or below `min`. */
 export const fitSize = (text: string, maxW: number, size: number, min = 9): number => Math.max(min, Math.min(size, Math.floor(maxW / (Math.max(1, text.length) * 0.6))));

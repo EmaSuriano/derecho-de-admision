@@ -1,0 +1,50 @@
+# Tuning notes and open questions
+
+*Code on `main` (commit `50f165c`) is what ships. This page lists where earlier design calls differ from it, values to retune from playtests, and undecided items. Nothing here is a coded value unless it says "code".*
+
+## Design vs code
+
+| # | Topic | Design call | Code on `main` | Where |
+| --- | --- | --- | --- | --- |
+| 1 | Pay per fan | Flat +5 per admitted / correctly handled fan | +5 **plus `PAY_PER_EXTRA_DOC` = 1 per paper beyond two** (so 6–7 a fan from day 3). The comment calls it a tuning option | `game/run.ts`, `game/scenes/Play.ts` |
+| 2 | Deny reason | Bonus only if the **cited** reason matches a real flaw. Correct deny with the wrong reason: no bonus, no citation, the real flaw is flashed | **No reason picker.** Any Denied stamp on a flawed fan is a correct denial and pays +5. Nothing to cite, so no "wrong reason" branch | `game/config.ts` (`DENY_BONUS` comment), `game/scenes/Play.ts` |
+| 3 | Rent level | Designer proposed 30 / 33 / 36 to offset the +5 deny bonus | **22 / 25 / 28** — Ema chose to keep it. Code matches Ema | `game/clubs.ts` `CAPACITY_TIERS` |
+| 4 | Gimnasia tier | Small < 30k (El Bosque 24,544) | `capacityOf` uses the shared Único (53,000) via `alsoAt`, so **large** (rent 28, spawn ×1.15) | `game/clubs.ts` |
+| 5 | Shared-stadium derby check | Rival fans on a shared ground carry home-looking tickets; check the **stand / sector** printed on the ticket | The twist sets `ticket.away = false`, home jersey, faint ID badge. The tell is the ticket's **club line** and the badge, not the sector | `game/fans.ts` `rivalFlaw` |
+| 6 | Kempes shared ground | Kempes for Talleres / Belgrano / Instituto | Only Talleres has a crest. No Kempes derby twist. Talleres' derby is Central Córdoba (*Partido caliente*) | `game/clubs.ts` |
+| 7 | Rival reciprocity | Each club's derby is its classic rival | Ferro → Vélez (*Clásico*), but Vélez → Argentinos (*Partido caliente*). Kept so Vélez's existing derby and taunts stay unchanged | `game/clubs.ts` |
+| 8 | New document per day | One new document type per day (VIP day 5, press day 6) | New **papers** arrive on days 3 (membership), 4 (vaccination), 5 (VIP), 6 (press). Days 2, 7 and 8 add rules but no new paper | `game/fans.ts` `makeFan` |
+| 9 | Leo confession | Every flawed normal fan can confess, with a cumbia sting, and the reason is pre-selected on the DENY stamp | Only the **8 flaw kinds with a confession line** can confess. The SFX is `question`. The flaw's **fields** are highlighted (no reason picker exists) | `game/upgrades.ts` `canConfess`, `game/scenes/Play.ts` |
+| 10 | Olla popular | −1 strain on the most strained member | Applied directly, with **no floor at the sick line**, so it can take a sick member below 3 without medicine | `game/capo.ts` |
+| 11 | `sim-report` cost | Log cost per shift | The logged cost always uses 3 family members (`MEMBERS.length`); gameplay food bills use the living count | `game/scenes/Ledger.ts` |
+| 12 | Language default | `game/NOTES.md`: first launch follows the browser | Code: **always es-AR** until a choice is saved (README agrees with code) | `game/i18n.ts` `initLang` |
+| 13 | Audio format | `game/NOTES.md`: `assets/audio/*.ogg` | All shipped files are `.m4a` | `game/assets/audio/` |
+| 14 | Older GDD | `docs/archive/gdd-v1.md` (archived): English-only, no eviction loss, stamp on the DNI, one or two rules per day | es-AR default; eviction after 3 missed rents; stamp on the ticket (DNI only when there is no ticket); one new tab each day | `docs/archive/gdd-v1.md` vs code |
+
+Features where design and code agree: +2 rush, bribe 15 from day 3, citation dock 5, 2 warnings a day then docks, fired at 5, food 5 per member (child 2×), heat 8/12/16 (mother 2×), sick 3 / lost 5, heal 1 on a full night, medicine 10 to go below 3, rent +1 strain on the 2nd missed night and eviction on the 3rd, start savings 5, shifts 110–125 s, rush from day 3, longest rush on day 8, rival ban from day 3 following the fixture, the capo tables and odds, and the shop prices, nights and odds.
+
+## Retune from playtests
+
+Logging tools: `cheat autopilot on` + `cheat sim-report [day]`, `?debug` / `capo-debug on` (`[capo]` and `[upgrades]` lines), `?capoSeed=` to repeat rolls.
+
+| Value | Current | What to measure |
+| --- | --- | --- |
+| Rent 22 / 25 / 28 | Code | Nightly surplus for a ~80% player per tier. Target 0 to +5. If income outruns costs, raise rent before cutting pay (design rule) |
+| `PAY_PER_EXTRA_DOC` | 1 | Keep, or set to 0 for the flat design. `game/NOTES.md` autopilot runs (14 shifts a day, before the deny bonus): flat +5 gave d1 +5.6, d2 −5.1, d3 −1.7, d4 −14.1, d5 −14.0, d6 −11.1, d7 −19.0, d8 −11.4; with +1 per extra paper: d1 +5.6, d2 −5.1, d3 +5.7, d4 −1.8, d5 −1.8, d6 +1.6, d7 −8.0, d8 +2.4. **These predate `DENY_BONUS`, the capo and the shop, so they must be re-run** |
+| `DENY_BONUS` 5 | Code (Ema's call, no cap) | How much it inflates savings with no cap |
+| Capo band chances (×0.20 per point) and weights | Code | Coins delta per night for pure denier / pure admitter / mixed. Design target: mixed roughly break-even |
+| `CAUGHT` 0.25 / +0.10 / +0.15 / +0.10 | Code | Caught rate and dismissals from capo play |
+| Termo +10 s / +10 s | Code | Extra fans and coins per tier. Design estimate +5 a night per tier, payback 2–4 nights (not measured) |
+| Leo 15% / 25%, wink 20% / 35%, +3 confessed denial | Code | Confessions per night, share of denials that pay +3 |
+| Shop total 107 | Code | Whether players can buy the lot and still cover medicine |
+| Fan weights and `flawRate` | Code | Fans per shift per tier and the share flawed |
+
+## Undecided / not designed
+
+- Whether to add a reason picker (cite a flaw on DENY). The design branch for "correct deny, wrong reason" depends on it.
+- A rule or pyro / drunkenness mechanic for the two `flavor` fan lines (no rule exists).
+- A real Leo Mattioli photo asset (licensing; code uses a drawn frame).
+- `icon-medicine` final art.
+- A stadium backdrop on wide desktop windows.
+- A Kempes shared-ground derby if Belgrano or Instituto crests are added.
+- A license file.
