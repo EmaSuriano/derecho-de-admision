@@ -416,7 +416,7 @@ export function paintBook(tabs: { title: string; color: string }[], open: number
 
 // ------------------------------------------------------------------ the stadium through the window
 /**
- * Paint the view (sunny / dusk / rain) for the home club: the stands and pennants in its kit (kits.ts),
+ * Paint the view (sunny / dusk / rain) for the home club: the stands in its kit (kits.ts),
  * the right-hand end in the classic rival's kit, its crest on the stand where the Artist drew Boca's,
  * and a banner with the stadium's name. Returns the picture's name (the plain view when the source did not load).
  */

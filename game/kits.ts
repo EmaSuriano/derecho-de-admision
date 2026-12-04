@@ -280,11 +280,24 @@ export function blitQueueKit(ctx: Ctx, kit: Kit): boolean
     return true;
 }
 
-
 // ------------------------------------------------------------------ the stadium through the window
 const VIEW_W = 600, VIEW_H = 360;
 /** The right-hand wrap of the bowl: the away end, painted in the classic rival's kit. */
 const AWAY_X = 508;
+const AWAY_BLEND = 18;
+/** Same reference value the old view tint used, so dusk and rain stay darker than a sunny day. */
+const SEAT_REF_V = 0.6;
+
+/**
+ * Optional pictures from the Artist (assets-incoming/stadium-kits, then assets.json):
+ *   view-seats-mask  600x360 — seat coverage: white (or the red channel) is fabric to tint, black is
+ *                    sky / grass / concrete. Soft grey edges are welcome.
+ *   view-away-mask   600x360 — white is the away end, black is the home end. If this is missing, a
+ *                    soft falloff at the right-hand wrap is used.
+ * Until those load, a soft mask is built from the sunny bowl's blue seats and gold bands.
+ */
+const MASK_SEATS = 'view-seats-mask';
+const MASK_AWAY = 'view-away-mask';
 
 function hueSatVal(r: number, g: number, b: number): [number, number, number]
 {
@@ -301,63 +314,119 @@ function hueSatVal(r: number, g: number, b: number): [number, number, number]
     return [h, sat, v];
 }
 
-/** Seat fabric on the Artist's sunny bowl: Boca blue seats and the gold bands. Sky, grass and concrete are left out. */
-function isSeatPixel(r: number, g: number, b: number, a: number): boolean
+function readCoverage(src: NonNullable<ReturnType<typeof originalOf>>, channel: 'red' | 'luma'): Uint8Array
 {
-    if (a === 0) return false;
-    const [h, sat, v] = hueSatVal(r, g, b);
-    if (h >= 195 && h <= 262 && sat > 0.35 && v > 0.12) return true;
-    if (h >= 38 && h <= 62 && sat > 0.45 && v > 0.2) return true;
-    return false;
-}
-
-let seatMask: Uint8Array | null = null;   // 1 = a seat pixel, taken once from view-sunny
-
-function seatMaskOf(): Uint8Array | null
-{
-    if (seatMask) return seatMask;
-    const src = originalOf('view-sunny');
-    if (!src || typeof OffscreenCanvas === 'undefined') return null;
     const c = new OffscreenCanvas(VIEW_W, VIEW_H), cc = c.getContext('2d')!;
     cc.drawImage(src, 0, 0);
     const d = cc.getImageData(0, 0, VIEW_W, VIEW_H).data;
     const m = new Uint8Array(VIEW_W * VIEW_H);
     for (let i = 0, p = 0; i < m.length; i++, p += 4) {
-        if (isSeatPixel(d[p], d[p + 1], d[p + 2], d[p + 3])) m[i] = 1;
+        m[i] = channel === 'red' ? d[p] : Math.round(lum(d[p], d[p + 1], d[p + 2]));
     }
-    seatMask = m;
     return m;
 }
 
-function roofY(mask: Uint8Array, x: number): number
+function awayRamp(): Uint8Array
 {
-    for (let y = 0; y < VIEW_H - 16; y++) {
-        let n = 0;
-        for (let k = 0; k < 16; k++) if (mask[y * VIEW_W + x] || mask[(y + k) * VIEW_W + x]) n++;
-        if (n >= 8) return y;
+    const m = new Uint8Array(VIEW_W * VIEW_H);
+    for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+        const t = (x - (AWAY_X - AWAY_BLEND)) / (AWAY_BLEND * 2);
+        m[y * VIEW_W + x] = Math.round(255 * Math.max(0, Math.min(1, t)));
     }
-    return -1;
+    return m;
 }
 
-function fillPennant(ctx: Ctx, x: number, y: number, kit: Kit): void
+function dilate(src: Uint8Array, radius: number): Uint8Array
 {
-    ctx.fillStyle = '#1a1410';
-    ctx.fillRect(x + 10, y, 2, 22);
-    for (let fy = 0; fy < 24; fy++) {
-        const half = Math.floor(10 * (1 - fy / 24));
-        for (let fx = 10 - half; fx < 10 + half; fx++) {
-            const [r, g, b] = kitColor(kit, fx / 20, fy / 24);
-            ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
-            ctx.fillRect(x + fx, y + fy, 1, 1);
+    const out = new Uint8Array(src.length);
+    for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+        let m = 0;
+        for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx >= 0 && yy >= 0 && xx < VIEW_W && yy < VIEW_H) m = Math.max(m, src[yy * VIEW_W + xx]);
         }
+        out[y * VIEW_W + x] = m;
     }
+    return out;
+}
+
+function erode(src: Uint8Array, radius: number): Uint8Array
+{
+    const out = new Uint8Array(src.length);
+    for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+        let m = 255;
+        for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx >= 0 && yy >= 0 && xx < VIEW_W && yy < VIEW_H) m = Math.min(m, src[yy * VIEW_W + xx]);
+            else m = 0;
+        }
+        out[y * VIEW_W + x] = m;
+    }
+    return out;
+}
+
+function boxBlur(src: Uint8Array): Uint8Array
+{
+    const tmp = new Uint8Array(src.length), out = new Uint8Array(src.length);
+    for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+        let s = 0, n = 0;
+        for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx >= 0 && xx < VIEW_W) { s += src[y * VIEW_W + xx]; n++; }
+        }
+        tmp[y * VIEW_W + x] = Math.round(s / n);
+    }
+    for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
+        let s = 0, n = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+            const yy = y + dy;
+            if (yy >= 0 && yy < VIEW_H) { s += tmp[yy * VIEW_W + x]; n++; }
+        }
+        out[y * VIEW_W + x] = Math.round(s / n);
+    }
+    return out;
+}
+
+/** Soft coverage of Boca-blue seats and gold bands on the sunny bowl, then a close and a one-pixel dilate. */
+function heuristicSeats(): Uint8Array
+{
+    const src = originalOf('view-sunny');
+    const m = new Uint8Array(VIEW_W * VIEW_H);
+    if (!src) return m;
+    const c = new OffscreenCanvas(VIEW_W, VIEW_H), cc = c.getContext('2d')!;
+    cc.drawImage(src, 0, 0);
+    const d = cc.getImageData(0, 0, VIEW_W, VIEW_H).data;
+    for (let i = 0, p = 0; i < m.length; i++, p += 4) {
+        if (d[p + 3] === 0) continue;
+        const [h, sat, v] = hueSatVal(d[p], d[p + 1], d[p + 2]);
+        let w = 0;
+        if (h >= 195 && h <= 262 && v > 0.08) w = Math.max(0, Math.min(1, (sat - 0.22) / 0.20)) * (0.4 + 0.6 * Math.min(1, v / 0.4));
+        else if (h >= 36 && h <= 70 && v > 0.15) w = Math.max(0, Math.min(1, (sat - 0.28) / 0.25));
+        m[i] = Math.round(w * 255);
+    }
+    return boxBlur(dilate(erode(dilate(m, 2), 2), 1));
+}
+
+type SeatMaps = { seat: Uint8Array; away: Uint8Array };
+let seatMaps: SeatMaps | null = null;
+
+function seatMapsOf(): SeatMaps | null
+{
+    if (seatMaps) return seatMaps;
+    if (typeof OffscreenCanvas === 'undefined') return null;
+    const art = originalOf(MASK_SEATS);
+    const seat = art ? readCoverage(art, 'red') : heuristicSeats();
+    const awayArt = originalOf(MASK_AWAY);
+    const away = awayArt ? readCoverage(awayArt, 'luma') : awayRamp();
+    seatMaps = { seat, away };
+    return seatMaps;
 }
 
 /**
- * Paint the stadium view in the home club's kit (and the right-hand end in the rival's): the seats keep
- * the Artist's shading, and a line of pennants along the roof carries the same pattern. Boca's home
- * end stays as the Artist drew it (already a blue stand with a gold band). Returns false when the
- * view did not load.
+ * Paint the stadium view in the home club's kit (and the right-hand end in the rival's). The original
+ * view is the lighting: each seat keeps its value against the bowl's own mid blue, so dusk and rain
+ * stay darker than a sunny day. Coverage is a soft mask (the Artist's, when it has loaded). Boca's
+ * home end stays as the Artist drew it. Returns false when the view did not load.
  */
 export function blitViewKit(ctx: Ctx, place: 'sunny' | 'dusk' | 'rain', home: Kit, away: Kit | null): boolean
 {
@@ -366,40 +435,36 @@ export function blitViewKit(ctx: Ctx, place: 'sunny' | 'dusk' | 'rain', home: Ki
     const c = new OffscreenCanvas(VIEW_W, VIEW_H), cc = c.getContext('2d')!;
     cc.imageSmoothingEnabled = false;
     cc.drawImage(src, 0, 0);
-    const mask = seatMaskOf();
-    if (mask) {
+    const maps = seatMapsOf();
+    if (maps) {
         const img = cc.getImageData(0, 0, VIEW_W, VIEW_H), d = img.data;
-        const lums: number[] = [];
-        for (let i = 0, p = 0; i < mask.length; i++, p += 4) {
-            if (mask[i]) lums.push(lum(d[p], d[p + 1], d[p + 2]));
-        }
-        lums.sort((a, b) => a - b);
-        const ref = lums.length ? lums[lums.length >> 1] : 80;
         const keepHome = home === KIT.boca;
         for (let y = 0; y < VIEW_H; y++) for (let x = 0; x < VIEW_W; x++) {
             const i = y * VIEW_W + x;
-            if (!mask[i]) continue;
-            const isAway = !!(away && x >= AWAY_X);
-            if (keepHome && !isAway) continue;
-            const kit = isAway ? away! : home;
-            const x0 = isAway ? AWAY_X : 0, x1 = isAway ? VIEW_W - 1 : AWAY_X - 1;
-            const nx = (x - x0) / Math.max(1, x1 - x0);
-            const ny = (y - 45) / Math.max(1, 290 - 45);
-            const [cr, cg, cb] = kitColor(kit, nx, ny);
-            const p = i * 4, L = lum(d[p], d[p + 1], d[p + 2]);
-            const k = Math.max(0.35, Math.min(1.3, L / ref));
-            d[p] = Math.min(255, Math.round(cr * k));
-            d[p + 1] = Math.min(255, Math.round(cg * k));
-            d[p + 2] = Math.min(255, Math.round(cb * k));
+            let cov = maps.seat[i] / 255;
+            const aw = maps.away[i] / 255;
+            if (keepHome) cov *= aw;
+            if (cov < 0.02) continue;
+            const nxH = x / Math.max(1, AWAY_X - 1), ny = (y - 45) / Math.max(1, 290 - 45);
+            const nxA = (x - AWAY_X) / Math.max(1, VIEW_W - 1 - AWAY_X);
+            let [cr, cg, cb] = kitColor(home, nxH, ny);
+            if (away && aw > 0) {
+                const [ar, ag, ab] = kitColor(away, Math.max(0, nxA), ny);
+                cr = Math.round(cr * (1 - aw) + ar * aw);
+                cg = Math.round(cg * (1 - aw) + ag * aw);
+                cb = Math.round(cb * (1 - aw) + ab * aw);
+            }
+            const p = i * 4;
+            const [, , v] = hueSatVal(d[p], d[p + 1], d[p + 2]);
+            const k = Math.max(0.18, Math.min(1.25, v / SEAT_REF_V));
+            const lr = Math.min(255, Math.round(cr * k));
+            const lg = Math.min(255, Math.round(cg * k));
+            const lb = Math.min(255, Math.round(cb * k));
+            d[p] = Math.round(d[p] * (1 - cov) + lr * cov);
+            d[p + 1] = Math.round(d[p + 1] * (1 - cov) + lg * cov);
+            d[p + 2] = Math.round(d[p + 2] * (1 - cov) + lb * cov);
         }
         cc.putImageData(img, 0, 0);
-        for (let x = 16; x < VIEW_W - 28; x += 40) {
-            if (x >= 230 && x <= 400) continue;   // leave the crest clear
-            const y = roofY(mask, x + 10);
-            if (y < 70 || y > 140) continue;
-            const kit = (away && x >= AWAY_X) ? away : home;
-            fillPennant(cc, x, Math.max(4, y - 22), kit);
-        }
     }
     ctx.drawImage(c, 0, 0);
     return true;
