@@ -70,4 +70,17 @@ test.describe('features merged since the first suite', () => {
     expect(names).toMatch(/, 0 mismatches/);
     expect(parts).toMatch(/\(100 women, 100 men\).*, 0 violations/);
   });
+
+  test('PR #21: the booth HUD shows the match date, and it moves on with the next match day', async ({ game }) => {
+    await game.startDay('boca', 1, { freeNeeds: true });
+    const date = /^\d{1,2} de [a-záéíóú]+ de \d{4}$/;
+    const first = (await game.texts()).find(t => date.test(t));
+    expect(first, 'a "12 de marzo de 2026"-style date on the HUD').toBeTruthy();
+    await game.closeShift();
+    await game.click('Seguir');
+    await game.untilScene('play');
+    const next = (await game.texts()).find(t => date.test(t));
+    expect(next).toBeTruthy();
+    expect(next).not.toBe(first);
+  });
 });
