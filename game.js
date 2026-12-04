@@ -40023,6 +40023,7 @@ async function decodeSources() {
   }
 }
 var hasSource = (name) => bitmaps.has(name);
+var originalOf = (name) => originals.get(name);
 function blit(ctx, name, x = 0, y = 0, w, h) {
   const b = bitmaps.get(name);
   if (!b) return false;
@@ -40057,7 +40058,7 @@ function blitRecolored(ctx, name, x, y, color2) {
   return true;
 }
 var rgb3 = (hex4) => [parseInt(hex4.slice(1, 3), 16), parseInt(hex4.slice(3, 5), 16), parseInt(hex4.slice(5, 7), 16)];
-var TINTED = { "doc-ticket": 0.71, "doc-member": 0.86, "fan-body-home": 0.71, "view-sunny": 0.6, "view-dusk": 0.6, "view-rain": 0.6, "queue-fan": 0.7 };
+var TINTED = { "doc-ticket": 0.71, "doc-member": 0.86, "view-sunny": 0.6, "view-dusk": 0.6, "view-rain": 0.6 };
 var tintedFor = "";
 function untintHomeArt() {
   tintedFor = "";
@@ -40555,6 +40556,232 @@ function auditFanGenders(count = 200) {
   return bad.length ? `${bad.length}/${count} mismatches: ${bad.slice(0, 8).join(" | ")}` : `${count} fans, 0 mismatches`;
 }
 
+// game/kits.ts
+var rgb4 = (hex4) => [
+  parseInt(hex4.slice(1, 3), 16),
+  parseInt(hex4.slice(3, 5), 16),
+  parseInt(hex4.slice(5, 7), 16)
+];
+var KIT = {
+  aldosivi: { pattern: "stripes", base: "#1a6a2c", secondary: "#f0d020", trim: "#f0d020", count: 7 },
+  argentinos: { pattern: "sash", base: "#d02828", secondary: "#ffffff", trim: "#ffffff", sash: "tl-br", sashW: 0.18 },
+  "atletico-tucuman": { pattern: "stripes", base: "#7ec8e8", secondary: "#ffffff", trim: "#5aa8d0", count: 9 },
+  banfield: { pattern: "solid", base: "#1f8a3a", secondary: "#ffffff", trim: "#ffffff" },
+  boca: { pattern: "band", base: "#103f91", secondary: "#f7c800", trim: "#f7c800", band: [0.6, 0.98] },
+  "central-cordoba": { pattern: "stripes", base: "#1a1a1e", secondary: "#ffffff", trim: "#1a1a1e", count: 8 },
+  defensa: { pattern: "solid", base: "#f0d420", secondary: "#1f9a4a", trim: "#1f7a3a" },
+  estudiantes: { pattern: "stripes", base: "#d02828", secondary: "#ffffff", trim: "#d02828", count: 7 },
+  gimnasia: { pattern: "band", base: "#f4f4f0", secondary: "#1a2a6a", trim: "#1a2a6a", band: [0.28, 0.5] },
+  huracan: { pattern: "solid", base: "#f4f4f0", secondary: "#d02828", trim: "#d02828" },
+  independiente: { pattern: "solid", base: "#d4181f", secondary: "#ffffff", trim: "#ffffff" },
+  lanus: { pattern: "solid", base: "#8a1a3a", secondary: "#f0f0f0", trim: "#8a1a3a" },
+  newells: { pattern: "halves", base: "#d02828", secondary: "#141414", trim: "#141414" },
+  platense: { pattern: "solid", base: "#f4f4f0", secondary: "#6b4a2a", trim: "#6b4a2a" },
+  racing: { pattern: "stripes", base: "#6cb4ee", secondary: "#ffffff", trim: "#6cb4ee", count: 9 },
+  river: { pattern: "sash", base: "#f4f4f0", secondary: "#e30613", trim: "#f4f4f0", sash: "tr-bl", sashW: 0.175 },
+  "rosario-central": { pattern: "stripes", base: "#1a3f8a", secondary: "#f7c800", trim: "#1a3f8a", count: 7 },
+  "san-lorenzo": { pattern: "stripes", base: "#1b3a7a", secondary: "#b3202f", trim: "#1b3a7a", count: 8 },
+  sarmiento: { pattern: "solid", base: "#1a5a30", secondary: "#ffffff", trim: "#1a5a30" },
+  talleres: { pattern: "stripes", base: "#1a2a6a", secondary: "#ffffff", trim: "#1a2a6a", count: 8 },
+  union: { pattern: "stripes", base: "#c43040", secondary: "#ffffff", trim: "#c43040", count: 7 },
+  velez: { pattern: "vee", base: "#f4f4f0", secondary: "#1a46a0", trim: "#1a46a0", veeW: 0.155, tip: 0.62 },
+  // opponent-only crest clubs
+  "godoy-cruz": { pattern: "stripes", base: "#1a46a0", secondary: "#ffffff", trim: "#1a46a0", count: 13 },
+  arsenal: { pattern: "sash", base: "#6eb4e0", secondary: "#d02828", trim: "#6eb4e0", sash: "tl-br", sashW: 0.16 },
+  colon: { pattern: "halves", base: "#d02828", secondary: "#141414", trim: "#141414" },
+  patronato: { pattern: "stripes", base: "#d02828", secondary: "#141414", trim: "#141414", count: 8 }
+};
+function kitOf(id2) {
+  if (!REAL_CLUBS) return null;
+  const slug2 = id2 === "home" ? homeNow.slug : id2;
+  if (KIT[slug2]) return KIT[slug2];
+  const c = clubData(slug2);
+  return { pattern: "solid", base: c.a, secondary: c.b, trim: c.b };
+}
+function plainShirt(seed) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = deterministicMath.imul(h ^ seed.charCodeAt(i), 16777619);
+  return (h >>> 0) % 5 === 0;
+}
+function atPattern(kit, nx, ny, plain2) {
+  const base2 = rgb4(kit.base), sec = rgb4(kit.secondary);
+  if (plain2 || kit.pattern === "solid") return base2;
+  if (kit.pattern === "stripes") {
+    const n = kit.count ?? 8;
+    return deterministicMath.floor(nx * n + 0.02) % 2 === 0 ? base2 : sec;
+  }
+  if (kit.pattern === "sash") {
+    const w = kit.sashW ?? 0.18;
+    const d = kit.sash === "tr-bl" ? deterministicMath.abs(nx + ny - 1) / deterministicMath.SQRT2 : deterministicMath.abs(nx - ny) / deterministicMath.SQRT2;
+    return d < w ? sec : base2;
+  }
+  if (kit.pattern === "band") {
+    const [y0, y1] = kit.band ?? [0.58, 0.92];
+    return ny >= y0 && ny <= y1 ? sec : base2;
+  }
+  if (kit.pattern === "halves") return nx < 0.5 ? base2 : sec;
+  if (kit.pattern === "vee") {
+    const tip = kit.tip ?? 0.62, top = 0, span = 0.52, thick = kit.veeW ?? 0.155;
+    const yLine = tip - deterministicMath.abs(nx - 0.5) * (tip - top) / span;
+    const ang = deterministicMath.atan(span / deterministicMath.max(0.01, tip - top));
+    const half = thick / deterministicMath.max(0.45, deterministicMath.cos(ang));
+    return deterministicMath.abs(ny - yLine) <= half && ny <= tip + half * 0.4 ? sec : base2;
+  }
+  return base2;
+}
+var lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+var BODY = { x0: 28, x1: 271, y0: 174, y1: 319 };
+var QUEUE_SHIRT = [[24, 47], [28, 58], [24, 47], [44, 63]];
+var QUEUE_PLAIN_FRAME = 2;
+function isGold(r, g, b) {
+  return r > 180 && g > 140 && b < 80;
+}
+function isBandGray(r, g, b) {
+  return deterministicMath.abs(r - 93) < 8 && deterministicMath.abs(g - 91) < 8 && deterministicMath.abs(b - 105) < 16;
+}
+function paintFabric(data, w, h, kit, inShirt, uv, plainOf, trimAt, outside) {
+  const n = w * h;
+  const shade2 = new Float32Array(n);
+  const vals = [];
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const r = data[p], g = data[p + 1], b = data[p + 2], a = data[p + 3];
+    if (a === 0 || deterministicMath.max(r, g, b) < 58) {
+      shade2[i] = -1;
+      continue;
+    }
+    if (isGold(r, g, b) || isBandGray(r, g, b)) {
+      shade2[i] = 0;
+      continue;
+    }
+    const L7 = lum(r, g, b);
+    shade2[i] = L7;
+    vals.push(L7);
+  }
+  vals.sort((a, b) => a - b);
+  const ref = vals.length ? vals[vals.length >> 1] : 60;
+  const last = new Float32Array(w);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (shade2[i] > 0) last[x] = shade2[i];
+    else if (shade2[i] === 0 && last[x] > 0) shade2[i] = last[x];
+  }
+  last.fill(0);
+  for (let y = h - 1; y >= 0; y--) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (shade2[i] > 0) last[x] = shade2[i];
+    else if (shade2[i] === 0 && last[x] > 0) shade2[i] = last[x];
+  }
+  for (let y = 0; y < h; y++) {
+    let known = -1;
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (shade2[i] > 0) known = x;
+      else if (shade2[i] === 0 && known >= 0) shade2[i] = shade2[y * w + known];
+    }
+    known = -1;
+    for (let x = w - 1; x >= 0; x--) {
+      const i = y * w + x;
+      if (shade2[i] > 0) known = x;
+      else if (shade2[i] === 0 && known >= 0) shade2[i] = shade2[y * w + known];
+    }
+  }
+  const trim = rgb4(kit.trim), base2 = rgb4(kit.base);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, p = i * 4;
+    if (shade2[i] < 0) continue;
+    const L7 = shade2[i] > 0 ? shade2[i] : ref;
+    let col;
+    if (inShirt(x, y)) {
+      const [nx, ny] = uv(x, y);
+      col = trimAt(x, y) ? trim : atPattern(kit, nx, ny, plainOf(x, y));
+    } else if (outside === "skip") continue;
+    else {
+      col = base2;
+      const k2 = L7 / ref * (lum(...base2) > 180 ? 0.42 : 0.7);
+      data[p] = deterministicMath.min(255, deterministicMath.round(col[0] * k2));
+      data[p + 1] = deterministicMath.min(255, deterministicMath.round(col[1] * k2));
+      data[p + 2] = deterministicMath.min(255, deterministicMath.round(col[2] * k2));
+      continue;
+    }
+    const k = deterministicMath.max(0.4, deterministicMath.min(1.25, L7 / ref));
+    data[p] = deterministicMath.min(255, deterministicMath.round(col[0] * k));
+    data[p + 1] = deterministicMath.min(255, deterministicMath.round(col[1] * k));
+    data[p + 2] = deterministicMath.min(255, deterministicMath.round(col[2] * k));
+  }
+}
+function neckAndCuffs(data, w, h) {
+  const neck = [];
+  for (let y = BODY.y0; y < BODY.y0 + 55; y++) for (let x = 120; x < 180; x++) {
+    const p = (y * w + x) * 4;
+    if (data[p + 3] && deterministicMath.max(data[p], data[p + 1], data[p + 2]) < 58) neck.push(x, y);
+  }
+  return (x, y) => {
+    if (y >= 300 && (x <= 78 || x >= 222)) return true;
+    for (let i = 0; i < neck.length; i += 2) {
+      if (deterministicMath.abs(x - neck[i]) <= 3 && deterministicMath.abs(y - neck[i + 1]) <= 3) return true;
+    }
+    return false;
+  };
+}
+function blitKit(ctx, kit, plain2 = false) {
+  const src = originalOf("fan-body-home");
+  if (!src || typeof OffscreenCanvas === "undefined") return false;
+  if (!plain2 && kit === KIT.boca) {
+    ctx.drawImage(src, 0, 0);
+    return true;
+  }
+  const w = src.width, h = src.height;
+  const c = new OffscreenCanvas(w, h), cc = c.getContext("2d");
+  cc.drawImage(src, 0, 0);
+  const img = cc.getImageData(0, 0, w, h);
+  const trimAt = neckAndCuffs(img.data, w, h);
+  const { x0, x1, y0, y1 } = BODY;
+  paintFabric(
+    img.data,
+    w,
+    h,
+    kit,
+    () => true,
+    (x, y) => [(x - x0) / (x1 - x0), (y - y0) / (y1 - y0)],
+    () => plain2,
+    trimAt,
+    "skip"
+  );
+  cc.putImageData(img, 0, 0);
+  ctx.drawImage(c, 0, 0);
+  return true;
+}
+function blitQueueKit(ctx, kit) {
+  const src = originalOf("queue-fan");
+  if (!src || typeof OffscreenCanvas === "undefined") return false;
+  const w = src.width, h = src.height;
+  const c = new OffscreenCanvas(w, h), cc = c.getContext("2d");
+  cc.drawImage(src, 0, 0);
+  const img = cc.getImageData(0, 0, w, h);
+  paintFabric(
+    img.data,
+    w,
+    h,
+    kit,
+    (x, y) => {
+      const i = deterministicMath.floor(x / 60);
+      const [a, b] = QUEUE_SHIRT[i] ?? QUEUE_SHIRT[0];
+      return y >= a && y <= b;
+    },
+    (x, y) => {
+      const i = deterministicMath.floor(x / 60);
+      const [a, b] = QUEUE_SHIRT[i] ?? QUEUE_SHIRT[0];
+      return [(x - i * 60) / 60, (y - a) / deterministicMath.max(1, b - a)];
+    },
+    (x) => deterministicMath.floor(x / 60) === QUEUE_PLAIN_FRAME,
+    () => false,
+    "shadow"
+  );
+  cc.putImageData(img, 0, 0);
+  ctx.drawImage(c, 0, 0, 240, 110);
+  return true;
+}
+
 // game/papers.ts
 var DOC_SIZE = {
   id: { w: 320, h: 200 },
@@ -40879,9 +41106,12 @@ function paintFan(fan) {
   game.paint("fan", w, h, (ctx) => {
     ctx.imageSmoothingEnabled = false;
     const away = fan.jersey === "away" ? clubOf(fan.club) : null;
-    const bodyName = fan.jersey === "home" ? "fan-body-home" : fan.jersey === "away" ? "fan-body-rival" : fan.jersey === "suit" ? "fan-body-vip" : "fan-body-press";
+    const bodyName = fan.jersey === "home" || fan.jersey === "away" ? "fan-body-home" : fan.jersey === "suit" ? "fan-body-vip" : "fan-body-press";
+    const kit = fan.jersey === "home" || fan.jersey === "away" ? kitOf(fan.jersey === "home" ? "home" : fan.club) : null;
+    const plain2 = fan.jersey === "home" && plainShirt(fan.name);
     let drawn = false;
-    if (away) drawn = blitRecolored(ctx, bodyName, 0, 0, away.a);
+    if (kit) drawn = blitKit(ctx, kit, plain2);
+    else if (away) drawn = blitRecolored(ctx, "fan-body-rival", 0, 0, away.a);
     if (!drawn) drawn = blit(ctx, bodyName, 0, 0, w, h);
     const chest = (club, x) => {
       if (!REAL_CLUBS || !club?.crest) return;
@@ -40889,7 +41119,7 @@ function paintFan(fan) {
       blit(ctx, `crest-s-${club.crest}`, x - 15, 205, 30, 30);
     };
     if (drawn && fan.jersey === "home") chest(clubOf("home"), 198);
-    if (drawn && away) chest(away, 104);
+    if (drawn && away) chest(away, 198);
     if (!drawn) {
       ctx.fillStyle = away?.a ?? clubOf("home").a;
       ctx.fillRect(w / 2 - 110, 190, 220, 130);
@@ -41070,8 +41300,17 @@ function paintView(place) {
 }
 function paintQueue() {
   if (!hasSource("queue-fan")) return "queue-fan";
+  const kit = kitOf("home");
   game.paint("queue-fan-club", 60, 110, (ctx, i) => {
     ctx.imageSmoothingEnabled = false;
+    if (kit) {
+      const sheet = new OffscreenCanvas(240, 110);
+      const sc = sheet.getContext("2d");
+      if (blitQueueKit(sc, kit)) {
+        ctx.drawImage(sheet, i * 60, 0, 60, 110, 0, 0, 60, 110);
+        return;
+      }
+    }
     blitCrop(ctx, "queue-fan", i * 60, 0, 60, 110, 0, 0, 60, 110);
   }, { frames: 4 });
   return "queue-fan-club";
