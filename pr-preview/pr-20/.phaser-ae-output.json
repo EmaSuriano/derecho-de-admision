@@ -62,7 +62,7 @@
     "assets/art/crests/talleres.png": "d53027c9ef018e2523e351e2c0bd633d400370d6fe5fc4ab4e009f3bab8b6c3a",
     "assets/art/crests/union.png": "509404a7814687caecf78707189e66deae3f0402812ddad33893338c8718c0d1",
     "assets/art/crests/velez.png": "583c7de12718d85727d5cd87de721ec6bf3c7bd05d7abe1705eccda9e421150e",
-    "assets/art/desk.png": "f959cc860ee08c952bd040e62e5f658deac119ce444dc66c3a2c3136e0e7fac1",
+    "assets/art/desk.png": "27361370f6ca92cfc6b749d1edfc9c435679f39c9367ffbedde4091198d2a660",
     "assets/art/doc-id.png": "4f78cdd9d5f963631799c83c3d85e7a04366366984199bc044d7687d58b5dd4e",
     "assets/art/doc-member.png": "9963b3293fc7acbde111d464a2b3cc71b9e01e545f50c5eae2d2df4d18dfc049",
     "assets/art/doc-press.png": "d9ca478aa6cd9f7d2b5f0676a5f05530bc9287b6395b667406f0e6274d3b47b7",
@@ -150,8 +150,8 @@
     "assets/audio/thud.m4a": "ea73bb30b9e03bce07746705141563a306ca41c3bc05f16d1cf6c222e9606087",
     "assets/audio/tick.m4a": "68099b263ad138eae46dc89b5957f16e454207ef9c75b752ba0eeac4ad4f2279",
     "assets/audio/whistle.m4a": "394638797a1e4a916e342887b88136b121776438180b943ed7f4aafe4992bfd7",
-    "build.json": "62cab4acda9f7af22126ce3831e95dbf5d0c43413199f21447ff01dca2399430",
-    "game.js": "4cd2091f9631f4da17fd89aee5628368df749d6932064081543c1c89c56d316e",
+    "build.json": "ad3006a519642c68abff4b5ad0c560080343357c0d2110784443bc97eb902df0",
+    "game.js": "aed4a39431e083f3266d4ec5572ef676cf33eef39066d00ca6c98fb0eb161066",
     "index.html": "de2f55c7d7415a0e80820ce75f4e51d586f5caa46c3ea65bf269e9eb4a9074fa",
     "text-shaper.wasm": "67cf5be0116894e5b38038ddbd4fc9b0bf979317b3ecdbd0ece2d67edc960f7d"
   }

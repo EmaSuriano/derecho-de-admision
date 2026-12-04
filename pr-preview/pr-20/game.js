@@ -40815,9 +40815,8 @@ var T2 = {
   "pause.leave.confirm": ["Leave", "Salir"],
   "pause.leave.cancel": ["Cancel", "Cancelar"],
   // booth hud
-  "hud.day": ["DAY {n}", "FECHA {n}"],
+  "hud.date": ["{d} {month} {year}", "{d} de {month} de {year}"],
   "hud.saved": ["SAVED {n}", "AHORRO {n}"],
-  "plaque.gate": ["GATE", "PUERTA"],
   "day.1": ["Opening Fixture", "Fecha inaugural"],
   "day.2": ["Midweek Qualifier", "Clasificatorio de media semana"],
   "day.3": ["Away Ban Begins", "Arranca la veda visitante"],
@@ -41173,6 +41172,11 @@ var MONTHS = [
   ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"]
 ];
 var monthName = (m) => MONTHS[idx()][m];
+var MONTHS_FULL = [
+  ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+];
+var monthNameFull = (m) => MONTHS_FULL[idx()][m];
 var fitSize = (text2, maxW, size, min = 9) => deterministicMath.max(min, deterministicMath.min(size, deterministicMath.floor(maxW / (deterministicMath.max(1, text2.length) * 0.6))));
 
 // game/days.ts
@@ -41182,7 +41186,7 @@ var date = (year, month, day) => {
   for (let m = 0; m < month - 1; m++) doy += MONTH_DAYS[m];
   return year * 365 + doy;
 };
-function formatDate(d) {
+var ymd = (d) => {
   const year = deterministicMath.floor(d / 365);
   let doy = d - year * 365;
   let m = 0;
@@ -41190,8 +41194,15 @@ function formatDate(d) {
     doy -= MONTH_DAYS[m];
     m++;
   }
-  const dd = String(doy + 1).padStart(2, "0");
-  return `${dd} ${monthName(m)} ${String(year).slice(-2)}`;
+  return { year, month: m, day: doy + 1 };
+};
+function formatDate(d) {
+  const { year, month, day } = ymd(d);
+  return `${String(day).padStart(2, "0")} ${monthName(month)} ${String(year).slice(-2)}`;
+}
+function formatHudDate(d) {
+  const { year, month, day } = ymd(d);
+  return t("hud.date", { d: day, month: monthNameFull(month), year });
 }
 var colorsOf = (c) => c.words ? c.words[lang() === "es" ? 1 : 0] : t(`colors.${c.colors}`);
 var FICTION = [
@@ -44506,7 +44517,6 @@ var TRAY = { x: 120, y: 500, w: 460, h: 110 };
 var TRAY_Y = 560;
 var TRAY_SCALE = 0.36;
 var DESK_TOP = 584;
-var PLAQUE = { x: 69, y: 705 };
 var DESK_SLOTS = [{ x: 305, y: 700 }, { x: 305, y: 930 }, { x: 560, y: 790 }, { x: 560, y: 1010 }, { x: 430, y: 870 }];
 var STAMP_POS = { approve: { x: 110, y: 1190 }, deny: { x: 610, y: 1190 } };
 var BOOK_POS = { x: 360, y: 1200 };
@@ -44630,8 +44640,6 @@ var Play = {
     }
     game.spawn({ id: "window-frame", texture: "window-frame", x: VIEW.x, y: VIEW.y, layer: "back", z: 8 });
     game.spawn({ id: "desk", texture: "desk", x: 360, y: 873, layer: "back", z: 10 });
-    const plaqueWord = game.text(t("plaque.gate"), PLAQUE.x, PLAQUE.y - 16, { size: 13, font: "mono-bold", color: "#c8c0a0" });
-    game.text(`#${day.n}`, PLAQUE.x, PLAQUE.y + 12, { size: 26, font: "mono-bold", color: "#f2c218" });
     if (has("desk-lamp")) {
       game.spawn({ id: "lamp-glow", texture: "lamp-glow", x: 260, y: 820, layer: "back", z: 11, scale: 1.5 });
       game.spawn({ id: "lamp", texture: "lamp", x: LAMP_POS.x, y: LAMP_POS.y, layer: "back", z: 12 });
@@ -44672,13 +44680,19 @@ var Play = {
     const slip = game.spawn({ id: "citation", texture: "slip", x: SLIP_FROM.x, y: SLIP_FROM.y, layer: "front", z: 6, visible: false });
     const marks = game.graphics({ id: "marks", layer: "front" });
     game.spawn({ id: "hud-bar", texture: "hud-bar", x: 360, y: 48, layer: "back", z: 20 });
-    const dayText = game.text(t("hud.day", { n: day.n }), 28, 32, { size: 22, font: "mono-bold", align: "left", color: "#ffe8a0" });
+    const dayText = game.text("", 28, 30, { size: 26, font: "mono-bold", align: "left", color: "#ffd34d" });
     const dayName = game.text("", 28, 58, { size: 14, font: "mono-bold", align: "left", color: "#c8d8b0" });
+    const setDayLabel = () => {
+      const label = formatHudDate(day.today);
+      dayText.text = label;
+      dayText.scale = fitSize(label, 208, 26, 15) / 26;
+    };
     const setDayName = () => {
       const nm = dayInfo(day.n).name.toUpperCase();
       dayName.text = nm;
       dayName.scale = fitSize(nm, 200, 14, 9) / 14;
     };
+    setDayLabel();
     setDayName();
     game.spawn({ id: "coin-icon", texture: "coin", x: 266, y: 32, layer: "front", z: 1 });
     const coinText = game.text("0", 286, 32, { size: 22, font: "mono-bold", align: "left", color: "#ffd34d" });
@@ -45380,8 +45394,7 @@ var Play = {
       });
     }
     booth.relang = () => {
-      plaqueWord.text = t("plaque.gate");
-      dayText.text = t("hud.day", { n: day.n });
+      setDayLabel();
       setDayName();
       refreshHud();
       if (s.tut >= 0 && s.started) setPrompt(TUTORIAL()[deterministicMath.min(s.tut, TUTORIAL_STEPS - 1)]);
