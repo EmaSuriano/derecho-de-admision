@@ -106,7 +106,7 @@
   onto it (timings in `SAVE_FX`, aligned to the card's name in `Ledger.ts`; the autopilot skips it).
 - **Estampita state in the booth** is a pure mirror of the real charge, which `capo.ts` / `upgrades.ts` still own (one block per night, 2-cards cap untouched):
   `gauchitoUsed` records `lastSavedNight`; `estampitaLook(day)` = `spent` on the shift where `lastSavedNight === day - 1`, `ready` otherwise (the first shift after buying it is ready).
-  At the start of a spent shift the estampita is shown lit, the flame snuffs out once after 0.5 s (`perk-estampita-snuff`), then the greyed `spent` loop; a ready shift after a spent one relights it
-  (snuff in reverse). `boothShown` makes sure the snuff plays once per shift.
+  The booth opens with the card as it was last shift, under the morning briefing (the booth is frozen); once the player confirms the rules (`startShift` -> `perks.shiftStart()`), 0.5 s later the flame
+  snuffs out once (`perk-estampita-snuff`), then the greyed `spent` loop; a ready shift after a spent one relights it (snuff in reverse). `cheat start-shift` confirms the briefing. `boothShown` makes sure the snuff plays once per shift.
 - Debug cheats (all in `upgradesDebug.ts`): `perk-state` (JSON), `perk-estampita ready|spent|snuff|relight`, `perk-trigger confess|wink`, `perk-morning-after on|off`, `perk-ledger` (plays the ledger effect).
 - e2e: `tests/e2e/specs/perks.spec.ts` (needs the PR #20 harness): tiers, collars, the estampita morning after / charge, confession, quiet photo, wink, ledger fx.

@@ -33,6 +33,8 @@ export type Perks = {
     thump: (which: 'approve' | 'deny') => void;
     /** Show the estampita in a state (debug and the shift start). */
     estampita: (look: EstampitaLook) => void;
+    /** The morning briefing is confirmed and the shift starts: the estampita snuffs out (or relights) a beat in, so the player sees it. */
+    shiftStart: () => void;
 };
 
 type Anim = { sp: Sprite; n: number; fps: number; mode: 'loop' | 'once' | 'rev' | 'seq'; seq?: number[]; t: number; done?: () => void };
@@ -72,9 +74,12 @@ export function spawnPerks(stamps: Record<'approve' | 'deny', Sprite>, day: numb
         else if (look === 'snuff') { card.setTexture('perk-estampita-snuff', 0); cardAnim = run({ sp: card, n: 4, fps: SNUFF_FPS, mode: 'once', t: 0, done: spent }); }
         else if (look === 'relight') { card.setTexture('perk-estampita-snuff', 3); cardAnim = run({ sp: card, n: 4, fps: SNUFF_FPS, mode: 'rev', t: 0, done: ready }); }
     };
-    if (card) {   // the shift starts: ready, or snuffed the morning after it saved you (a beat in, so the player sees it go out)
+    // The booth opens with the card as it was last shift; the morning briefing sits on top and the booth is frozen, so the change (snuff / relight) waits for
+    // shiftStart() - the player confirms the rules, then watches the flame go out.
+    let pending: EstampitaLook | null = null;
+    if (card) {
         const look = estampitaLook(day);
-        if (look === 'snuff' || look === 'relight') { show(look === 'snuff' ? 'ready' : 'spent'); game.after(0.5, () => { if (card.alive) show(look); }); }
+        if (look === 'snuff' || look === 'relight') { show(look === 'snuff' ? 'ready' : 'spent'); pending = look; }
         else show(look);
     }
 
@@ -115,7 +120,11 @@ export function spawnPerks(stamps: Record<'approve' | 'deny', Sprite>, day: numb
             const old = pulse.get(which); if (old) anims.delete(old);
             pulse.set(which, run({ sp: c.sp, n: STAMP_FAST_SEQUENCE.length, fps: STAMP_FAST_FPS, mode: 'seq', seq: STAMP_FAST_SEQUENCE, t: 0 }));
         },
-        estampita: show,
+        estampita: look => { pending = null; show(look); },
+        shiftStart: () => {
+            const look = pending; pending = null;
+            if (look) game.after(0.5, () => { if (card?.alive && state.estampita !== 'hidden') show(look); });
+        },
     };
 
     game.step('perks', dt => {

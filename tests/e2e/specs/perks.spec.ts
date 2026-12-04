@@ -85,7 +85,9 @@ test.describe('the perks on the booth', () => {
 
     await game.cheat('perk-morning-after on');           // it saved you last night: this shift starts with the flame snuffed
     await game.untilScene('play');
-    expect((await perk(game)).booth.estampita).toBe('ready');   // a beat in, so the player sees it go out
+    await game.advance(1.5);
+    expect((await perk(game)).booth.estampita).toBe('ready');   // the morning briefing is up and the booth is frozen: still lit
+    await game.cheat('start-shift');                            // the rules are confirmed, and a beat later the flame goes out in front of the player
     await untilPerk(game, 'the flame snuffs out', p => p.booth.estampita === 'snuff');
     await untilPerk(game, 'the card stays greyed out', p => p.booth.estampita === 'spent');
     expect(await shown(game, /^perk-estampita-spent/)).toHaveLength(1);
@@ -93,6 +95,7 @@ test.describe('the perks on the booth', () => {
 
     await game.cheat('perk-morning-after off');          // a night it did not save you: lit again
     await game.untilScene('play');
+    await game.cheat('start-shift');
     await untilPerk(game, 'the flame relights', p => p.booth.estampita === 'ready');
     expect(await shown(game, /^perk-estampita-ready/)).toHaveLength(1);
   });

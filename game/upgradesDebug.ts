@@ -83,13 +83,13 @@ function addPerkDebug(): void
         if (k === 'wink') booth.perks.wink(); else booth.perks.confess();
         return `photo ${k === 'wink' ? 'wink' : 'confess'} effect`;
     } });
-    game.cheats.add({ name: 'perk-morning-after', does: 'Pretend the estampita saved you last night and start this shift: it snuffs out once, then stays greyed (off: it relights)', args: 'on, off', run: v => {
+    game.cheats.add({ name: 'perk-morning-after', does: 'Pretend the estampita saved you last night and open this booth: once the briefing is confirmed (start-shift) it snuffs out once, then stays greyed (off: it relights)', args: 'on, off', run: v => {
         run.upgrades.includes('estampita-gauchito') || run.upgrades.push('estampita-gauchito');
         if (v === 'off') upgrades.lastSavedNight = 0; else upgrades.lastSavedNight = Math.max(1, run.day - 1);
         if (v !== 'off' && upgrades.boothShown !== 'ready') upgrades.boothShown = 'ready';
         if (v === 'off' && upgrades.boothShown !== 'spent') upgrades.boothShown = 'spent';
         game.scenes.go('play');
-        return `estampita ${v === 'off' ? 'relights' : 'snuffs'} at the start of this shift (night ${run.day})`;
+        return `night ${run.day}: confirm the briefing (start-shift) and the estampita ${v === 'off' ? 'relights' : 'snuffs out'}`;
     } });
     game.cheats.add({ name: 'perk-ledger', does: 'Own the estampita, queue a multa and an amenaza for tonight and open the ledger: the card flies in, the flash, the greyed line, the stamp (club run: club boca 4 first)', run: () => {
         run.upgrades.includes('estampita-gauchito') || run.upgrades.push('estampita-gauchito');

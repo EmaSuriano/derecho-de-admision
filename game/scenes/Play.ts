@@ -127,7 +127,6 @@ export const Play = {
         // the booth perks you own, as props on the booth; the estampita is greyed out the morning after it saved you (upgrades.ts)
         const perks = spawnPerks(stamps, run.day);
         booth.perks = perks;
-        if (shiftBonus() > 0) game.after(0.7, () => floatText(`+${shiftBonus()}s`, 138, 350, '#8fd8ff'));
         const bookClosed = game.spawn({ id: 'book-closed', texture: 'book-closed', x: BOOK_POS.x, y: BOOK_POS.y, layer: 'world', z: 4999 });
         const tabs = TABS.slice(0, run.day);
         const paintPage = (): void => {
@@ -658,6 +657,8 @@ export const Play = {
             if (s.started) return;
             s.started = true;
             closeBrief();
+            perks.shiftStart();   // the estampita snuffs out / relights once the rules are confirmed (perkProps.ts)
+            if (shiftBonus() > 0) game.after(0.7, () => floatText(`+${shiftBonus()}s`, 138, 350, '#8fd8ff'));
             s.queue = START_QUEUE;
             s.nextArrive = 1.6;
             if (s.tut >= 0) setPrompt(TUTORIAL()[0]);
