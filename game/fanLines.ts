@@ -1161,8 +1161,8 @@ export const CLUB_CHANTS: { readonly [slug: string]: ClubChant } = {
             [],
             [],
         ],
-        rival: null,
-        pickable: false,
+        rival: "union",
+        pickable: true,
     },
     "godoy-cruz": {
         chantTag: ["the Tomba", "el Tomba"],
