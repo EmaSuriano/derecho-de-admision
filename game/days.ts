@@ -27,11 +27,11 @@ export function formatDate(d: number): string
     return `${String(day).padStart(2, '0')} ${monthName(month)} ${String(year).slice(-2)}`;
 }
 
-/** The match date as shown at the top of the booth: "3 March" / "3 de marzo". */
+/** The match date as shown at the top of the booth: "15 March 2026" / "15 de marzo de 2026". */
 export function formatHudDate(d: number): string
 {
-    const { month, day } = ymd(d);
-    return t('hud.date', { d: day, month: monthNameFull(month) });
+    const { year, month, day } = ymd(d);
+    return t('hud.date', { d: day, month: monthNameFull(month), year });
 }
 
 export type Club = { id: string; name: string; colors: string; a: string; b: string; crest?: string; words?: [string, string] };   // `colors` is the id its colour words are filed under

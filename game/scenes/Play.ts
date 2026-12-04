@@ -147,7 +147,7 @@ export const Play = {
         const setDayLabel = (): void => {
             const label = formatHudDate(day.today);
             dayText.text = label;
-            dayText.scale = fitSize(label, 200, 26, 16) / 26;
+            dayText.scale = fitSize(label, 208, 26, 15) / 26;
         };
         const setDayName = (): void => { const nm = dayInfo(day.n).name.toUpperCase(); dayName.text = nm; dayName.scale = fitSize(nm, 200, 14, 9) / 14; };
         setDayLabel();
