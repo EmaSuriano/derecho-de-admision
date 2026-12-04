@@ -40847,6 +40847,14 @@ var T2 = {
   "book.ban": ["{opp} FANS BARRED ({colors})", "NO ENTRA LA HINCHADA DE {opp} ({colors})"],
   "book.banDerby": ["DERBY FINAL \xB7 {opp} FANS BARRED ({colors})", "CL\xC1SICO FINAL \xB7 NO ENTRA {opp} ({colors})"],
   "book.noban": ["{date} \xB7 NO AWAY BAN YET", "{date} \xB7 TODAV\xCDA SIN VEDA A VISITANTES"],
+  "brief.new": ["New today", "Nuevo hoy"],
+  "brief.active": ["Still in force", "Sigue en vigor"],
+  "brief.rush": [
+    "Near the end of the shift the crowd surges \u2014 Kickoff Rush.",
+    "Casi al final del turno la hinchada se viene encima: llega la avalancha."
+  ],
+  "brief.faded": ["Papers are printed in faint ink today.", "Hoy los papeles vienen con tinta borrosa."],
+  "brief.scroll": ["Scroll to read every rule", "Desliz\xE1 para ver todas las reglas"],
   "rule.basic-docs": [
     "Every fan shows a NATIONAL ID CARD and a MATCH TICKET. VIP guests and press show their own pass instead of a ticket.",
     "Todo hincha muestra su DNI y su ENTRADA. Los invitados VIP y la prensa muestran su pase propio en lugar de la entrada."
@@ -41233,6 +41241,15 @@ var TABS = [
   { title: "FINAL", color: "#f09a48", rules: ["sections", "flares"] }
   // flares: El Turco's derby job (capo.ts)
 ];
+function rulesOnDay(n) {
+  const d = deterministicMath.max(1, deterministicMath.min(TABS.length, n));
+  const out = [];
+  for (let i = 0; i < d; i++) {
+    const tab = TABS[i];
+    for (const key of tab.rules) out.push({ key, tab, isNew: i === d - 1 });
+  }
+  return out;
+}
 var opponentId = (d) => FIXTURES[d - 1] ?? FICTION_FIXTURES[d - 1];
 var GATES = [["A", "B", "C", "D"], ["A", "C"], ["B", "C"], ["A", "B"], ["C", "D"], ["A", "D"], ["B", "D"], ["A", "C"]];
 var ALL_GATES = ["A", "B", "C", "D"];
@@ -44334,6 +44351,150 @@ function showNotes(specs, done) {
   } });
 }
 
+// game/dayBrief.ts
+var W_BRIEF = 660;
+var PAD2 = 22;
+var LINE_H2 = 22;
+var TITLE_H2 = 56;
+var BUTTON_H2 = 68;
+var LIST_CHROME = 28;
+var SIZE2 = 16;
+var LINE_STYLE = { base: "label", font: `${SIZE2}px Lora`, textAlign: "left", textColor: "#e8e0c8" };
+var HEAD_STYLE = { base: "label", font: "17px Cinzel", textAlign: "left", textColor: "#f0c040" };
+var NEW_STYLE = { base: "label", font: `${SIZE2}px Lora`, textAlign: "left", textColor: "#ffe8a0" };
+var NOTE_STYLE2 = { base: "label", font: `${SIZE2}px Lora`, textAlign: "left", textColor: "#d8d0b8" };
+var closeFn = null;
+var lastArgs = null;
+var dimW = null;
+var winW = null;
+var briefOpen = () => closeFn !== null;
+function closeBrief() {
+  const c = closeFn;
+  closeFn = null;
+  lastArgs = null;
+  dimW = null;
+  winW = null;
+  c?.();
+}
+function confirmBrief() {
+  const start = lastArgs?.onStart;
+  closeBrief();
+  start?.();
+}
+function refreshBrief() {
+  if (!lastArgs || !closeFn) return;
+  const args = lastArgs;
+  showDayBrief(args);
+}
+function setBriefVisible(visible) {
+  if (!dimW || !winW) return;
+  const hide2 = !visible;
+  for (const w of [dimW, winW]) {
+    w.ui.hidden = hide2;
+    for (const child of w.ui.children) child.ui.hidden = hide2;
+  }
+}
+function briefLines(day, lists) {
+  const out = [];
+  const date2 = formatDate(day.today);
+  const opp = day.opponent.name, colors = colorsOf(day.opponent);
+  if (day.derby) out.push({ kind: "note", text: t("book.banDerby", { opp, colors }) });
+  else if (day.n >= BAN_FROM_DAY) out.push({ kind: "note", text: t("book.ban", { opp, colors }) });
+  else out.push({ kind: "note", text: t("book.noban", { date: date2 }) });
+  if (day.sharedGround) out.push({ kind: "note", text: t("radio.shared", { opp }) });
+  const rules = rulesOnDay(day.n);
+  const fresh2 = rules.filter((r) => r.isNew);
+  const prior = rules.filter((r) => !r.isNew);
+  if (fresh2.length) {
+    out.push({ kind: "head", text: `${t("brief.new")} \xB7 ${tabTitle(fresh2[0].tab)}` });
+    for (const r of fresh2) out.push({ kind: "new", text: ruleText(r.key, day, lists) });
+  }
+  if (day.n === 3 && day.rush) out.push({ kind: "new", text: t("brief.rush") });
+  if (day.n === 7 && day.faded) out.push({ kind: "new", text: t("brief.faded") });
+  if (prior.length) {
+    out.push({ kind: "head", text: t("brief.active") });
+    for (const r of prior) out.push({ kind: "rule", text: ruleText(r.key, day, lists) });
+  }
+  return out;
+}
+var styleOf = (kind) => kind === "head" ? HEAD_STYLE : kind === "new" ? NEW_STYLE : kind === "note" ? NOTE_STYLE2 : LINE_STYLE;
+function showDayBrief(args) {
+  closeBrief();
+  lastArgs = args;
+  const W2 = game.screen.width, H2 = game.screen.height;
+  const HUD = 96;
+  const dim = game.ui.panel({
+    anchor: "top",
+    y: HUD,
+    w: W2,
+    h: H2 - HUD,
+    safeArea: false,
+    style: { fill: "#000000b0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 }
+  });
+  const title = t("book.page", { n: args.day.n, title: args.day.name });
+  const inner = W_BRIEF - PAD2 * 2 - 24;
+  const items = briefLines(args.day, args.lists);
+  const blocks = items.map((it) => ({ ...it, lines: wrapProp(it.text, inner) }));
+  const options = [];
+  for (const b of blocks) {
+    if (b.kind === "head") {
+      for (const ln of b.lines) options.push({ kind: "head", text: ln });
+    } else {
+      const mark2 = b.kind === "new" ? "\u25B8 " : b.kind === "note" ? "\u2022 " : "  ";
+      b.lines.forEach((ln, i) => options.push({ kind: b.kind, text: (i === 0 ? mark2 : "  ") + ln }));
+    }
+  }
+  const maxWin = H2 - HUD - 16;
+  const chrome = TITLE_H2 + PAD2 * 2 + BUTTON_H2 + 16;
+  const needed = chrome + options.length * LINE_H2;
+  const fits = needed + 8 <= maxWin;
+  const winH = deterministicMath.min(maxWin, fits ? needed + 8 : maxWin);
+  const win = game.ui.window({
+    anchor: "center",
+    w: W_BRIEF,
+    h: winH,
+    title,
+    titleHeight: TITLE_H2,
+    layout: { padding: PAD2, gap: 0, align: "stretch" }
+  });
+  if (fits) {
+    for (const row of options) game.ui.label({ parent: win, h: LINE_H2, text: row.text, style: styleOf(row.kind) });
+  } else {
+    const listH = deterministicMath.max(LINE_H2 * 6, winH - chrome);
+    const rows = deterministicMath.max(6, deterministicMath.floor((listH - LIST_CHROME) / LINE_H2));
+    game.ui.list({ parent: win, rows, rowHeight: LINE_H2, options: options.map((o) => o.text) });
+    game.ui.label({ parent: win, h: 20, text: t("brief.scroll"), style: NOTE_STYLE2 });
+  }
+  game.ui.label({ parent: win, h: 8, text: " ", style: LINE_STYLE });
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    if (closeFn === close) closeFn = null;
+    dimW = null;
+    winW = null;
+    win.kill();
+    dim.kill();
+  };
+  closeFn = close;
+  dimW = dim;
+  winW = win;
+  game.ui.button({
+    parent: win,
+    h: BUTTON_H2,
+    text: t("btn.start"),
+    style: "good",
+    icon: "play",
+    onClick: () => {
+      game.sound.play("paper");
+      confirmBrief();
+    }
+  });
+  win.ui.relayout();
+  win.ui.y = HUD / 2;
+  game.sound.play("paper");
+}
+
 // game/desk/layout.ts
 var W = 720;
 var H = 1280;
@@ -44430,7 +44591,7 @@ var Play = {
       // Termo y mate: a longer calm part, the rush keeps its length
       rush: false,
       closing: false,
-      queue: START_QUEUE,
+      queue: 0,
       nextArrive: 1.6,
       queueTimer: 0,
       selected: null,
@@ -44439,7 +44600,8 @@ var Play = {
       bookOpen: false,
       bookTab: run.day - 1,
       tut: run.day === 1 && run.tutorial ? 0 : -1,
-      held: null
+      held: null,
+      started: false
     };
     shift3 = s;
     logShiftStart(day.n);
@@ -45032,6 +45194,7 @@ var Play = {
     };
     booth.spawnFan = (t2, flawed, kind) => {
       if (s.phase === "closed") return;
+      if (!s.started) startShift();
       if (s.phase === "waiting") arrive(t2, flawed, kind);
       else {
         run.nextFan = t2;
@@ -45113,20 +45276,6 @@ var Play = {
       }
       setPrompt(TUTORIAL()[s.tut]);
     };
-    if (s.tut >= 0) setPrompt(TUTORIAL()[0]);
-    showBanner(t("banner.day", { n: day.n }), 2.4);
-    if (REAL_CLUBS) {
-      venueText.text = stadiumLine();
-      venueText.scale = fitSize(venueText.text, 660, 20, 11) / 20;
-      venueText.alpha = 1;
-      venueLeft = 3.2;
-    }
-    if (day.n > 1) game.after(1.2, () => shift3 === s && radioSay(t("radio.newtab", { tab: tabTitle(TABS[day.n - 1]) })));
-    game.after(5.2, () => shift3 === s && radioSay(t(
-      day.derby ? "radio.fixtureDerby" : day.n >= BAN_FROM_DAY ? "radio.fixture" : "radio.fixtureOpen",
-      { opp: day.opponent.name, stadium: stadiumName(), tag: day.derbyKind ? t(day.derbyKind === "clasico" ? "tag.clasico" : "tag.caliente") : "" }
-    )));
-    if (day.sharedGround) game.after(11, () => shift3 === s && radioSay(t("radio.shared", { opp: day.opponent.name })));
     refreshHud();
     const ct = capo.today;
     const capoToday = ct.day === day.n && s.tut < 0;
@@ -45150,28 +45299,51 @@ var Play = {
       if (noteOpen()) return;
       showNotes([{ ...requestNote(), title: t("capo.title.note") }]);
     };
-    if (capoToday) {
-      const notes = morningNotes();
-      if (notes.length) game.after(0.7, () => {
-        if (shift3 !== s || s.phase !== "waiting") return;
-        const turco = day.derby && ct.plan.length ? makeTurco(day) : null;
-        if (turco) {
-          paintFan(turco);
-          fanSprite.visible = true;
-          fanSprite.alpha = 0;
-          fanSprite.x = FAN_POS.x + 160;
-          fanSprite.y = FAN_POS.y + 30;
-          game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: "easeOutBack" });
-        }
-        showNotes(notes, () => {
-          s.nextArrive = deterministicMath.max(s.nextArrive, 1.2);
-          if (turco && !s.fan) game.tween.to(fanSprite, { x: FAN_POS.x - 200, alpha: 0 }, { duration: 0.5, ease: "easeInQuad", onComplete: () => {
-            if (!s.fan) fanSprite.visible = false;
-          } });
+    const startShift = () => {
+      if (s.started) return;
+      s.started = true;
+      closeBrief();
+      s.queue = START_QUEUE;
+      s.nextArrive = 1.6;
+      if (s.tut >= 0) setPrompt(TUTORIAL()[0]);
+      showBanner(t("banner.day", { n: day.n }), 2.4);
+      if (REAL_CLUBS) {
+        venueText.text = stadiumLine();
+        venueText.scale = fitSize(venueText.text, 660, 20, 11) / 20;
+        venueText.alpha = 1;
+        venueLeft = 3.2;
+      }
+      if (day.n > 1) game.after(1.2, () => shift3 === s && radioSay(t("radio.newtab", { tab: tabTitle(TABS[day.n - 1]) })));
+      game.after(5.2, () => shift3 === s && radioSay(t(
+        day.derby ? "radio.fixtureDerby" : day.n >= BAN_FROM_DAY ? "radio.fixture" : "radio.fixtureOpen",
+        { opp: day.opponent.name, stadium: stadiumName(), tag: day.derbyKind ? t(day.derbyKind === "clasico" ? "tag.clasico" : "tag.caliente") : "" }
+      )));
+      if (day.sharedGround) game.after(11, () => shift3 === s && radioSay(t("radio.shared", { opp: day.opponent.name })));
+      if (capoToday) {
+        const notes = morningNotes();
+        if (notes.length) game.after(0.7, () => {
+          if (shift3 !== s || s.phase !== "waiting") return;
+          const turco = day.derby && ct.plan.length ? makeTurco(day) : null;
+          if (turco) {
+            paintFan(turco);
+            fanSprite.visible = true;
+            fanSprite.alpha = 0;
+            fanSprite.x = FAN_POS.x + 160;
+            fanSprite.y = FAN_POS.y + 30;
+            game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: "easeOutBack" });
+          }
+          showNotes(notes, () => {
+            s.nextArrive = deterministicMath.max(s.nextArrive, 1.2);
+            if (turco && !s.fan) game.tween.to(fanSprite, { x: FAN_POS.x - 200, alpha: 0 }, { duration: 0.5, ease: "easeInQuad", onComplete: () => {
+              if (!s.fan) fanSprite.visible = false;
+            } });
+          });
         });
-      });
-      if (ct.effects.inspeccion) game.after(8, () => shift3 === s && radioSay(t("capo.radio.inspection")));
-    }
+        if (ct.effects.inspeccion) game.after(8, () => shift3 === s && radioSay(t("capo.radio.inspection")));
+      }
+    };
+    showDayBrief({ day, lists: run.lists, onStart: startShift });
+    if (run.autopilot) startShift();
     const queueTells = /* @__PURE__ */ new Map();
     const showQueueTells = () => {
       const seen = /* @__PURE__ */ new Set();
@@ -45212,8 +45384,9 @@ var Play = {
       dayText.text = t("hud.day", { n: day.n });
       setDayName();
       refreshHud();
-      if (s.tut >= 0) setPrompt(TUTORIAL()[deterministicMath.min(s.tut, TUTORIAL_STEPS - 1)]);
+      if (s.tut >= 0 && s.started) setPrompt(TUTORIAL()[deterministicMath.min(s.tut, TUTORIAL_STEPS - 1)]);
       paintPage();
+      if (briefOpen()) refreshBrief();
       if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look());
     };
     const press = (x, y) => {
@@ -45296,7 +45469,18 @@ var Play = {
       }
       if (booth.reopenPause) {
         booth.reopenPause = false;
+        if (briefOpen()) setBriefVisible(false);
         game.scenes.push("pause");
+        return;
+      }
+      if (briefOpen()) {
+        setBriefVisible(true);
+        if (game.input.keyPressed("Escape") || game.input.keyPressed("KeyP") || padStart()) {
+          setBriefVisible(false);
+          game.scenes.push("pause");
+          return;
+        }
+        if (game.input.keyPressed("Enter") || game.input.keyPressed("Space")) confirmBrief();
         return;
       }
       if (noteOpen()) return;
@@ -45487,6 +45671,7 @@ var Play = {
     void BUBBLE_SIZE;
   },
   exit() {
+    closeBrief();
     stopCrowd();
     stopRoar();
     stopCrowd = () => {
@@ -45710,12 +45895,12 @@ function paintSaveStamp(word) {
 
 // game/shop.ts
 var W_SHOP = 676;
-var PAD2 = 14;
+var PAD3 = 14;
 var CARD_H = 52;
 var SUB_H = 32;
 var GAP = 6;
 var PANE_LINES = 9;
-var LINE_H2 = 22;
+var LINE_H3 = 22;
 var LONG_PRESS = 0.45;
 var COLORS = { owned: "#7fd88a", locked: "#e8b04a", needs: "#e8b04a", "cant-afford": "#ff8a80", buyable: "#e8e0c0" };
 var shopBridge = { ctx: null };
@@ -45753,10 +45938,10 @@ function openShop(ctx, onClose) {
   const W2 = game.screen.width, H2 = game.screen.height;
   openShops++;
   const dim = game.ui.panel({ anchor: "center", w: W2, h: H2, safeArea: false, style: { fill: "#000000b0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
-  const inner = W_SHOP - PAD2 * 2 - 8;
-  const bodyH = UPGRADES.length * (CARD_H + SUB_H + GAP * 2) + PANE_LINES * LINE_H2 + 24;
-  const winH = deterministicMath.min(H2 - 40, 56 + PAD2 * 2 + 30 + bodyH + 68 + 10);
-  const win = game.ui.window({ anchor: "center", w: W_SHOP, h: winH, title: t("ledger.upgrades"), titleHeight: 56, layout: { padding: PAD2, gap: GAP, align: "stretch" } });
+  const inner = W_SHOP - PAD3 * 2 - 8;
+  const bodyH = UPGRADES.length * (CARD_H + SUB_H + GAP * 2) + PANE_LINES * LINE_H3 + 24;
+  const winH = deterministicMath.min(H2 - 40, 56 + PAD3 * 2 + 30 + bodyH + 68 + 10);
+  const win = game.ui.window({ anchor: "center", w: W_SHOP, h: winH, title: t("ledger.upgrades"), titleHeight: 56, layout: { padding: PAD3, gap: GAP, align: "stretch" } });
   const label = (parent, text2, h, color2 = "#e8e0c0") => game.ui.label({ parent, h, text: text2, style: { base: "label", font: "16px Lora", textAlign: "left", textColor: color2 } });
   const funds = label(win, "", 26, "#ffd34d");
   const rows = [];
@@ -45802,11 +45987,11 @@ function openShop(ctx, onClose) {
   }
   const pane = game.ui.panel({
     parent: win,
-    h: PANE_LINES * LINE_H2 + 16,
+    h: PANE_LINES * LINE_H3 + 16,
     style: { fill: "#00000066", border: 1, borderColor: "#c9a063", radius: 6, bevel: 0, gloss: 0, shadow: 0 },
     layout: { direction: "column", padding: 8, gap: 0, align: "stretch" }
   });
-  for (let i = 0; i < PANE_LINES; i++) paneLabels.push(label(pane, " ", LINE_H2));
+  for (let i = 0; i < PANE_LINES; i++) paneLabels.push(label(pane, " ", LINE_H3));
   const renderPane = () => {
     const text2 = barkLeft > 0 ? barkText : previewId ? [upgradeName(previewId), ...upgradeDetail(previewId).split("\n")].join("\n") : t("shop.hint");
     const lines = text2.split("\n").flatMap((p) => wrapProp(p, inner - 28));
@@ -46082,6 +46267,11 @@ function addDebugControls() {
     const short = rows.filter((l) => l.income < l.cost).length;
     return `${rows.length} shifts: fans ${avg((l) => l.fans)}, right ${avg((l) => l.correct)}, denials ${avg((l) => l.correctDenials ?? 0)}, income ${avg((l) => l.income)}, cost ${avg((l) => l.cost)}, surplus ${avg((l) => l.income - l.cost)}, short ${short}/${rows.length}, in 0..5 ${rows.filter((l) => l.income - l.cost >= 0 && l.income - l.cost <= 5).length}`;
   } });
+  game.cheats.add({ name: "start-shift", does: "Confirm the morning rules and start the shift clock", run: () => {
+    if (!briefOpen()) return "no briefing";
+    confirmBrief();
+    return briefOpen() ? "still briefing" : "started";
+  } });
   addCapoDebug();
   addUpgradesDebug();
   game.inspect.state(() => ({
@@ -46104,6 +46294,8 @@ function addDebugControls() {
       rush: shift3.rush,
       queue: shift3.queue,
       stamp: shift3.stamp,
+      started: shift3.started,
+      briefing: briefOpen(),
       fan: shift3.fan ? { type: shift3.fan.type, name: shift3.fan.name, sex: shift3.fan.sex, head: shift3.fan.face.head, hairdo: shift3.fan.face.hairdo, flaw: shift3.fan.flaw?.kind ?? null, docs: shift3.fan.docs } : null,
       docs: shift3.docs.map((d) => ({ kind: d.kind, onDesk: d.onDesk, x: deterministicMath.round(d.sprite.x), y: deterministicMath.round(d.sprite.y) })),
       bookOpen: shift3.bookOpen,
