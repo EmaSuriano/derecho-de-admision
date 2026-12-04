@@ -79,6 +79,23 @@ A Leo Mattioli confession currently plays the `question` SFX, not a dedicated cu
 
 Mute is a button on the title and pause screens, remembered like the language (`game/mute.ts`).
 
+### Crowd chants
+
+Each match day can play a random cheer song at the booth, in place of the theme, on the music bus
+(so mute, pause, and the rush-roar duck still apply). The short `crowd` bed keeps looping underneath.
+When `CROWD_CHANTS` is empty, behaviour is unchanged: the theme plays at `MUSIC_LEVEL.booth`.
+
+To add a song:
+
+1. Drop an `.m4a`, `.ogg` or `.mp3` file in `game/assets/audio/chants/`.
+2. Add the filename to `CROWD_CHANTS` in `game/chants.ts`, for example `'chant-01.mp3'`.
+
+`npm run build` and `npm run smoke` run `scripts/sync-chants.mjs`, which lists the file in
+`game/manifest.json` so the published bundle includes it. You do not need to edit `assets.json`:
+`addChantAssets` in `game/main.ts` streams whatever is listed. The `chant` cheat can force a song,
+pick a random one, or list the current pick.
+
+
 ## Credits (art and audio)
 
 - **Art.** Pixel art for the booth, papers, fans, title, rulebook and club crests was made for this project by the Artist.

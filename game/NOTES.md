@@ -69,7 +69,7 @@
   Debug: `cheat doc-sheet 0|1` the fan's papers at 2x, `10|11` all six kinds, `12` a membership card with a rival crest, `-1` hides.
 - Rulebook tabs: tap/click a tab, Left/Right or Q/E, or the gamepad bumpers/D-pad left-right. The open book is painted at BOOK_RES 1.8 because a
   painting over 1024 px is an own texture that cannot be repainted in place.
-- Music: one theme from the title through the shifts (sounds.ts MUSIC_LEVEL, ducked under the rush roar); assets/audio/*.m4a.
+- Music: one theme from the title through the shifts (sounds.ts MUSIC_LEVEL, ducked under the rush roar); assets/audio/*.m4a. A non-empty CROWD_CHANTS list (chants.ts) replaces the theme at the booth with a random day's chant, still on the music bus; the crowd bed still loops.
 - UI skin: uitheme.ts is the Crypt theme (crimson stone, gold rims, Cinzel/Lora) built on the free ui-texture-stone pack; main.ts loads it.
 - v5 (Dec 2026): `playTheme` / `setMusicLevel` / `stopTheme` swallow errors so a missing or undecodable theme cannot stall the boot screen; the game opens muted instead. SFX and ambience URLs in `defineSounds` are absolute (resolved against `game.assets.baseURL` / `import.meta.url`), same as the title-pack theme fix.
 

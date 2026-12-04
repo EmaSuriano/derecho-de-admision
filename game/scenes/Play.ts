@@ -2,7 +2,7 @@ import { game, type Sprite } from '../engine.js';
 import { DENY_BONUS, REAL_CLUBS, stadiumLine, stadiumName } from '../config.js';
 import { BAN_FROM_DAY, CLUBS, dayInfo, formatHudDate, ruleShort, ruleText, tabTitle, TABS, type DayInfo } from '../days.js';
 import { fitSize, radioTerrace, t, terraceLine, tl, type TerraceKind } from '../i18n.js';
-import { MUSIC_LEVEL, playTheme, setMusicLevel } from '../sounds.js';
+import { MUSIC_LEVEL, playBoothMusic, endBoothMusic, setMusicLevel } from '../sounds.js';
 import { answer, makeFan, type DocKind, type Fan } from '../fans.js';
 import { paintQueue, paintView, BOOK_SIZE, BUBBLE_SIZE, QUEUE_BUBBLE_SIZE, DOC_SIZE, FIELDS, FAN_SIZE, STAMP_SPOT, type DocLook, type StampKind, TAB_H, TAB_W, layoutRules, paintBook, paintBubble,
     paintDoc, paintFan, paintSlip, wrap, type Rect } from '../papers.js';
@@ -222,8 +222,9 @@ export const Play = {
         game.ui.pauseButton();
         game.ui.muteButton();
         stopCrowd = game.sound.loop('crowd');
-        // the theme plays quietly under the crowd for the whole shift, and ducks while the rush roar swells
-        playTheme(MUSIC_LEVEL.booth);
+        // a listed crowd chant replaces the theme on the music bus for this shift; otherwise the theme stays
+        // quietly under the crowd. Either way the music ducks while the rush roar swells.
+        playBoothMusic();
         let musicLevel: number = MUSIC_LEVEL.booth, duckLeft = 0;
 
         const refreshHud = (): void => {
@@ -963,6 +964,7 @@ export const Play = {
     },
     exit(): void {
         closeBrief();
+        endBoothMusic();
         stopCrowd();
         stopRoar();
         stopCrowd = () => {};

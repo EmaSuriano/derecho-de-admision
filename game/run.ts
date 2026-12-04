@@ -1,5 +1,6 @@
 // The run: everything that carries from one match day to the next, in one object a debug control can set.
 import { game } from './engine.js';
+import { pickChantForDay } from './chants.js';
 import { dayInfo, drawFixtures, setHomeClub, type DayLists } from './days.js';
 import { DENY_BONUS, REAL_CLUBS, homeNow } from './config.js';
 import { CAPACITY_TIERS, clubData, tierOf } from './clubs.js';
@@ -142,6 +143,7 @@ export function startDay(n: number): void
     run.lists = { guests, press };
     void dayInfo(n);
     capoStartDay(n);   // El Turco's request for the day, and what last night's consequences set up
+    pickChantForDay();   // a random crowd chant for this fecha, skipping yesterday's when more than one is listed
 }
 
 export const has = (u: Upgrade): boolean => run.upgrades.includes(u);

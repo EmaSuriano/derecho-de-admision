@@ -1,6 +1,8 @@
 import { game } from './engine.js';
 import { FAMILY_STATES, MEMBERS, has, resetRun, run, setFamilyState, startDay, type FamilyState, type FanType, type Member, type Upgrade } from './run.js';
 import { booth, shift } from './scenes/Play.js';
+import { setForcedChant } from './chants.js';
+import { playBoothMusic } from './sounds.js';
 import { briefOpen, confirmBrief } from './dayBrief.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
@@ -71,6 +73,12 @@ export function addDebugControls(): void
         if (!inPlay()) { run.tutorial = false; game.scenes.go('play'); }
         else booth.spawnFan(type, flawed, kind);
         return `next fan ${type}${kind ? ` ${kind}` : flawed === true ? ' flawed' : flawed === false ? ' valid' : ''}`;
+    } });
+    game.cheats.add({ name: 'chant', does: 'Force the crowd chant for this shift, pick a random one, or list them', args: 'id, random, or none to list', run: (id) => {
+        const listing = !id || id === 'list';
+        const msg = setForcedChant(id);
+        if (!listing && inPlay()) playBoothMusic();
+        return msg;
     } });
     game.cheats.add({ name: 'queue-shout', does: 'Make a queue fan shout now', args: 'kind: auto, queue, chant, taunt or flavor (optional)', run: (k) => {
         const kind = (['auto', 'queue', 'chant', 'taunt', 'flavor'].includes(k ?? '') ? k : 'auto') as TerraceKind;

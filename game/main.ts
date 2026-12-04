@@ -6,6 +6,7 @@ import assets from './assets.json';
 import { paintArt } from './art.js';
 import { decodeSources } from './artsrc.js';
 import { defineSounds } from './sounds.js';
+import { addChantAssets } from './chants.js';
 import { addDebugControls } from './debug.js';
 import { applySavedMute } from './mute.js';
 import { initLang } from './i18n.js';
@@ -19,6 +20,7 @@ import { End } from './scenes/End.js';
 import { Pause } from './scenes/Pause.js';
 
 await useCrypt();   // the Crypt interface skin: stone, gold rims, Cinzel capitals (uitheme.ts)
+addChantAssets(assets);   // streamed crowd chants, if any are listed in chants.ts
 // Files are fetched relative to game.js itself, not to the page: a published game runs in a page at /play/<id> while its
 // files sit beside the bundle (/bundle/<id>/v<n>/), so a bare 'assets/...' would 404 there (the v2 'theme' failure).
 const base = new URL('./', import.meta.url).href;
