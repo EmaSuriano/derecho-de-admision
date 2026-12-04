@@ -55,7 +55,6 @@ const T = {
     // booth hud
     'hud.date': ['{d} {month} {year}', '{d} de {month} de {year}'],
     'hud.saved': ['SAVED {n}', 'AHORRO {n}'],
-    'plaque.gate': ['GATE', 'PUERTA'],
     'day.1': ['Opening Fixture', 'Fecha inaugural'],
     'day.2': ['Midweek Qualifier', 'Clasificatorio de media semana'],
     'day.3': ['Away Ban Begins', 'Arranca la veda visitante'],

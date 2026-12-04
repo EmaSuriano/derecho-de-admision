@@ -14,7 +14,7 @@ import { noteOpen, showNotes, type NoteSpec } from '../capoNote.js';
 import { briefOpen, closeBrief, confirmBrief, refreshBrief, setBriefVisible, showDayBrief } from '../dayBrief.js';
 import { CONFESS_DENY_BONUS } from '../upgrades-data.js';
 import { hasConfessed, logShiftStart, noteConfessedDenial, rollConfession, rollWink, shiftBonus } from '../upgrades.js';
-import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PLAQUE, PRINTER_POS, QUEUE_Y, RADIO_POS,
+import { BOOK_OPEN, BOOK_POS, BUBBLE_POS, DESK_SLOTS, DESK_TOP, FAN_POS, LAMP_POS, PRINTER_POS, QUEUE_Y, RADIO_POS,
     SLIP_FROM, SLIP_TO, STAMP_POS, TRAY, TRAY_SCALE, TRAY_Y, VIEW, W, H } from '../desk/layout.js';
 
 /**
@@ -108,9 +108,6 @@ export const Play = {
         }
         game.spawn({ id: 'window-frame', texture: 'window-frame', x: VIEW.x, y: VIEW.y, layer: 'back', z: 8 });
         game.spawn({ id: 'desk', texture: 'desk', x: 360, y: 873, layer: 'back', z: 10 });
-        // the blank plaque on the Artist's turnstile block says which gate this is
-        const plaqueWord = game.text(t('plaque.gate'), PLAQUE.x, PLAQUE.y - 16, { size: 13, font: 'mono-bold', color: '#c8c0a0' });
-        game.text(`#${day.n}`, PLAQUE.x, PLAQUE.y + 12, { size: 26, font: 'mono-bold', color: '#f2c218' });
         if (has('desk-lamp')) {
             game.spawn({ id: 'lamp-glow', texture: 'lamp-glow', x: 260, y: 820, layer: 'back', z: 11, scale: 1.5 });
             game.spawn({ id: 'lamp', texture: 'lamp', x: LAMP_POS.x, y: LAMP_POS.y, layer: 'back', z: 12 });
@@ -701,7 +698,6 @@ export const Play = {
 
         // the Pause menu's language switch: everything already on screen is said again in the new language
         booth.relang = () => {
-            plaqueWord.text = t('plaque.gate');
             setDayLabel(); setDayName(); refreshHud();
             if (s.tut >= 0 && s.started) setPrompt(TUTORIAL()[Math.min(s.tut, TUTORIAL_STEPS - 1)]);
             paintPage();
