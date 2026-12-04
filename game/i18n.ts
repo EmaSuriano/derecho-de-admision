@@ -42,6 +42,7 @@ const T = {
     'tag.caliente': ['HOT MATCH', 'PARTIDO CALIENTE'],
     'ticket.away': ['AWAY', 'VISITA'],
     'btn.mute': ['Mute', 'Silencio'],
+    'btn.volume': ['Volume', 'Volumen'],
     'btn.lang': ['Español (AR)', 'English'],
     'pause.title': ['Paused', 'Pausa'],
     'pause.resume': ['Resume', 'Seguir'],

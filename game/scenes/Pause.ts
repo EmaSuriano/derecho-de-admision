@@ -1,19 +1,20 @@
 import { game } from '../engine.js';
 import { resetRun } from '../run.js';
-import { muteToggle } from '../mute.js';
+import { muteToggle, volumeSlider } from '../mute.js';
 import { t, toggleLang } from '../i18n.js';
 import { booth } from './Play.js';
 
-/** The Pause Menu over the booth: Resume, Mute, Main menu and Restart Run. */
+/** The Pause Menu over the booth: Resume, Mute, Volume, Main menu and Restart Run. */
 export const Pause = {
     name: 'pause',
     enter(): void {
         const W = game.screen.width, H = game.screen.height;
         game.ui.panel({ anchor: 'center', w: W, h: H, safeArea: false, style: { fill: '#000000a0', radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
-        // title 56 + pad 48 + 80+72+64+72+72 + 4*14 gaps = 520
-        const menu = game.ui.window({ anchor: 'center', w: Math.min(W - 96, 460), h: 520, title: t('pause.title'), titleHeight: 56, layout: { padding: 24, gap: 14, align: 'stretch' } });
+        // title 56 + pad 48 + 80+72+56+64+72+72 + 5*14 gaps = 590
+        const menu = game.ui.window({ anchor: 'center', w: Math.min(W - 96, 460), h: 590, title: t('pause.title'), titleHeight: 56, layout: { padding: 24, gap: 14, align: 'stretch' } });
         game.ui.button({ parent: menu, h: 80, text: t('pause.resume'), style: 'good', icon: 'play', onClick: () => game.scenes.pop() });
-        muteToggle({ parent: menu });
+        const mute = muteToggle({ parent: menu });
+        volumeSlider({ parent: menu, w: Math.min(W - 96, 460) - 84 }, mute);   // the window's frame inset eats more than its padding
         game.ui.button({ parent: menu, h: 64, text: t('btn.lang'), style: 'flat', onClick: () => { toggleLang(); booth.relang(); booth.reopenPause = true; game.scenes.pop(); } });
         game.ui.button({ parent: menu, h: 72, text: t('pause.menu'), style: 'flat', icon: 'back', onClick: () => openLeaveConfirm() });
         game.ui.button({ parent: menu, h: 72, text: t('pause.restart'), style: 'warn', icon: 'restart', onClick: () => { resetRun(false); game.scenes.go('play'); } });

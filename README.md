@@ -50,9 +50,9 @@ The game is a 720×1280 portrait layout and works with a mouse or a finger.
 | Mouse / touch | Drag papers and stamps, or tap a paper in the tray to send it to the desk. Tap two fields to question. Drag a bribe banknote onto the desk to take it. |
 | Title | **Start** or **How to Play**. Space, Enter or a gamepad Start button also begins. |
 | Rulebook | Tap the book to open it, then a tab along the top. Left / Right or Q / E (or the gamepad bumpers / D-pad) change tabs. |
-| Pause | The pause button, Esc, P, or gamepad Start. The menu has Resume, Mute, language, Main menu and Restart Run. Esc, P or gamepad B / Back closes it. Main menu asks first: a run is only kept in memory, so leaving it loses every day's progress. |
+| Pause | The pause button, Esc, P, or gamepad Start. The menu has Resume, Mute, Volume, language, Main menu and Restart Run. Esc, P or gamepad B / Back closes it. Main menu asks first: a run is only kept in memory, so leaving it loses every day's progress. |
 | Gamepad | The left stick moves a cursor on the desk. A selects; hold A to drag. |
-| Mute / language | Buttons on the title screen and in the pause menu. Mute is remembered like the language and the last club you picked. |
+| Mute / volume / language | On the title screen and in the pause menu. The Volume slider (0-100%, default 100%) works by mouse, touch, or arrow keys / D-pad when focused, and scales all sound while keeping the mix; raising it while muted unmutes. Mute, volume and language are remembered like the last club you picked. |
 
 ## Features
 
@@ -151,7 +151,7 @@ Do not run `npm run publish` unless you have been asked to put a build on phaser
 | `game/fanLines.ts` | Fan dialogue, club chants and taunts. |
 | `game/debug.ts` | Cheat commands. |
 | `game/fans.ts` / `game/papers.ts` | Fan generation, planted flaws, and the documents. |
-| `game/sounds.ts` / `game/mute.ts` | Theme, SFX, and the remembered mute setting. |
+| `game/sounds.ts` / `game/mute.ts` | Theme, SFX, and the remembered mute and volume settings. |
 | `game/scenes/` | `Title`, `TeamSelect`, `Play`, `Pause`, `Ledger`, `End`. |
 | `game/assets/` | Art and audio the game loads (`assets.json` / `manifest.json` list them). |
 | `game/docs/` | Generated Phaser AE manuals. Do not edit these by hand. |
@@ -176,7 +176,7 @@ To add a string:
 
 Club colours that vary per club are stored on the club itself (`words: [en, es-AR]` in `game/clubs.ts`) rather than as i18n keys. Fan excuses, reactions, chants and taunts live in `game/fanLines.ts` and are wired through `i18n.ts`.
 
-The language is stored under the `stamp-the-barra:` save prefix, alongside the last club and mute. A first launch with no saved language is always es-AR.
+The language is stored under the `stamp-the-barra:` save prefix, alongside the last club, mute and volume. A first launch with no saved language is always es-AR.
 
 ### Adding a club
 
