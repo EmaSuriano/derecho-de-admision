@@ -150,8 +150,8 @@
     "assets/audio/thud.m4a": "ea73bb30b9e03bce07746705141563a306ca41c3bc05f16d1cf6c222e9606087",
     "assets/audio/tick.m4a": "68099b263ad138eae46dc89b5957f16e454207ef9c75b752ba0eeac4ad4f2279",
     "assets/audio/whistle.m4a": "394638797a1e4a916e342887b88136b121776438180b943ed7f4aafe4992bfd7",
-    "build.json": "d7adedd70b24b25be239eef59fa49dd66f7754004dd0c75c4f02775232aef881",
-    "game.js": "a3aa76890a141d3d008214801440ebbf6e38b294e7e16ed382e75e10527be30d",
+    "build.json": "648bfb12df5649fac2f44eb7eca0cca49e813e9ac2cc5e76d13b491b31c500e7",
+    "game.js": "e13c3a16ea222b89724bf9b3fb56fa29a25913b2d6497bb61de803c01c1419d4",
     "index.html": "de2f55c7d7415a0e80820ce75f4e51d586f5caa46c3ea65bf269e9eb4a9074fa",
     "text-shaper.wasm": "67cf5be0116894e5b38038ddbd4fc9b0bf979317b3ecdbd0ece2d67edc960f7d"
   }

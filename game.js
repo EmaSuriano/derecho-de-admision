@@ -1450,10 +1450,10 @@ function frustumPlanes(m) {
   return out;
 }
 var UNIT_MESH_RADIUS = deterministicMath.sqrt(3) / 2;
-function eulerToQuat(yaw, pitch, roll) {
+function eulerToQuat(yaw, pitch, roll2) {
   const cy = deterministicMath.cos(yaw / 2), sy = -deterministicMath.sin(yaw / 2);
   const cp = deterministicMath.cos(pitch / 2), sp = deterministicMath.sin(pitch / 2);
-  const cr = deterministicMath.cos(roll / 2), sr = deterministicMath.sin(roll / 2);
+  const cr = deterministicMath.cos(roll2 / 2), sr = deterministicMath.sin(roll2 / 2);
   return [
     sp * cy * cr + cp * sy * sr,
     sy * cp * cr - cy * sp * sr,
@@ -3093,6 +3093,11 @@ var KernelRng = class _KernelRng {
 function isRngState(x) {
   return Array.isArray(x) && x.length === 4 && x.every((w) => Number.isInteger(w) && w >= 0 && w <= 4294967295) && (x[0] | x[1] | x[2] | x[3]) !== 0;
 }
+var createRng = (seedOrWords) => {
+  if (typeof seedOrWords === "number") return new KernelRng(seedOrWords);
+  if (!isRngState(seedOrWords)) throw new Error("createRng: not a state (four 32-bit words, from rng.snapshot())");
+  return new KernelRng(0, seedOrWords);
+};
 function rotl(x, k) {
   return (x << k | x >>> 32 - k) >>> 0;
 }
@@ -5190,12 +5195,12 @@ var KernelWorkerPool = class {
 // phaser/engine/kernel/src/safe-area.impl.ts
 function safeInsets(canvas, viewport, env, logical) {
   const sx = logical.width / deterministicMath.max(1, canvas.width), sy = logical.height / deterministicMath.max(1, canvas.height);
-  const clamp2 = (n, max) => deterministicMath.max(0, deterministicMath.min(n, max));
+  const clamp3 = (n, max) => deterministicMath.max(0, deterministicMath.min(n, max));
   return {
-    left: clamp2((viewport.left + env.left - canvas.left) * sx, logical.width),
-    right: clamp2((canvas.left + canvas.width - viewport.left - viewport.width + env.right) * sx, logical.width),
-    top: clamp2((viewport.top + env.top - canvas.top) * sy, logical.height),
-    bottom: clamp2((canvas.top + canvas.height - viewport.top - viewport.height + env.bottom) * sy, logical.height)
+    left: clamp3((viewport.left + env.left - canvas.left) * sx, logical.width),
+    right: clamp3((canvas.left + canvas.width - viewport.left - viewport.width + env.right) * sx, logical.width),
+    top: clamp3((viewport.top + env.top - canvas.top) * sy, logical.height),
+    bottom: clamp3((canvas.top + canvas.height - viewport.top - viewport.height + env.bottom) * sy, logical.height)
   };
 }
 
@@ -5574,8 +5579,8 @@ var Game = class {
         return g.surface;
       },
       frame: {
-        addPass: (name, order, run2) => {
-          g.passes.push({ name, before: order.before, after: order.after, run: run2 });
+        addPass: (name, order, run3) => {
+          g.passes.push({ name, before: order.before, after: order.after, run: run3 });
           g.passOrder = null;
         },
         removePass: (name) => {
@@ -7336,7 +7341,7 @@ function installWebGpu(k, prepared, deferRegistration = false) {
         if (!t2.count) return;
         const part = parts[i];
         fill(t2, base2);
-        for (const run2 of runsOf(t2.blend, t2.deformKind, t2.flags, t2.count, base2, texIds)) ranges.push([run2, t2, run2[0] - base2, part]);
+        for (const run3 of runsOf(t2.blend, t2.deformKind, t2.flags, t2.count, base2, texIds)) ranges.push([run3, t2, run3[0] - base2, part]);
         base2 += t2.count;
       });
       if (total > instCap) {
@@ -7662,9 +7667,9 @@ var Parser = class {
         if (f2.k !== "id") throw new Error(`expected a field name after '.'`);
         node = { n: "member", obj: node, field: f2.v };
       } else if (this.eat("[")) {
-        const idx2 = this.expr();
+        const idx3 = this.expr();
         this.expect("]");
-        node = { n: "index", obj: node, idx: idx2 };
+        node = { n: "index", obj: node, idx: idx3 };
       } else {
         return node;
       }
@@ -8725,7 +8730,7 @@ function installWebGl2(k, deferRegistration = false) {
         if (!t2.count) return;
         const part = parts[i];
         fill(t2, base2);
-        for (const run2 of runsOf(t2.blend, t2.deformKind, t2.flags, t2.count, base2, texIds)) ranges.push([run2, t2, run2[0] - base2, part]);
+        for (const run3 of runsOf(t2.blend, t2.deformKind, t2.flags, t2.count, base2, texIds)) ranges.push([run3, t2, run3[0] - base2, part]);
         base2 += t2.count;
       });
       if (total) {
@@ -9496,9 +9501,9 @@ function follow(opts = {}) {
         lookAhead: opts.lookAhead ?? 0,
         snapDistance: opts.snapDistance ?? 256,
         fit: opts.fit ? { ...opts.fit } : null,
-        bounds(rect3) {
+        bounds(rect4) {
           const prev = cam.bounds;
-          cam.bounds = rect3;
+          cam.bounds = rect4;
           k.own(() => {
             cam.bounds = prev;
           });
@@ -18757,13 +18762,13 @@ function normalizeCodecProgramSystemBuffers(technique, value) {
   const stableGlyphId = snapshotSystemBuffer(value.stableGlyphId, "stableGlyphId");
   const transformIndex = value.transformIndex === void 0 ? void 0 : snapshotSystemBuffer(value.transformIndex, "transformIndex");
   const placementSlot = value.placementSlot === void 0 ? void 0 : snapshotSystemBuffer(value.placementSlot, "placementSlot");
-  const ids = new Set(Object.values(technique).map((buffer) => buffer.id));
-  if (ids.has(stableGlyphId.id)) throw new TypeError("stableGlyphId system buffer collides with a technique buffer");
+  const ids2 = new Set(Object.values(technique).map((buffer) => buffer.id));
+  if (ids2.has(stableGlyphId.id)) throw new TypeError("stableGlyphId system buffer collides with a technique buffer");
   if (transformIndex !== void 0) {
     if (transformIndex.id === stableGlyphId.id) {
       throw new TypeError("transformIndex and stableGlyphId system buffers collide");
     }
-    if (ids.has(transformIndex.id)) {
+    if (ids2.has(transformIndex.id)) {
       throw new TypeError("transformIndex system buffer collides with a technique buffer");
     }
   }
@@ -18771,7 +18776,7 @@ function normalizeCodecProgramSystemBuffers(technique, value) {
     if (placementSlot.id === stableGlyphId.id || placementSlot.id === transformIndex?.id) {
       throw new TypeError("placementSlot system buffer collides with another system buffer");
     }
-    if (ids.has(placementSlot.id)) {
+    if (ids2.has(placementSlot.id)) {
       throw new TypeError("placementSlot system buffer collides with a technique buffer");
     }
   }
@@ -19273,9 +19278,9 @@ function createHostRasterCodecProgram(codec, options) {
   const system = Object.freeze({ ...normalizedSystem, placementSlot });
   const placementSlotTarget = normalizePlacementSlotTarget(codec.schema, options.placementSlotTarget);
   const capabilitySet = normalizeCodecCapabilitySet(options.capabilitySet, "raster codec capability set");
-  const ids = options.ids ?? new CodecIdScope();
-  const compiledTechniqueId = ids.technique(codec.raster);
-  const compiledProgramId = ids.program(codec.raster, options.namespace, options.programName);
+  const ids2 = options.ids ?? new CodecIdScope();
+  const compiledTechniqueId = ids2.technique(codec.raster);
+  const compiledProgramId = ids2.program(codec.raster, options.namespace, options.programName);
   const authoredBody = codec.codecBody(capabilitySet);
   assertTechniqueCodecBody(authoredBody, codec.schema);
   const body = attachHostCodecProgramSystemBuffers(authoredBody, codec.schema, system, placementSlotTarget);
@@ -19316,14 +19321,14 @@ function isRecord5(value) {
 var compiledRasterFonts = /* @__PURE__ */ new WeakSet();
 var compiledFonts = /* @__PURE__ */ new WeakMap();
 var MISSING_RESOURCE2 = 4294967295;
-function compileRasterFont(font, ids = new CodecIdScope()) {
-  assertCodecIdFactory(ids, "raster font compiler ids");
+function compileRasterFont(font, ids2 = new CodecIdScope()) {
+  assertCodecIdFactory(ids2, "raster font compiler ids");
   installRasterCodecFontCompiler(compileRegisteredRasterFont);
   const resources = immutableFontResources(font);
   return compileImmutableFontRaster(font, {
     cacheKey: immutableFontVariantIdentity(font),
     glyphCount: resources.font.glyphCount,
-    identities: ids
+    identities: ids2
   });
 }
 function compileRegisteredRasterFont(codec, input, data) {
@@ -19693,15 +19698,15 @@ var SEG_CURSOR = (() => {
     cursor++;
     if (end < SEG0_MIN || start > SEG0_MAX && end < SEG1_MIN) continue;
     for (let cp = start; cp <= end; cp++) {
-      let seg, idx2 = 0;
+      let seg, idx3 = 0;
       if (cp <= SEG0_MAX) {
         seg = SEG0;
-        idx2 = cp - SEG0_MIN >> 1;
+        idx3 = cp - SEG0_MIN >> 1;
       } else {
         seg = SEG1;
-        idx2 = cp - SEG1_MIN >> 1;
+        idx3 = cp - SEG1_MIN >> 1;
       }
-      seg[idx2] = cp & 1 ? seg[idx2] & 15 | cat2 << 4 : seg[idx2] & 240 | cat2;
+      seg[idx3] = cp & 1 ? seg[idx3] & 15 | cat2 << 4 : seg[idx3] & 240 | cat2;
     }
   }
   return cursor;
@@ -19746,8 +19751,8 @@ function cat(cp) {
   if (cp < 65024) {
     return cp === 64286 ? 3 : 0;
   }
-  let idx2 = findUnicodeRangeIndex(cp, grapheme_ranges, SEG_CURSOR);
-  return idx2 < 0 ? 0 : grapheme_ranges[idx2][2];
+  let idx3 = findUnicodeRangeIndex(cp, grapheme_ranges, SEG_CURSOR);
+  return idx3 < 0 ? 0 : grapheme_ranges[idx3][2];
 }
 function isIndicConjunctConsonant(cp) {
   return findUnicodeRangeIndex(cp, consonant_ranges) >= 0;
@@ -25962,8 +25967,8 @@ var ConfiguredHandleDomain = class {
     this.#handleState = createGlyphHandleState(input.engine, { integration: input.name });
     let codec;
     try {
-      this.#codecRegistration = this.#handleState.installCodec((ids) => {
-        const encoded = config.encode({ integration: input.name, ids });
+      this.#codecRegistration = this.#handleState.installCodec((ids2) => {
+        const encoded = config.encode({ integration: input.name, ids: ids2 });
         codec = encoded;
         return encoded.descriptor;
       });
@@ -28023,7 +28028,7 @@ function glyphPlacement(layout, index, key, cluster, bidiLevel, line, word, draw
 }
 function glyphRun(kind, index, glyphStart, glyphCount, textStart, textEnd, all, lineMetrics) {
   const glyphs = all.slice(glyphStart, glyphStart + glyphCount);
-  const run2 = {
+  const run3 = {
     kind,
     index,
     glyphStart,
@@ -28042,7 +28047,7 @@ function glyphRun(kind, index, glyphStart, glyphCount, textStart, textEnd, all, 
       return bounds2 ?? EMPTY_BOX;
     }
   };
-  return lineMetrics === void 0 ? run2 : Object.assign(run2, lineMetrics);
+  return lineMetrics === void 0 ? run3 : Object.assign(run3, lineMetrics);
 }
 function clusterEndsOf(layout, textLength) {
   const boundaries = /* @__PURE__ */ new Set([0, textLength]);
@@ -28148,12 +28153,12 @@ function selectionRects(lines, clusterEnds, start, end) {
   const rects = [];
   for (const line of lines) {
     const top = line.baseline - line.ascent;
-    let run2;
+    let run3;
     let previousIndex = -2;
     const flush = () => {
-      if (run2 === void 0) return;
-      rects.push(box(run2.min, top, run2.max - run2.min, line.lineHeight));
-      run2 = void 0;
+      if (run3 === void 0) return;
+      rects.push(box(run3.min, top, run3.max - run3.min, line.lineHeight));
+      run3 = void 0;
     };
     for (const glyph of line.glyphs) {
       if ((clusterEnds.get(glyph.cluster) ?? glyph.cluster) <= from || glyph.cluster >= to) continue;
@@ -28161,7 +28166,7 @@ function selectionRects(lines, clusterEnds, start, end) {
       previousIndex = glyph.index;
       const min = deterministicMath.min(glyph.x, glyph.x + glyph.advance);
       const max = deterministicMath.max(glyph.x, glyph.x + glyph.advance);
-      run2 = run2 === void 0 ? { min, max } : { min: deterministicMath.min(run2.min, min), max: deterministicMath.max(run2.max, max) };
+      run3 = run3 === void 0 ? { min, max } : { min: deterministicMath.min(run3.min, min), max: deterministicMath.max(run3.max, max) };
     }
     flush();
   }
@@ -28190,7 +28195,7 @@ var decorationSchema = defineTechniqueSchema({
   }
 });
 var TEXT_PROGRAM_NAMESPACE = "text";
-function textCodecDescriptor(ids = id, transformMode = "indexed", additionalPrograms = []) {
+function textCodecDescriptor(ids2 = id, transformMode = "indexed", additionalPrograms = []) {
   if (!Array.isArray(additionalPrograms)) throw new TypeError("Text additional Codec programs need an array");
   const modes = typeof transformMode === "string" ? { bitmap: transformMode, msdf: transformMode, slug: transformMode } : { bitmap: transformMode?.bitmap, msdf: transformMode?.msdf, slug: transformMode?.slug };
   for (const [name, mode] of Object.entries(modes)) {
@@ -28205,7 +28210,7 @@ function textCodecDescriptor(ids = id, transformMode = "indexed", additionalProg
     placementSlotTarget: { buffer: slugSchema.buffers.bandCounts.id, lane: 2 },
     capabilitySet,
     transformMode: modes.slug,
-    ids
+    ids: ids2
   };
   const rasterPrograms = [
     createHostRasterCodecProgram(bitmapCodec, {
@@ -28213,19 +28218,19 @@ function textCodecDescriptor(ids = id, transformMode = "indexed", additionalProg
       system: codecSystemBuffers(modes.bitmap),
       capabilitySet,
       transformMode: modes.bitmap,
-      ids
+      ids: ids2
     }),
     createHostRasterCodecProgram(msdfCodec, {
       namespace: TEXT_PROGRAM_NAMESPACE,
       system: codecSystemBuffers(modes.msdf),
       capabilitySet,
       transformMode: modes.msdf,
-      ids
+      ids: ids2
     }),
     createHostRasterCodecProgram(slugCodec, slugOptions)
   ];
-  const DECORATION_TECHNIQUE_ID = ids.technique(decorationSchema.technique);
-  const DECORATION_PROGRAM_ID = ids.program(decorationSchema.technique, TEXT_PROGRAM_NAMESPACE);
+  const DECORATION_TECHNIQUE_ID = ids2.technique(decorationSchema.technique);
+  const DECORATION_PROGRAM_ID = ids2.program(decorationSchema.technique, TEXT_PROGRAM_NAMESPACE);
   const programs = [
     ...rasterPrograms,
     decorationProgram(DECORATION_TECHNIQUE_ID, DECORATION_PROGRAM_ID, modes.bitmap),
@@ -29113,7 +29118,7 @@ function typography2(options = {}) {
             const config = defineTypographyConfig({
               schema,
               fonts: { default: "msdf", formats: { bitmap, msdf, slug } },
-              encode: ({ ids }) => ({ descriptor: textCodecDescriptor(ids, "direct") }),
+              encode: ({ ids: ids2 }) => ({ descriptor: textCodecDescriptor(ids2, "direct") }),
               resolve: ({ format, payload }) => resourceLease({ format, payload }, () => {
               }),
               renderer: ({ defaultRenderer }) => defaultRenderer,
@@ -32550,7 +32555,7 @@ function ui() {
         return rest;
       };
       const isEngineIcon = (n) => !!n && UI_ICONS.includes(n);
-      const painted = /* @__PURE__ */ new Set();
+      const painted2 = /* @__PURE__ */ new Set();
       const pictureExists = (key) => {
         try {
           k.assets.strip(key);
@@ -32562,8 +32567,8 @@ function ui() {
       const iconPicture = (name) => {
         if (!isEngineIcon(name)) return name;
         const key = `ui-icon-${name}`;
-        if (!painted.has(key)) {
-          painted.add(key);
+        if (!painted2.has(key)) {
+          painted2.add(key);
           k.assets.paint(key, 64, 64, (g) => drawUiIcon(g, name, 64), { res: 3 });
         }
         return key;
@@ -32571,8 +32576,8 @@ function ui() {
       const ICON_PAD = 16;
       const iconMask = (name, units) => {
         const q = deterministicMath.min(ICON_PAD - 1, deterministicMath.max(0, deterministicMath.round(units * 2) / 2)), key = `ui-icon-${name}~${q}`;
-        if (!painted.has(key)) {
-          painted.add(key);
+        if (!painted2.has(key)) {
+          painted2.add(key);
           k.assets.paint(key, 64 + ICON_PAD * 2, 64 + ICON_PAD * 2, (g) => {
             g.translate(ICON_PAD, ICON_PAD);
             drawUiIcon(g, name, 64, "#ffffff", q);
@@ -33019,10 +33024,10 @@ function ui() {
           this.scroll = deterministicMath.max(0, deterministicMath.min(this.scroll, deterministicMath.max(0, this._options.length - this.rowsN)));
           const rw = deterministicMath.max(0, this.w - 2 * this.inset() - this.sbW);
           this.rowW.forEach((r, i) => {
-            const idx2 = this.scroll + i;
+            const idx3 = this.scroll + i;
             if (r.w !== rw) r.w = rw;
-            r.text = this._options[idx2] ?? "";
-            r.style = idx2 === this.value ? "rowSelected" : "row";
+            r.text = this._options[idx3] ?? "";
+            r.style = idx3 === this.value ? "rowSelected" : "row";
             r.paint();
           });
           this.placeScrollbar();
@@ -33757,10 +33762,10 @@ function ui() {
         },
         pauseButton(spec = {}) {
           if (!spec.onClick && !k.scenes.has("pause")) throw new Error("ui.pauseButton: there is no 'pause' scene for it to open. Register one (the skeleton's scenes/Pause.ts), or give the button an onClick");
-          const open = spec.onClick ?? (() => {
+          const open2 = spec.onClick ?? (() => {
             if (k.scenes.current !== "pause") k.scenes.push("pause");
           });
-          return make("button", { id: "pause", accessibleLabel: "Pause", anchor: "top-right", x: -16, y: 16, w: 56, h: 56, icon: "pause", style: "icon", ...spec, onClick: open });
+          return make("button", { id: "pause", accessibleLabel: "Pause", anchor: "top-right", x: -16, y: 16, w: 56, h: 56, icon: "pause", style: "icon", ...spec, onClick: open2 });
         },
         muteButton(spec = {}) {
           const { mutedIcon = "sound-off", ...rest } = spec, onIcon = rest.icon ?? "sound-on", after = rest.onClick;
@@ -34112,17 +34117,17 @@ function ui() {
             if (w === over) {
               const row = w.listOf;
               if (row) {
-                const idx2 = row.scroll + row.rowW.indexOf(w);
+                const idx3 = row.scroll + row.rowW.indexOf(w);
                 const drop = row.ownerDrop ?? null;
                 if (drop) {
-                  drop.value = idx2;
-                  drop.text = drop.options[idx2] ?? "";
-                  emit(drop, idx2);
+                  drop.value = idx3;
+                  drop.text = drop.options[idx3] ?? "";
+                  emit(drop, idx3);
                   closeDrop(drop);
                 } else {
-                  row.value = idx2;
+                  row.value = idx3;
                   row.refreshRows();
-                  emit(row, idx2);
+                  emit(row, idx3);
                 }
               } else if (w.kind === "button") emit(w, 1);
               else if (w.kind === "toggle" || w.kind === "checkbox") {
@@ -34280,17 +34285,17 @@ function ui() {
       };
       const runs = (n) => {
         const out = [];
-        let run2 = { first: 0, count: 0, tex: -1 };
+        let run3 = { first: 0, count: 0, tex: -1 };
         for (let i = 0; i < n; i++) {
           const t2 = texOf[i];
-          if (t2 >= 0 && run2.tex >= 0 && t2 !== run2.tex) {
-            out.push(run2);
-            run2 = { first: i, count: 0, tex: t2 };
+          if (t2 >= 0 && run3.tex >= 0 && t2 !== run3.tex) {
+            out.push(run3);
+            run3 = { first: i, count: 0, tex: t2 };
           }
-          if (t2 >= 0) run2.tex = t2;
-          run2.count++;
+          if (t2 >= 0) run3.tex = t2;
+          run3.count++;
         }
-        out.push(run2);
+        out.push(run3);
         return out;
       };
       let blank = null;
@@ -34427,7 +34432,7 @@ function tween() {
     attach(k) {
       const live = /* @__PURE__ */ new Set();
       let nextSeq = 0;
-      const apply = (tw, p) => {
+      const apply2 = (tw, p) => {
         if (p >= 1) {
           for (const tr of tw.tracks) tw.target[tr.key] = tr.to;
           return;
@@ -34476,7 +34481,7 @@ function tween() {
         const tw = { seq: nextSeq++, target: tgt, tracks, duration: deterministicMath.max(1e-6, opts.duration ?? 0.5), ease: ease(opts.ease), delay: opts.delay ?? 0, loops: opts.loop === true ? Infinity : typeof opts.loop === "number" ? opts.loop : 0, yoyo: !!opts.yoyo, t: 0, wait: opts.delay ?? 0, started: false, paused: false, done: false, reversed: false, opts, resolve, promise, captureFrom };
         live.add(tw);
         if (from || !tw.wait) claim(tw);
-        if (from) apply(tw, 0);
+        if (from) apply2(tw, 0);
         k.own(() => {
           if (!tw.done) {
             tw.done = true;
@@ -34495,7 +34500,7 @@ function tween() {
             if (tw.done) return;
             if (jumpToEnd) {
               tw.reversed = false;
-              apply(tw, 1);
+              apply2(tw, 1);
               tw.opts.onUpdate?.(1);
             }
             finish(tw);
@@ -34507,7 +34512,7 @@ function tween() {
               tw.started = true;
               tw.opts.onStart?.();
             }
-            apply(tw, tw.reversed ? 1 - tw.t / tw.duration : tw.t / tw.duration);
+            apply2(tw, tw.reversed ? 1 - tw.t / tw.duration : tw.t / tw.duration);
           },
           get progress() {
             return tw.done ? 1 : tw.t / tw.duration;
@@ -34549,7 +34554,7 @@ function tween() {
               tw.t -= tw.duration;
               if (tw.yoyo) tw.reversed = !tw.reversed;
               else {
-                apply(tw, 1);
+                apply2(tw, 1);
               }
               continue;
             }
@@ -34557,7 +34562,7 @@ function tween() {
             break;
           }
           const p = tw.t / tw.duration;
-          apply(tw, tw.reversed ? 1 - p : p);
+          apply2(tw, tw.reversed ? 1 - p : p);
           tw.opts.onUpdate?.(p);
           if (tw.t >= tw.duration && tw.loops === 0) finish(tw);
         }
@@ -34588,14 +34593,14 @@ function tween() {
         fromTo: (t2, from, to, o = {}) => make(t2, from, to, o, false),
         sequence(steps) {
           const handles = [];
-          const run2 = (async () => {
+          const run3 = (async () => {
             for (const s of steps) {
               const r = s();
               if (r && "pause" in r) handles.push(r);
               await r;
             }
           })();
-          return groupOf(() => handles, run2);
+          return groupOf(() => handles, run3);
         },
         group(...handles) {
           return groupOf(() => handles, Promise.all(handles).then(() => void 0));
@@ -34615,7 +34620,7 @@ function tween() {
           for (const tw of [...live]) {
             if (j) {
               tw.reversed = false;
-              apply(tw, 1);
+              apply2(tw, 1);
             }
             finish(tw);
           }
@@ -34868,7 +34873,7 @@ var BackdropsGl = class {
   }
   vao;
   /** Draw one backdrop full-screen; `image` is the texture the background lives in (the atlas, or a picture's own); `fade` multiplies its output. */
-  draw(bag, def, values, colors, view, info, rect3, fit, cssScale, image = bag.atlas, pointer2 = [0.5, 0.5, 0, 0], fade = 1) {
+  draw(bag, def, values, colors, view, info, rect4, fit, cssScale, image = bag.atlas, pointer2 = [0.5, 0.5, 0, 0], fade = 1) {
     const gl = this.gl;
     const key = JSON.stringify([def.code, Object.keys(def.params)]);
     let p = this.programs.get(key);
@@ -34902,7 +34907,7 @@ var BackdropsGl = class {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, image);
     gl.uniform1i(gl.getUniformLocation(p, "atlas"), 0);
-    for (const [name, v] of [["params", values], ["colors", colors], ["view", view], ["info", info], ["bgRect", rect3], ["bgFit", fit], ["cssScale", [cssScale, cssScale, 0, 0]], ["pointer", Array.from(pointer2)]]) gl.uniform4fv(gl.getUniformLocation(p, name), v);
+    for (const [name, v] of [["params", values], ["colors", colors], ["view", view], ["info", info], ["bgRect", rect4], ["bgFit", fit], ["cssScale", [cssScale, cssScale, 0, 0]], ["pointer", Array.from(pointer2)]]) gl.uniform4fv(gl.getUniformLocation(p, name), v);
     gl.uniform2f(gl.getUniformLocation(p, "gbBacking"), bag.width, bag.height);
     gl.uniform1f(gl.getUniformLocation(p, "gbFade"), fade);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -35248,7 +35253,7 @@ function backdrops() {
         const f2 = assets.framePlace(assets.frames(bgKey)), own = f2.tex ? assets.ownTexture(f2.tex) : null, image = textureOf(f2.tex);
         if (!image) return [[0, 0, 0, 0], [1, 1, 0, 0], null];
         const tw = own?.width ?? assets.size, th = own?.height ?? assets.size;
-        const rect3 = [f2.x / tw, f2.y / th, (f2.x + f2.w) / tw, (f2.y + f2.h) / th];
+        const rect4 = [f2.x / tw, f2.y / th, (f2.x + f2.w) / tw, (f2.y + f2.h) / th];
         const sw = bag.logicalWidth, sh = bag.logicalHeight, ia = f2.w / f2.h, sa = sw / sh;
         let sx = 1, sy = 1;
         if (bgFit === "cover") {
@@ -35258,7 +35263,7 @@ function backdrops() {
           if (ia > sa) sy = sa / ia;
           else sx = ia / sa;
         }
-        return [rect3, [sx, sy, (1 - sx) / 2, (1 - sy) / 2], image];
+        return [rect4, [sx, sy, (1 - sx) / 2, (1 - sy) / 2], image];
       };
       const BLIT = (
         /* wgsl */
@@ -35292,7 +35297,7 @@ ${DITHER}
         }
         const bag = ctx.backend["webgpu"];
         if (!bag) return;
-        const [rect3, fit, image] = bgUniforms(bag, (tex) => bag.textureOf ? bag.textureOf(tex) : tex ? null : bag.atlas), hasBg = image !== null;
+        const [rect4, fit, image] = bgUniforms(bag, (tex) => bag.textureOf ? bag.textureOf(tex) : tex ? null : bag.atlas), hasBg = image !== null;
         if (!stack.length && !hasBg) return;
         if (!blank) blank = bag.device.createTexture({ size: [1, 1], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING }).createView();
         const bgView = image ?? blank;
@@ -35302,7 +35307,7 @@ ${DITHER}
             blitPipe = bag.device.createRenderPipeline({ layout: "auto", vertex: { module: mod, entryPoint: "vs" }, fragment: { module: mod, entryPoint: "fs", targets: [{ format: bag.format, blend: { color: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" }, alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" } } }] }, primitive: { topology: "triangle-list" } });
             blitUni = bag.device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
           }
-          bag.device.queue.writeBuffer(blitUni, 0, new Float32Array([...rect3, ...fit]));
+          bag.device.queue.writeBuffer(blitUni, 0, new Float32Array([...rect4, ...fit]));
           const bind = bag.device.createBindGroup({ layout: blitPipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: blitUni } }, { binding: 1, resource: bgView }, { binding: 2, resource: bag.sampler }] });
           const pass = bag.encoder.beginRenderPass({ colorAttachments: [{ view: bag.view, loadOp: "load", storeOp: "store" }] });
           pass.setPipeline(blitPipe);
@@ -35326,7 +35331,7 @@ ${DITHER}
           data.set(live.colors.subarray(8), 48);
           data.set([cam.x - vw / 2, cam.y - vh / 2, vw, vh], 16);
           data.set([time + live.offset, bag.logicalWidth, bag.logicalHeight, hasBg ? 1 : 0], 20);
-          data.set(rect3, 24);
+          data.set(rect4, 24);
           data.set(fit, 28);
           data.set([k.screen.cssScale ?? 1, k.screen.cssScale ?? 1, 0, 0], 32);
           data.set(pointer2, 44);
@@ -35593,13 +35598,13 @@ function renderTexture() {
 
 // game/node_modules/@phaser-ae/particle-textures/dist/index.js
 var PARTICLE_TEX_KINDS = ["disc", "soft", "flare", "ring", "star", "spark", "petal", "square", "pixel", "smoke"];
-var paint = (kind, S7) => {
-  const c = new OffscreenCanvas(S7, S7), g = c.getContext("2d"), h = S7 / 2;
+var paint = (kind, S8) => {
+  const c = new OffscreenCanvas(S8, S8), g = c.getContext("2d"), h = S8 / 2;
   const radial = (stops, r = h) => {
     const gr = g.createRadialGradient(h, h, 0, h, h, r);
     for (const [t2, col] of stops) gr.addColorStop(t2, col);
     g.fillStyle = gr;
-    g.fillRect(0, 0, S7, S7);
+    g.fillRect(0, 0, S8, S8);
   };
   switch (kind) {
     case "disc":
@@ -35621,7 +35626,7 @@ var paint = (kind, S7) => {
           gr.addColorStop(0, "rgba(0,0,0,0.35)");
           gr.addColorStop(1, "rgba(0,0,0,0)");
           g.fillStyle = gr;
-          g.fillRect(0, 0, S7, S7);
+          g.fillRect(0, 0, S8, S8);
         }
         g.globalCompositeOperation = "source-over";
       }
@@ -35639,7 +35644,7 @@ var paint = (kind, S7) => {
           gr.addColorStop(0.5, "rgba(255,255,255,0.9)");
           gr.addColorStop(1, "rgba(255,255,255,0)");
           g.fillStyle = gr;
-          g.fillRect(-h, -S7 * 0.02, S7, S7 * 0.04);
+          g.fillRect(-h, -S8 * 0.02, S8, S8 * 0.04);
           g.restore();
         }
         g.globalCompositeOperation = "source-over";
@@ -35661,29 +35666,29 @@ var paint = (kind, S7) => {
       break;
     }
     case "spark": {
-      const gr = g.createLinearGradient(0, h, S7, h);
+      const gr = g.createLinearGradient(0, h, S8, h);
       gr.addColorStop(0, "rgba(255,255,255,0)");
       gr.addColorStop(0.5, "rgba(255,255,255,1)");
       gr.addColorStop(1, "rgba(255,255,255,0)");
       g.fillStyle = gr;
       g.beginPath();
-      g.ellipse(h, h, h * 0.98, S7 * 0.06, 0, 0, deterministicMath.PI * 2);
+      g.ellipse(h, h, h * 0.98, S8 * 0.06, 0, 0, deterministicMath.PI * 2);
       g.fill();
       break;
     }
     case "petal": {
       g.fillStyle = "#fff";
       g.beginPath();
-      g.moveTo(h, S7 * 0.08);
-      g.bezierCurveTo(S7 * 0.95, S7 * 0.2, S7 * 0.9, S7 * 0.75, h, S7 * 0.94);
-      g.bezierCurveTo(S7 * 0.1, S7 * 0.75, S7 * 0.05, S7 * 0.2, h, S7 * 0.08);
+      g.moveTo(h, S8 * 0.08);
+      g.bezierCurveTo(S8 * 0.95, S8 * 0.2, S8 * 0.9, S8 * 0.75, h, S8 * 0.94);
+      g.bezierCurveTo(S8 * 0.1, S8 * 0.75, S8 * 0.05, S8 * 0.2, h, S8 * 0.08);
       g.closePath();
       g.fill();
       g.globalCompositeOperation = "destination-out";
       g.beginPath();
-      g.moveTo(h, S7 * 0.94);
-      g.lineTo(h - S7 * 0.07, S7 * 0.78);
-      g.lineTo(h + S7 * 0.07, S7 * 0.78);
+      g.moveTo(h, S8 * 0.94);
+      g.lineTo(h - S8 * 0.07, S8 * 0.78);
+      g.lineTo(h + S8 * 0.07, S8 * 0.78);
       g.closePath();
       g.fill();
       g.globalCompositeOperation = "source-over";
@@ -35691,21 +35696,21 @@ var paint = (kind, S7) => {
     }
     case "square":
       g.fillStyle = "#fff";
-      g.fillRect(S7 * 0.1, S7 * 0.1, S7 * 0.8, S7 * 0.8);
+      g.fillRect(S8 * 0.1, S8 * 0.1, S8 * 0.8, S8 * 0.8);
       break;
     case "pixel":
       g.fillStyle = "#fff";
-      g.fillRect(0, 0, S7, S7);
+      g.fillRect(0, 0, S8, S8);
       break;
   }
   return c;
 };
 function particleTextures(opts = {}) {
-  const S7 = deterministicMath.max(8, deterministicMath.floor(opts.size ?? 64));
+  const S8 = deterministicMath.max(8, deterministicMath.floor(opts.size ?? 64));
   return { id: "particle-textures", attach(k) {
     const can = typeof OffscreenCanvas !== "undefined";
     for (const kind of PARTICLE_TEX_KINDS) {
-      const sz = kind === "pixel" ? 4 : S7;
+      const sz = kind === "pixel" ? 4 : S8;
       k.assets.addStrip(`particle:${kind}`, can ? paint(kind, sz) : null, sz, sz, 1);
     }
     return {};
@@ -35981,38 +35986,38 @@ var pip = (p, x, y) => {
   }
   return inside;
 };
-function randomPoint(s, rng2, out = { x: 0, y: 0 }) {
+function randomPoint(s, rng3, out = { x: 0, y: 0 }) {
   switch (s.kind) {
     case "circle": {
-      const a = rng2.between(0, TAU3), r = deterministicMath.sqrt(rng2.next()) * s.r;
+      const a = rng3.between(0, TAU3), r = deterministicMath.sqrt(rng3.next()) * s.r;
       out.x = s.x + deterministicMath.cos(a) * r;
       out.y = s.y + deterministicMath.sin(a) * r;
       return out;
     }
     case "ring": {
-      const a = rng2.between(0, TAU3), r = deterministicMath.sqrt(rng2.between(s.inner * s.inner, s.r * s.r));
+      const a = rng3.between(0, TAU3), r = deterministicMath.sqrt(rng3.between(s.inner * s.inner, s.r * s.r));
       out.x = s.x + deterministicMath.cos(a) * r;
       out.y = s.y + deterministicMath.sin(a) * r;
       return out;
     }
     case "sector": {
-      const a = rng2.between(s.start, s.end) * D2R, r = deterministicMath.sqrt(rng2.next()) * s.r;
+      const a = rng3.between(s.start, s.end) * D2R, r = deterministicMath.sqrt(rng3.next()) * s.r;
       out.x = s.x + deterministicMath.cos(a) * r;
       out.y = s.y + deterministicMath.sin(a) * r;
       return out;
     }
     case "ellipse": {
-      const a = rng2.between(0, TAU3), r = deterministicMath.sqrt(rng2.next());
+      const a = rng3.between(0, TAU3), r = deterministicMath.sqrt(rng3.next());
       out.x = s.x + deterministicMath.cos(a) * s.rx * r;
       out.y = s.y + deterministicMath.sin(a) * s.ry * r;
       return out;
     }
     case "rect":
-      out.x = rng2.between(s.x, s.x + s.w);
-      out.y = rng2.between(s.y, s.y + s.h);
+      out.x = rng3.between(s.x, s.x + s.w);
+      out.y = rng3.between(s.y, s.y + s.h);
       return out;
     case "triangle": {
-      let u = rng2.next(), v = rng2.next();
+      let u = rng3.next(), v = rng3.next();
       if (u + v > 1) {
         u = 1 - u;
         v = 1 - v;
@@ -36023,17 +36028,17 @@ function randomPoint(s, rng2, out = { x: 0, y: 0 }) {
     }
     case "polygon":
     case "spline": {
-      if (s.kind === "spline" && !s.closed) return pointAt(s, rng2.next(), out);
+      if (s.kind === "spline" && !s.closed) return pointAt(s, rng3.next(), out);
       const b = bounds(s);
       for (let i = 0; i < 64; i++) {
-        out.x = rng2.between(b.x, b.x + b.w);
-        out.y = rng2.between(b.y, b.y + b.h);
+        out.x = rng3.between(b.x, b.x + b.w);
+        out.y = rng3.between(b.y, b.y + b.h);
         if (contains(s, out.x, out.y)) return out;
       }
-      return pointAt(s, rng2.next(), out);
+      return pointAt(s, rng3.next(), out);
     }
     default:
-      return pointAt(s, rng2.next(), out);
+      return pointAt(s, rng3.next(), out);
   }
 }
 function bounds(s) {
@@ -36095,13 +36100,13 @@ function compile(op, key) {
   if (typeof op === "number") return { emit: () => op, update: null, callback: false };
   if (Array.isArray(op)) {
     const [a, b] = op;
-    return { emit: (rng2) => rng2.between(a, b), update: null, callback: false };
+    return { emit: (rng3) => rng3.between(a, b), update: null, callback: false };
   }
   const o = op;
   if ("random" in o && Array.isArray(o.random)) {
     const list2 = o.random;
     if (!list2.length) throw new Error(`particles-2d: ${key}: random list is empty`);
-    return { emit: (rng2) => rng2.pick(list2), update: null, callback: false };
+    return { emit: (rng3) => rng3.pick(list2), update: null, callback: false };
   }
   if ("onEmit" in o) {
     const upd = o.onUpdate;
@@ -36128,14 +36133,14 @@ function compile(op, key) {
   }
   if ("start" in o) {
     const e = ease(o.ease ?? "linear"), tab = table(e), rnd = !!o.random;
-    return { emit: (rng2, _, __, out) => {
+    return { emit: (rng3, _, __, out) => {
       out.end = o.end;
-      return rnd ? rng2.between(o.start, o.end) : o.start;
+      return rnd ? rng3.between(o.start, o.end) : o.start;
     }, update: (t2, start, end) => start + (end - start) * lookup(tab, t2), callback: false };
   }
   if ("min" in o) {
     const int = !!o.int;
-    return { emit: (rng2) => int ? rng2.int(o.min, o.max) : rng2.between(o.min, o.max), update: null, callback: false };
+    return { emit: (rng3) => int ? rng3.int(o.min, o.max) : rng3.between(o.min, o.max), update: null, callback: false };
   }
   throw new Error(`particles-2d: ${key}: not an op (${JSON.stringify(op)})`);
 }
@@ -36179,8 +36184,8 @@ function compileColor(op, key) {
   if ("random" in o2) {
     const cs = o2.random.map(hex2);
     if (!cs.length) throw new Error(`particles-2d: ${key}: random list is empty`);
-    return { emit: (rng2, out, o) => {
-      const c = rng2.pick(cs);
+    return { emit: (rng3, out, o) => {
+      const c = rng3.pick(cs);
       out[o] = c[0];
       out[o + 1] = c[1];
       out[o + 2] = c[2];
@@ -36196,8 +36201,8 @@ function compileColor(op, key) {
   }
   if ("min" in o2) {
     const a = hex2(o2.min), b = hex2(o2.max);
-    return { emit: (rng2, out, o) => {
-      const k = rng2.next();
+    return { emit: (rng3, out, o) => {
+      const k = rng3.next();
       out[o] = a[0] + (b[0] - a[0]) * k;
       out[o + 1] = a[1] + (b[1] - a[1]) * k;
       out[o + 2] = a[2] + (b[2] - a[2]) * k;
@@ -36254,10 +36259,10 @@ function norm(s) {
   }
 }
 var asFrame = (s) => s.frame ?? null;
-function randomPoint2(s, rng2, out) {
+function randomPoint2(s, rng3, out) {
   const f2 = asFrame(s);
   if (f2) {
-    const t2 = rng2.between(0, 2 * (f2.w + f2.h));
+    const t2 = rng3.between(0, 2 * (f2.w + f2.h));
     let px, py, nx = 0, ny = 0;
     if (t2 < f2.w) {
       px = f2.x + t2;
@@ -36276,12 +36281,12 @@ function randomPoint2(s, rng2, out) {
       py = f2.y + f2.h - (t2 - 2 * f2.w - f2.h);
       nx = -1;
     }
-    const d = rng2.between(0, f2.inner);
+    const d = rng3.between(0, f2.inner);
     out[0] = px - nx * d;
     out[1] = py - ny * d;
     return;
   }
-  const p = randomPoint(s, rng2);
+  const p = randomPoint(s, rng3);
   out[0] = p.x;
   out[1] = p.y;
 }
@@ -36392,8 +36397,8 @@ var vnoise = (x, y) => {
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 };
 var Emitter = class _Emitter {
-  constructor(cfg, rng2, assets, h, sys) {
-    this.rng = rng2;
+  constructor(cfg, rng3, assets, h, sys) {
+    this.rng = rng3;
     this.assets = assets;
     this.h = h;
     this.sys = sys;
@@ -36703,10 +36708,10 @@ var Emitter = class _Emitter {
       if (this.stopAfter && this.emitted >= this.stopAfter) return;
       if (this.n >= this.cap) this.alloc(deterministicMath.min(this.max, this.cap * 2), this.n);
       const i = this.n++, index = this.emitted++;
-      const rng2 = this.rng;
+      const rng3 = this.rng;
       this.sys.live++;
       this.idx[i] = index;
-      this.seed[i] = rng2.next();
+      this.seed[i] = rng3.next();
       this.sub[i] = 0;
       const ends = this.pos;
       const v = this.callbacks ? this.view : null;
@@ -36739,7 +36744,7 @@ var Emitter = class _Emitter {
             z.i = deterministicMath.min(1, z.qty - 1);
           }
         } else {
-          randomPoint2(z.shape, rng2, this.pos);
+          randomPoint2(z.shape, rng3, this.pos);
           ox = this.pos[0];
           oy = this.pos[1];
         }
@@ -36753,7 +36758,7 @@ var Emitter = class _Emitter {
         }
         const key = LIFE_KEYS[j], op = this.ops.get(key);
         ends.end = NaN;
-        const s = op.emit(rng2, index, v, ends);
+        const s = op.emit(rng3, index, v, ends);
         this.k0[L0 + j] = s;
         this.k1[L0 + j] = Number.isNaN(ends.end) ? s : ends.end;
       }
@@ -36773,7 +36778,7 @@ var Emitter = class _Emitter {
       }
       let vx, vy;
       if (c.radial !== false) {
-        const sp = this.opV("speed", index, v), aim = this.aim, a = ((aim ? aim.min + (aim.max - aim.min) * rng2.next() : this.opV("angle", index, v)) + (this.rotation ?? 0)) * D2R2;
+        const sp = this.opV("speed", index, v), aim = this.aim, a = ((aim ? aim.min + (aim.max - aim.min) * rng3.next() : this.opV("angle", index, v)) + (this.rotation ?? 0)) * D2R2;
         vx = deterministicMath.cos(a) * sp;
         vy = deterministicMath.sin(a) * sp;
       } else {
@@ -36814,15 +36819,15 @@ var Emitter = class _Emitter {
         this.k0[L52 + 8] = this.k0[L52 + 8] + inh.rot;
         this.k1[L52 + 8] = this.k1[L52 + 8] + inh.rot;
       }
-      this.color.emit(rng2, this.rgb, i * 3);
+      this.color.emit(rng3, this.rgb, i * 3);
       if (this.tintOp) {
-        this.tintOp.emit(rng2, tmp3, 0);
+        this.tintOp.emit(rng3, tmp3, 0);
         for (let ch = 0; ch < 3; ch++) this.rgb[i * 3 + ch] = this.rgb[i * 3 + ch] * tmp3[ch] / 255;
       }
       if (inh?.rgb) for (let ch = 0; ch < 3; ch++) this.rgb[i * 3 + ch] = inh.rgb[ch];
       if (c.hue) {
         const hsv2 = rgbToHsv(this.rgb[i * 3], this.rgb[i * 3 + 1], this.rgb[i * 3 + 2]);
-        hsv2[0] = (hsv2[0] + rng2.between(-c.hue, c.hue) / 360 + 1) % 1;
+        hsv2[0] = (hsv2[0] + rng3.between(-c.hue, c.hue) / 360 + 1) % 1;
         const back = hsvToRgb(hsv2[0], hsv2[1], hsv2[2]);
         this.rgb[i * 3] = back[0];
         this.rgb[i * 3 + 1] = back[1];
@@ -36834,7 +36839,7 @@ var Emitter = class _Emitter {
       } else if (this.frameCycle) {
         this.frame[i] = this.frames[deterministicMath.floor(this.frameCounter / this.frameQty) % this.frames.length];
         this.frameCounter++;
-      } else this.frame[i] = this.frames.length === 1 ? this.frames[0] : rng2.pick(this.frames);
+      } else this.frame[i] = this.frames.length === 1 ? this.frames[0] : rng3.pick(this.frames);
       if (c.onEmit) {
         this.fillView(i);
         c.onEmit(this.view);
@@ -37243,10 +37248,10 @@ var Emitter = class _Emitter {
       if (this.delay[i] > 0) continue;
       const life = this.life[i], age = deterministicMath.min(this.age[i] + alpha * dt * this.timeScale, life), t2 = age / life;
       const x = this.px[i] + (this.x[i] - this.px[i]) * alpha + ox, y = this.py[i] + (this.y[i] - this.py[i]) * alpha + oy;
-      const fr2 = this.frame[i], rect3 = this.sys.assets.framePlace(fr2), size = this.size[i];
-      const base2 = size > 0 ? size / deterministicMath.max(rect3.w, rect3.h) : 1;
+      const fr2 = this.frame[i], rect4 = this.sys.assets.framePlace(fr2), size = this.size[i];
+      const base2 = size > 0 ? size / deterministicMath.max(rect4.w, rect4.h) : 1;
       let sx = this.lifeVal(i, 5, t2) * base2 * this.smx[i], sy = this.lifeVal(i, 6, t2) * base2 * this.smy[i];
-      const w = rect3.w * sx, h = rect3.h * sy, r = deterministicMath.max(deterministicMath.abs(w), deterministicMath.abs(h));
+      const w = rect4.w * sx, h = rect4.h * sy, r = deterministicMath.max(deterministicMath.abs(w), deterministicMath.abs(h));
       if (x + r < view.x || x - r > view.x + view.w || y + r < view.y || y - r > view.y + view.h) continue;
       let rot = this.lifeVal(i, 8, t2) + this.spin[i] * age;
       if (c.alignToVelocity || c.stretch) {
@@ -37275,7 +37280,7 @@ var Emitter = class _Emitter {
         B = this.rgb[i * 3 + 2];
       }
       const tint2 = ((R & 255) << 24 | (G & 255) << 16 | (B & 255) << 8 | 255) >>> 0;
-      out.add(x, y, rect3.w, rect3.h, fr2, tint2, rot * D2R2, sx, sy, a, blend2);
+      out.add(x, y, rect4.w, rect4.h, fr2, tint2, rot * D2R2, sx, sy, a, blend2);
     }
     void tmp;
   }
@@ -37388,8 +37393,8 @@ function particles2d(opts = {}) {
       };
       const spawnEmitter = (cfg) => {
         const h = k.roster.spawn({ id: "emitter", owner: "particles-2d", tags: ["particle-emitter"], x: cfg.x ?? cfg.follow?.x ?? 0, y: cfg.y ?? cfg.follow?.y ?? 0, ...cfg.layer ? { layer: cfg.layer } : {}, z: cfg.z ?? 0, width: 1, height: 1, visible: true });
-        const rng2 = cfg.seed !== void 0 ? k.rng.fork(`particles:${cfg.seed}`) : k.rng.fork(`particles:${h.id}`);
-        const em = new Emitter(cfg, rng2, sys.assets, h, sys);
+        const rng3 = cfg.seed !== void 0 ? k.rng.fork(`particles:${cfg.seed}`) : k.rng.fork(`particles:${h.id}`);
+        const em = new Emitter(cfg, rng3, sys.assets, h, sys);
         emitters.set(h, em);
         h.emitter = em;
         if (cfg.follow) {
@@ -37662,7 +37667,7 @@ function feel(options = {}) {
   return {
     id: "feel",
     attach(k) {
-      const rng2 = k.rng.fork("feel");
+      const rng3 = k.rng.fork("feel");
       const jitter = () => {
         let from = [0, 0], to = [0, 0], phase = 1;
         return {
@@ -37672,11 +37677,11 @@ function feel(options = {}) {
             phase = 1;
           },
           next(dt, frequency) {
-            if (frequency <= 0) return [rng2.next() * 2 - 1, rng2.next() * 2 - 1];
+            if (frequency <= 0) return [rng3.next() * 2 - 1, rng3.next() * 2 - 1];
             phase += dt * frequency;
             if (phase >= 1) {
-              from = phase >= 2 ? [rng2.next() * 2 - 1, rng2.next() * 2 - 1] : to;
-              to = [rng2.next() * 2 - 1, rng2.next() * 2 - 1];
+              from = phase >= 2 ? [rng3.next() * 2 - 1, rng3.next() * 2 - 1] : to;
+              to = [rng3.next() * 2 - 1, rng3.next() * 2 - 1];
               phase %= 1;
             }
             return [from[0] + (to[0] - from[0]) * phase, from[1] + (to[1] - from[1]) * phase];
@@ -37751,23 +37756,23 @@ function feel(options = {}) {
               if (shakeOpts.axis !== "x") y += jy * shakePower * f2;
             }
           }
-          let roll = 0;
-          if (shaking && shakeOpts.roll > 0) roll += rollJitter.next(dt, shakeOpts.frequency)[0] * shakeOpts.roll * strength(shakeOpts.decay, deterministicMath.max(0, shakeLeft / shakeTotal));
+          let roll2 = 0;
+          if (shaking && shakeOpts.roll > 0) roll2 += rollJitter.next(dt, shakeOpts.frequency)[0] * shakeOpts.roll * strength(shakeOpts.decay, deterministicMath.max(0, shakeLeft / shakeTotal));
           if (traumatic) {
             const p = traumaPower * deterministicMath.pow(trauma, traumaExponent), [jx, jy] = traumaJitter.next(dt, traumaFrequency);
             x += jx * p;
             y += jy * p;
-            if (traumaRoll > 0) roll += rollJitter.next(dt, traumaFrequency)[1] * traumaRoll * deterministicMath.pow(trauma, traumaExponent);
+            if (traumaRoll > 0) roll2 += rollJitter.next(dt, traumaFrequency)[1] * traumaRoll * deterministicMath.pow(trauma, traumaExponent);
             trauma = deterministicMath.max(0, trauma - traumaDecay * dt);
           }
           if (shakeLeft <= 0 && trauma <= 0) {
             x = 0;
             y = 0;
-            roll = 0;
+            roll2 = 0;
           }
           k.camera.shakeX = x;
           k.camera.shakeY = y;
-          if (roll !== 0 || rollFx) setRoll(roll * deterministicMath.PI / 180);
+          if (roll2 !== 0 || rollFx) setRoll(roll2 * deterministicMath.PI / 180);
         }
         if (punchLeft > 0) {
           punchLeft -= dt;
@@ -37824,14 +37829,14 @@ function feel(options = {}) {
         shake(power = 6, duration = 0.3, opts = {}) {
           if (shakeLeft > 0 && shakeNow() > power) return;
           const decay = opts.decay ?? shakeDecay, frequency = opts.frequency ?? 0;
-          const roll = opts.roll ?? 0;
-          if (!DECAYS.includes(decay) || !(frequency >= 0 && frequency <= 120) || opts.angle !== void 0 && !Number.isFinite(opts.angle) || !(roll >= 0 && roll <= 30)) {
+          const roll2 = opts.roll ?? 0;
+          if (!DECAYS.includes(decay) || !(frequency >= 0 && frequency <= 120) || opts.angle !== void 0 && !Number.isFinite(opts.angle) || !(roll2 >= 0 && roll2 <= 30)) {
             if (k.dev) throw new Error("feel: shake options need decay linear|quadratic|none, frequency 0 to 120, a finite angle and a roll of 0 to 30 degrees");
             return;
           }
           shakePower = power;
           shakeLeft = shakeTotal = duration;
-          shakeOpts = { axis: opts.axis ?? "both", angle: opts.angle ?? null, decay, frequency, roll };
+          shakeOpts = { axis: opts.axis ?? "both", angle: opts.angle ?? null, decay, frequency, roll: roll2 };
           shakeJitter.reset();
         },
         addTrauma,
@@ -38516,7 +38521,7 @@ function uiSkins() {
       }
       return m;
     };
-    const ui2 = () => k.registry.get("ui", "ui").api;
+    const ui3 = () => k.registry.get("ui", "ui").api;
     const api = {
       get materials() {
         return k.registry.list("ui-skin").map((d) => d.name);
@@ -38527,8 +38532,8 @@ function uiSkins() {
       },
       use(spec) {
         const def = api.make(spec);
-        ui2().defineTheme(def);
-        ui2().theme = def.name;
+        ui3().defineTheme(def);
+        ui3().theme = def.name;
         return def.name;
       },
       style(name, color2, overrides) {
@@ -41037,6 +41042,48 @@ var T2 = {
   "confess.press-date": ["An old credential... it worked last time.", "Una credencial vieja... la otra vez me sirvi\xF3."],
   "confess.city": ["Forged? It cost me a lot of money!", "\xBFTrucho? \xA1Me sali\xF3 un mont\xF3n de plata!"],
   "confess.section": ["ESTE is closed? But my friends are there!", "\xBFESTE est\xE1 cerrado? \xA1Pero mis amigos est\xE1n ah\xED!"],
+  // El capo de la barra (capo.ts): the interface around Hooligan's lines (capoLines.ts); the flare rule is day 8's
+  "rule.flares": ["No flares or pyrotechnics past the gate.", "Prohibido entrar con bengalas o pirotecnia."],
+  "short.flares": ["Carrying a flare", "Entraba con bengala"],
+  "confess.flare": ["Alright, it's a flare. It's for the colour on the terrace, boss.", "Bueno, s\xED, es una bengala. Es para el color de la popular, jefe."],
+  "capo.title.note": ["WORD FROM EL TURCO", "MAND\xD3 A DECIR EL TURCO"],
+  "capo.title.window": ["EL TURCO, AT THE WINDOW", "EL TURCO, EN LA VENTANILLA"],
+  "capo.title.inspection": ["INSPECTION TODAY", "HOY HAY INSPECCI\xD3N"],
+  "capo.title.night": ["THE BARRA AND THE CLUB", "LA BARRA Y EL CLUB"],
+  "capo.title.epilogue": ["EPILOGUE: {title}", "EP\xCDLOGO: {title}"],
+  "capo.ok": ["Got it", "Entendido"],
+  "capo.next": ["Go on", "Segu\xED"],
+  "capo.from": ["El Turco:", "El Turco:"],
+  "capo.removed": ["Struck off: {what}", "Se borr\xF3: {what}"],
+  "capo.ledger": ["BARRA & CLUB", "BARRA Y CLUB"],
+  "capo.ledger.none": ["Quiet night.", "Noche tranquila."],
+  "capo.stamp.low": ["UNDER WATCH", "EN LA MIRA"],
+  "capo.stamp.mid": ["NOTED", "OBSERVADO"],
+  "capo.stamp.high": ["IN GOOD STANDING", "CONFORME"],
+  "capo.soplo": ["TIP-OFF: this one is carrying something forged", "SOPLO: este viene con algo trucho"],
+  "capo.caught": ["Let a barra man through", "Dejaste pasar a uno de la barra"],
+  "capo.caught.status": ["No warning: docked {pay} \xB7 {n}/{max}", "Sin advertencia: -{pay} \xB7 {n}/{max}"],
+  "capo.protected": ["Covered: a friend of the house", "Cubierto: amigo de la casa"],
+  "capo.radio.inspection": ["RADIO: Supervisor at the booth today. No warnings.", "RADIO: Hoy hay supervisor en la boleter\xEDa. Sin advertencias."],
+  // the booth upgrades shop (upgrades.ts; the item names, details and lines are Hooligan's, in upgradeLines.ts)
+  "shop.open": ["Open the shop", "Abrir la tienda"],
+  "shop.close": ["Close", "Cerrar"],
+  "shop.buy": ["Buy \xB7 {n}", "Comprar \xB7 {n}"],
+  "shop.hint": ["Hover, focus or tap an upgrade to see what it does.", "Pas\xE1 el cursor, enfoc\xE1 o toc\xE1 una mejora para ver qu\xE9 hace."],
+  "shop.bark": ["You: {line}", "Vos: {line}"],
+  "shop.wink": ["He winked at the photo: one of the muchachos", "Le gui\xF1\xF3 a la foto: es de los muchachos"],
+  "shop.wink.tag": ["MUCHACHO", "MUCHACHO"],
+  "shop.confessed": ["He confessed: {rule}. Stamp DENIED (it pays {n}).", "Confes\xF3: {rule}. Sell\xE1 RECHAZADO (paga {n})."],
+  "shop.confessed.tag": ["CONFESSED", "CONFES\xD3"],
+  "shop.ledger.cancelled": ["cancelled", "anulada"],
+  "up.faster-stamp.detail": [
+    "What it does: the stamp comes down three times faster, and the fan slides on by himself as soon as he is stamped.\nCosts 40 \xB7 From night 1 \xB7 Permanent.",
+    "Qu\xE9 hace: el sello baja tres veces m\xE1s r\xE1pido, y el hincha sigue de largo solo apenas lo sell\xE1s.\nCuesta 40 \xB7 Desde la noche 1 \xB7 Es para siempre."
+  ],
+  "up.desk-lamp.detail": [
+    "What it does: the lamp lights up what is faint on the papers (a hidden crest or badge) so you can read it without questioning the fan.\nCosts 50 \xB7 From night 1 \xB7 Permanent.",
+    "Qu\xE9 hace: la l\xE1mpara ilumina lo que viene borroso en los papeles (un escudo o una insignia escondidos) y lo le\xE9s sin interrogar al hincha.\nCuesta 50 \xB7 Desde la noche 1 \xB7 Es para siempre."
+  ],
   "confess.ticket-crest": ["A crest is a crest... it was cheaper!", "Un escudo es un escudo... \xA1me sali\xF3 m\xE1s barato!"],
   "confess.rival": ["Fine! I came for the other side!", "\xA1Bueno, s\xED! \xA1Soy de la otra hinchada!"]
 };
@@ -41158,13 +41205,13 @@ function setHomeClub(slug2) {
 }
 var FIXTURES = [];
 var FICTION_FIXTURES = ["verdinegro", "naranja", "rojinegro", "granate", "aurinegro", "verdinegro", "naranja", "rojinegro"];
-function drawFixtures(shuffle) {
+function drawFixtures(shuffle2) {
   if (!REAL_CLUBS) {
     FIXTURES = FICTION_FIXTURES;
     return FIXTURES;
   }
   const rival = rivalOf(homeNow.slug).slug;
-  const pool = shuffle(CLUB_DATA.filter((c) => c.slug !== homeNow.slug && c.slug !== rival).map((c) => c.slug));
+  const pool = shuffle2(CLUB_DATA.filter((c) => c.slug !== homeNow.slug && c.slug !== rival).map((c) => c.slug));
   FIXTURES = [...pool.slice(0, 7), rival];
   return FIXTURES;
 }
@@ -41183,7 +41230,8 @@ var TABS = [
   { title: "VIP", color: "#f0c040", rules: ["guest-list"] },
   { title: "PRESS", color: "#6a96ec", rules: ["press-list"] },
   { title: "FORGERY", color: "#c890ec", rules: ["city-ban"] },
-  { title: "FINAL", color: "#f09a48", rules: ["sections"] }
+  { title: "FINAL", color: "#f09a48", rules: ["sections", "flares"] }
+  // flares: El Turco's derby job (capo.ts)
 ];
 var opponentId = (d) => FIXTURES[d - 1] ?? FICTION_FIXTURES[d - 1];
 var GATES = [["A", "B", "C", "D"], ["A", "C"], ["B", "C"], ["A", "B"], ["C", "D"], ["A", "D"], ["B", "D"], ["A", "C"]];
@@ -41447,6 +41495,764 @@ function clubTinted(name, a, b) {
   return c;
 }
 
+// game/capoLines.ts
+var CAPO_LINES = {
+  "capo.intro": [["Evening. I'm El Turco. I sent word because I hear there's a new ticket booth guy who actually looks at the papers. I'm not asking for anything fancy: when you clock one of mine, you give him a hand. A favor among people from the same house. The ones I like eat chorip\xE1n. The ones I don't... well. Better you stay on my good side, we clear?"], ["Buenas. Soy El Turco. Mand\xE9 a decir porque me contaron que en la boleter\xEDa hay un pibe nuevo que mira los papeles de verdad. Yo no te pido nada raro: cuando veas a alguno de los m\xEDos, le das una mano. Un favor entre gente de la casa. El que me cae bien, come chorip\xE1n. El que no... mejor que me caigas bien, \xBFestamos?"]],
+  "capo.request.day3": [["I'm sending you one of my muchachos today. You'll know him. If the paper doesn't add up, that's not your problem \u2014 it's a favor for me. Stamp him through and keep the line moving. I remember the ones who play along."], ["Hoy te mando un muchacho. Lo vas a reconocer. Si el papel no cierra, no es tu problema: es un favor m\xEDo. Sell\xE1lo y segu\xED con la fila, que yo me acuerdo de los piolas."]],
+  "capo.request.day4": [["Just one today, I'm not going to make your life difficult. Watch the line \u2014 sometimes they keep a low profile. You pretend you didn't see a thing, and we stay friends."], ["Hoy pasa uno solo, no te voy a complicar la vida. Mir\xE1 bien la fila, que a veces se disimulan. Vos hac\xE9 de cuenta que no viste nada y quedamos amigos."]],
+  "capo.request.day5.1": [["One of mine today. Easy, it's not the derby yet. If you bounce him, I'll hear about it before you finish your chorip\xE1n."], ["Hoy va uno. Tranquilo, no es el cl\xE1sico todav\xEDa. Si lo rebot\xE1s, yo me entero antes que termines el chorip\xE1n."]],
+  "capo.request.day5.2": [["Two of mine today. Easy, it's not the derby yet. If you bounce them, I'll hear about it before you finish your chorip\xE1n."], ["Hoy van dos. Tranquilo, no es el cl\xE1sico todav\xEDa. Si los rebot\xE1s, yo me entero antes que termines el chorip\xE1n."]],
+  "capo.request.day6.1": [["Listen, one of mine is walking through today. The cops have their noses out, so don't make a scene. You let him through and that's that \u2014 like nothing happened."], ["Mir\xE1, hoy camina uno de los m\xEDos. La cana anda con olfato, as\xED que no hagas teatro. Lo dej\xE1s pasar y listo, como si nada."]],
+  "capo.request.day6.2": [["Listen, two of mine are walking through today. The cops have their noses out, so don't make a scene. You let them through and that's that \u2014 like nothing happened."], ["Mir\xE1, hoy caminan dos de los m\xEDos. La cana anda con olfato, as\xED que no hagas teatro. Los dej\xE1s pasar y listo, como si nada."]],
+  "capo.request.day7.2": [["Tomorrow's going to be ugly. Today I need two. They're family. If the ticket booth gets stingy, the terrace gets ugly, and that's in nobody's interest."], ["Ma\xF1ana es jodido, hoy te pido dos. Son de la casa. Si la boleter\xEDa se pone ortiva, la tribuna se pone fea, y a nadie le conviene."]],
+  "capo.request.day7.3": [["Tomorrow's going to be ugly. Today I need three. They're family. If the ticket booth gets stingy, the terrace gets ugly, and that's in nobody's interest."], ["Ma\xF1ana es jodido, hoy te pido tres. Son de la casa. Si la boleter\xEDa se pone ortiva, la tribuna se pone fea, y a nadie le conviene."]],
+  "capo.request.day8": [["It's derby day, pal. I'm sending you three, and they're carrying flares. Yes, you're going to see them. We need them on the terrace. You stamp, they go in, and afterwards we talk about respect. Don't let me down on a day like this."], ["Hoy es el cl\xE1sico, che. Te mando tres, y van con bengalas. S\xED, las vas a ver. Las necesitamos en la popular. Vos sell\xE1s, ellos entran, y despu\xE9s hablamos de respeto. No me fall\xE9s en un d\xEDa como hoy."]],
+  "muchacho.el-tano.window": [["Maestro, the DNI's a tad expired \u2014 I let the renewal slip. But you know me: I'm El Tano, same as always. One stamp and I won't trouble you again.", "Sorry, maestro, I was going to renew it this week. You know I never give you trouble. El Turco sends his regards, that's all."], ["Maestro, el DNI est\xE1 un toque vencido, se me pas\xF3 el tr\xE1mite. Pero usted me conoce: soy El Tano, el de siempre. Un sello y no lo jodo m\xE1s.", "Perdone, maestro, lo iba a renovar esta semana. Usted sabe que yo no le hago problema. El Turco manda recuerdos, nada m\xE1s."]],
+  "muchacho.el-tano.approved": [["Thank you, maestro. On the corner they'll hear there's a decent bloke in the ticket booth."], ["Gracias, maestro. En la esquina van a saber que en la boleter\xEDa hay un tipo decente."]],
+  "muchacho.el-tano.denied": [["Don't worry, maestro. I'll come by the corner tomorrow and we'll say hello, eh."], ["No se preocupe, maestro. Yo paso ma\xF1ana por la esquina y lo saludamos, eh."]],
+  "muchacho.chueco.window": [["I'm already through, pal, don't make me walk the long way round. I left the ticket behind, but El Turco told you about me, didn't he?", "Look, I talk, you stamp, yeah? If I stand here much longer the line backs up, and then they curse you out, not me."], ["Yo ya pas\xE9, flaco, no me hagas dar toda la vuelta. La entrada se me qued\xF3, pero El Turco te habl\xF3 de m\xED, \xBFo no?", "Mir\xE1, yo charlo y vos sell\xE1s, \xBFdale? Si me quedo ac\xE1 mucho, se arma fila y despu\xE9s te putean a vos, no a m\xED."]],
+  "muchacho.chueco.approved": [["There we go, nobody even noticed. I was already in; you just walked me through, heh."], ["Ah\xED est\xE1, ni se not\xF3. Yo ya estaba adentro, vos solo acompa\xF1aste, je."]],
+  "muchacho.chueco.denied": [["You're seriously leaving me outside with no ticket? Fine, pal \u2014 tell El Turco the ticket booth guy thought he was clever."], ["\xBFEn serio me vas a dejar afuera sin entrada? Bueno, che, avisale al Turco que el de la boleter\xEDa se hizo el vivo."]],
+  "muchacho.la-pulga.window": [["The crest came out a bit funny, didn't it? A cousin printed it. The joke is I get in anyway, haha. I'm La Pulga \u2014 don't leave me hanging.", "If this crest is forged, I'm the Pope of Rome. C'mon, Pulga in, Pulga out, nobody clocks it \u2014 and I'll even leave you a joke for the road."], ["El escudo qued\xF3 medio raro, \xBFno? Lo imprimi\xF3 un primo. El chiste es que entre igual, jajaja. Soy La Pulga, no me hagas quedar mal.", "Si este escudo es trucho, yo soy el Papa de Roma. Dale, Pulga entra y sale, no se nota, y encima te dejo un chiste para el camino."]],
+  "muchacho.la-pulga.approved": [["Nice one, legend! I'll tell the terrace the ticket booth guy's got a sense of humour \u2014 unlike the cops."], ["\xA1Bien ah\xED, crack! En la popular voy a decir que el de la boleter\xEDa tiene sentido del humor, no como los de la cana."]],
+  "muchacho.la-pulga.denied": [["Ah, you didn't like the joke. Fine, pal \u2014 tell El Turco the ticket booth guy woke up amargo today."], ["Ah, no te gust\xF3 el chiste. Bueno, che, avisale al Turco que hoy el de la boleter\xEDa se levant\xF3 amargo."]],
+  "muchacho.gordo-mario.window": [["The name isn't mine, it's the brother-in-law's, but the money is, you get me? I'm Gordo Mario. El Turco sent word. Here \u2014 and stamp it.", "The papers say somebody else, I know, don't make me read them. This envelope says \u201CGordo Mario goes in.\u201D It stays between us, and El Turco's pleased twice."], ["El nombre no es el m\xEDo, es del cu\xF1ado, pero la plata s\xED es m\xEDa, \xBFentend\xE9s? Soy Gordo Mario, El Turco te mand\xF3 a decir. Tom\xE1, y sell\xE1.", "El documento dice otra cosa, ya lo s\xE9, no me hagas leer. Este sobre dice \xABGordo Mario pasa\xBB. Queda entre nosotros, y El Turco se alegra dos veces."]],
+  "muchacho.gordo-mario.approved": [["That's how it's done, brother. It's not much, but it's honest... alright, it's not honest, but the Gordo gets in."], ["As\xED se hace, hermano. No es mucho, pero es honesto... bueno, no es honesto, pero entra el Gordo."]],
+  "muchacho.gordo-mario.denied": [["Not the envelope, not the favor? Pal, what a killjoy. El Turco doesn't ask twice \u2014 I'm telling you now."], ["\xBFNi el sobre ni el favor? Che, qu\xE9 ortiva. El Turco no pide dos veces, te lo dejo dicho."]],
+  "capo.night.high": [["Good work, kid. The ticket booth did right by us today. There's chorip\xE1n on this side if you want it, and the terrace has a good memory too, not only a bad one.", "I'm grateful. The muchachos got in and nobody got cute about it. Keep it up and you'll have friends on the terrace, which is no small thing."], ["Bien, pibe. Hoy se portaron los de la boleter\xEDa. Hay chorip\xE1n de este lado, si quer\xE9s, y la tribuna tiene memoria buena tambi\xE9n, no solo mala.", "Te lo agradezco. Los muchachos entraron y nadie se hizo el vivo. Segu\xED as\xED y vas a tener amigos en la popular, que no es poca cosa."]],
+  "capo.night.mid": [["Today was a draw. Some yes, some no. I'm not angry, but I'm not sending my regards to the family either. Tomorrow's another match.", "Middling, pal. You didn't shine and you didn't ruin my day. The tab's still open, that's all. Sleep easy... for now."], ["Hoy se empat\xF3. Unos s\xED, unos no. Yo no estoy enojado, pero tampoco te voy a mandar saludos a la familia. Ma\xF1ana es otro partido.", "Regular, che. Ni te luciste ni me cagaste el d\xEDa. La cuenta sigue abierta, nada m\xE1s. Dorm\xED tranquilo... por ahora."]],
+  "capo.night.low": [["Today the ticket booth thought it was clever. I don't raise my voice, I don't need to. Be careful where you leave your coat tomorrow, and maybe watch the road home. That's all.", "The muchachos were left outside, and I heard. I won't be rude on a scrap of paper. I'll just say the corner is ours. So is the memory."], ["Hoy te hiciste el vivo en la boleter\xEDa. Yo no grito, no hace falta. Fijate bien d\xF3nde dej\xE1s el abrigo ma\xF1ana, y and\xE1 mirando el camino a tu casa, nada m\xE1s.", "Los muchachos se quedaron afuera y yo me enter\xE9. No voy a ser grosero en un papelito. Solo te digo que la esquina es de nosotros, y la memoria tambi\xE9n."]],
+  "consequence.amenaza": [["On the ticket booth glass, someone wrote with a finger: \u201CEl Turco sends his regards.\u201D They didn't break anything. Yet."], ["En el vidrio de la boleter\xEDa alguien escribi\xF3, con el dedo: \xABEl Turco manda recuerdos.\xBB No rompieron nada. Todav\xEDa."]],
+  "consequence.vidrio-roto": [["The window was smashed in overnight. A brick, a scrap of paper: \u201CFavors come due.\u201D The repair comes out of your pocket."], ["Amaneci\xF3 la ventanilla hecha pelota. Un ladrillo, un papelito: \xABLos favores se pagan.\xBB La reparaci\xF3n te sale del bolsillo."]],
+  "consequence.impuesto-barra": [["A kid from the barra stopped by to \u201Ccollect the dues.\u201D Two nights, he said. \u201CFor the terrace expenses, pal. Everybody chips in.\u201D"], ["Pas\xF3 un pibe de la barra a \xABrecolectar la cuota\xBB. Dos noches, dijo. \xABPara los gastos de la popular, che. Todos colaboran.\xBB"]],
+  "consequence.fila-caliente": [["Tomorrow's line is going to be spicy: more people, more stories, and at least one smartass with a forged ticket. The terrace is in a mood."], ["La fila de ma\xF1ana viene caliente: m\xE1s gente, m\xE1s chamuyo, y por lo menos un vivo con la entrada trucha. La tribuna est\xE1 de mal humor."]],
+  "consequence.infiltrado": [["Tomorrow a visitor's going to slip in with papers that are almost perfect. If you stamp him through, the cops write you up on the spot. Somebody sent him as a reminder."], ["Ma\xF1ana se te cuela un visitante con los papeles casi perfectos. Si lo sell\xE1s, la cana te hace el acta ah\xED nom\xE1s. Alguien te lo mand\xF3 de recuerdo."]],
+  "consequence.soplo": [["One of the muchachos whispers in your ear: \u201CThe one in the red jacket's got a forged ticket.\u201D Then he melts back into the line, like nothing happened."], ["Un muchacho te tira un soplo al o\xEDdo: \xABEl de la campera roja trae la entrada trucha.\xBB Y se pierde en la fila, como si nada."]],
+  "consequence.proteccion": [["A folded scrap arrives: \u201CIf the cops come near you, mention you're a friend of the house. This one's on us.\u201D"], ["Te llega un papelito doblado: \xABSi la cana se te acerca, mencion\xE1 que sos amigo de la casa. Esta va por nosotros.\xBB"]],
+  "consequence.sobre": [["Under the shutter, an envelope with no name. Inside, ten coins and a napkin: \u201CChorip\xE1n for the family. El Turco.\u201D"], ["Debajo de la persiana, un sobre sin nombre. Adentro, diez monedas y una servilleta: \xABChorip\xE1n para la familia. El Turco.\xBB"]],
+  "consequence.olla-popular": [["They left an olla popular at your door, still warm. A note: \u201CLet the family eat. The terrace doesn't forget the ones who play along.\u201D"], ["En la puerta de tu casa dejaron una olla tapada, todav\xEDa caliente. Un recado: \xABQue coma la familia. La popular no olvida a los piolas.\xBB"]],
+  "consequence.multa": [["A club fine: \u201CIrregularities in access control.\u201D Ten coins lighter, and a signature that won't meet your eye."], ["Acta del club: \xABIrregularidades en el control de accesos.\xBB Diez monedas menos, y una firma que no te mira a los ojos."]],
+  "consequence.inspeccion": [["Internal notice: inspection tomorrow. A supervisor at the window, no warnings. Every mistake is a citation, and if one of the muchachos slips through, they'll catch you easier."], ["Aviso interno: ma\xF1ana hay inspecci\xF3n. Un supervisor en la ventanilla, sin advertencias. Cada error es acta, y si se te escapa un muchacho, te pescan m\xE1s f\xE1cil."]],
+  "consequence.sin-paga": [["The club docks the start of your shift: \u201CThe first five admissions will not be paid, pending observations.\u201D Welcome to the real job."], ["El club te descuenta el inicio del turno: \xABLos primeros cinco ingresos no se pagan, a cuenta de observaciones.\xBB Bienvenido al laburo de verdad."]],
+  "consequence.expediente": [["They opened a file on you. A citation that doesn't wipe, even if you play the saint tomorrow. \u201CLet the record show,\u201D the stamp says, and it stings worse than the fine."], ["Te abrieron un expediente. Un acta que no se borra, aunque ma\xF1ana seas un santo. \xABQueda constancia\xBB, dice el sello, y duele m\xE1s que la multa."]],
+  "consequence.bono-del-club": [["Club bonus: \u201CFor diligence at the ticket booth.\u201D Eight coins and a pat on the shoulder that, for once, isn't a threat."], ["Bono del club: \xABPor cumplimiento en boleter\xEDa.\xBB Ocho monedas y una palmada en el hombro que, por una vez, no es una amenaza."]],
+  "consequence.vista-gorda": [["The supervisor winks: \u201CTomorrow I'll give you one extra warning. Act like you don't know where it came from. Looking the other way, they call it.\u201D"], ["El supervisor te gui\xF1a un ojo: \xABMa\xF1ana te dejo una advertencia de m\xE1s. Hac\xE9 como que no sab\xE9s de d\xF3nde sale. Vista gorda, le dicen.\xBB"]],
+  "consequence.inspector-amigo": [["An inspector you know pulls a paper from the pile and makes it vanish. \u201CStop owing the cops, pal. This time it's for friendship.\u201D"], ["Un inspector conocido te saca un papel del mont\xF3n y lo hace desaparecer. \xABDej\xE1 de deberle a la cana, che. Esta vez va por la amistad.\xBB"]],
+  "police.caught": [["Is this the muchacho who \u201Cslipped past you\u201D? No warning. Citation, now \u2014 and tell your friend on the terrace the cops have a memory too.", "We saw that, ticket booth guy. Papers in order? No. A favor for the barra? Yes. Sign here, and don't play dumb."], ["\xBFEste es el muchacho que \xABse te pas\xF3\xBB? No hay advertencia. Acta ahora, y decile a tu amigo de la tribuna que la cana tambi\xE9n tiene memoria.", "Lo vimos, el de la boleter\xEDa. Papeles en regla, no. Favor de la barra, s\xED. Firm\xE1 ac\xE1, y no te hagas el boludo."]],
+  "police.inspection": [["Inspection \u2014 don't be nervous... or do. I'm here today, no warnings, and every mistake is a citation. Smile, it looks nice in the file photo."], ["Inspecci\xF3n, no te asustes... o s\xED. Hoy estoy ac\xE1, no hay advertencias, y cada error es acta. Sonre\xED, que te queda lindo en la foto del expediente."]],
+  "turco.day8": [["Evening. I'm El Turco, the one behind the notes. Today I didn't send word: I came myself. I've got three muchachos with flares for the terrace. You'll see them \u2014 the bulge is obvious. You stamp them, they go in, and this derby looks right. We clear?", "I didn't ask you a small favor on any old day. I asked you on derby day. Three flares, three stamps, and afterwards we talk like civilized people. If you let me down today, I don't need to spell it out, pal."], ["Buenas, soy El Turco, el de los papelitos. Hoy no mando a decir: vengo yo. Tengo tres muchachos con bengalas para la popular. Los vas a ver, el bulto se nota. Los sell\xE1s, entran, y este cl\xE1sico queda lindo. \xBFEstamos?", "No te ped\xED un favor chico un d\xEDa cualquiera, te lo ped\xED en el cl\xE1sico. Tres bengalas, tres sellos, y despu\xE9s hablamos como la gente. Si me fall\xE1s hoy, no hace falta que te lo explique, che."]],
+  "epilogue.intocable": [["The derby is over, and for once nobody is looking for you. On the terrace they leave you a chorip\xE1n and won't take your money, and at the club they sign your sheet with a rare smile, the kind you don't see in the ticket booth. El Turco sends word that you're untouchable, and the supervisor, who isn't stupid, pretends he didn't hear. You walk home down the usual street, and this time the corner says hello."], ["Termin\xF3 el cl\xE1sico y, por una vez, nadie te busca. En la popular te dejan el chorip\xE1n sin cobrar, y en el club te firman la planilla con una sonrisa rara, de las que no se ven en boleter\xEDa. El Turco manda a decir que sos intocable, y el supervisor, que no es tonto, hace de cuenta que no escuch\xF3. Te vas a tu casa por la calle de siempre, y la esquina, esta vez, te saluda."]],
+  "epilogue.respetado-en-la-tribuna": [["The terrace remembered your name. It isn't a round of applause: it's a seat on the terrace, a nickname they already gave you, and \u201Cthat's the ticket booth guy\u201D said with real respect. The club eyes you a little sideways, like they're not quite sure, but in the street the muchachos watch the road for you. El Turco doesn't owe you a favor: he counts you as one of his, which is something else, and a lot messier."], ["La tribuna se acord\xF3 de tu nombre. No es un aplauso: es un asiento en la popular, un apodo que ya te pusieron, y un \xABeste es el de la boleter\xEDa\xBB dicho con respeto de verdad. El club te mira medio de reojo, como quien no termina de confiar, pero en la calle los muchachos te cuidan el camino. El Turco no te debe un favor: te considera de los suyos, que es otra cosa, y m\xE1s jodida."]],
+  "epilogue.hombre-del-club": [["They called you \u201Ca man of the club\u201D in a note that smells of office and cold coffee. There's a bonus, a pat on the back, and a hint that if you keep this up they might even take you off the window. On the terrace, El Turco didn't curse you out: worse, he gave you silence. The muchachos walk past and don't look at you. You sleep easier about the cops, and a little lonelier when the drum starts up."], ["Te llamaron \xABhombre del club\xBB en una nota que huele a oficina y caf\xE9 fr\xEDo. Hay un bono, una palmada, y la promesa de que, si segu\xEDs as\xED, capaz te saquen de la ventanilla. En la tribuna, El Turco no te pute\xF3: peor, te hizo el silencio. Los muchachos pasan de largo y no te miran. Dorm\xEDs m\xE1s tranquilo con la cana, y un poco m\xE1s solo cuando suena el bombo."]],
+  "epilogue.sin-amigos": [["It's not that they fired you: it's that nobody's waiting. The club filled out a file on you, and the barra stopped talking to you, which sometimes stings more than a brick. The derby got played anyway, the chorip\xE1n sold anyway, and you shut the ticket booth with both hands shaking a little, from anger and from cold. No friends, yeah. Tomorrow, if there's a tomorrow, the line is still there."], ["No es que te echen: es que no te espera nadie. El club te carg\xF3 el expediente y la barra te dej\xF3 de hablar, que a veces duele m\xE1s que un ladrillo. El cl\xE1sico se jug\xF3 igual, el chorip\xE1n se vendi\xF3 igual, y vos cerraste la boleter\xEDa con las dos manos temblando un poco, de bronca y de fr\xEDo. Sin amigos, s\xED. Ma\xF1ana, si hay ma\xF1ana, la fila sigue."]],
+  "epilogue.uno-mas-en-la-boleteria": [["You did the job. Not a hero, not a snitch, not the barra's, not the office's. El Turco sent you a lukewarm note, the club paid you exactly what you were owed, and on the terrace somebody said \u201Cthat's the ticket booth guy\u201D the way you'd say it about anybody. You shut the window, you buy a chorip\xE1n with your own money, and you walk home as one more in the booth. Sometimes that's a decent ending too."], ["Hiciste el laburo. Ni h\xE9roe ni bot\xF3n, ni de la barra ni del escritorio. El Turco te mand\xF3 un recado tibio, el club te pag\xF3 lo justo, y en la popular alguien dijo \xABese es el de la boleter\xEDa\xBB como se dice de cualquiera. Cerr\xE1s la ventanilla, te compr\xE1s un chorip\xE1n con tu plata, y te vas a casa siendo uno m\xE1s. A veces, eso tambi\xE9n es un final decente."]]
+};
+var CAPO_TITLES = {
+  "muchacho.el-tano": ["El Tano", "El Tano"],
+  "muchacho.chueco": ["Chueco", "Chueco"],
+  "muchacho.la-pulga": ["La Pulga", "La Pulga"],
+  "muchacho.gordo-mario": ["Gordo Mario", "Gordo Mario"],
+  "consequence.amenaza": ["A warning", "Amenaza"],
+  "consequence.vidrio-roto": ["Broken glass", "Vidrio roto"],
+  "consequence.impuesto-barra": ["Barra dues", "Impuesto barra"],
+  "consequence.fila-caliente": ["A hot line", "Fila caliente"],
+  "consequence.infiltrado": ["A plant", "Infiltrado"],
+  "consequence.soplo": ["A tip-off", "Soplo"],
+  "consequence.proteccion": ["Cover", "Protecci\xF3n"],
+  "consequence.sobre": ["An envelope", "Sobre"],
+  "consequence.olla-popular": ["Olla popular", "Olla popular"],
+  "consequence.multa": ["A fine", "Multa"],
+  "consequence.inspeccion": ["Inspection", "Inspecci\xF3n"],
+  "consequence.sin-paga": ["No pay", "Sin paga"],
+  "consequence.expediente": ["A file", "Expediente"],
+  "consequence.bono-del-club": ["Club bonus", "Bono del club"],
+  "consequence.vista-gorda": ["Looking the other way", "Vista gorda"],
+  "consequence.inspector-amigo": ["A friendly inspector", "Inspector amigo"],
+  "epilogue.intocable": ["Untouchable", "Intocable"],
+  "epilogue.respetado-en-la-tribuna": ["Respected on the terrace", "Respetado en la tribuna"],
+  "epilogue.hombre-del-club": ["A man of the club", "Hombre del club"],
+  "epilogue.sin-amigos": ["No friends", "Sin amigos"],
+  "epilogue.uno-mas-en-la-boleteria": ["One more in the booth", "Uno m\xE1s en la boleter\xEDa"]
+};
+
+// game/capo-data.ts
+var CAPO_FROM_DAY = 3;
+var CAPO_LAST_DAY = 8;
+var MUCHACHOS_PER_DAY = { 3: [1, 1], 4: [1, 1], 5: [1, 2], 6: [1, 2], 7: [2, 3], 8: [3, 3] };
+var SLOT_RANGE = [1, 9];
+var MUCHACHOS = [
+  { id: "el-tano", flaw: "expired-id", bribe: false, tell: "scarf-knot" },
+  { id: "chueco", flaw: "no-ticket", bribe: false, tell: "cap" },
+  { id: "la-pulga", flaw: "ticket-crest", bribe: false, tell: "flea-tattoo" },
+  { id: "gordo-mario", flaw: "name", bribe: true, tell: "toothpick-envelope" }
+];
+var DERBY_FLAW = "flare";
+var LET_THROUGH = { respeto: 1 };
+var CAUGHT = {
+  base: 0.25,
+  // chance the police/club catch a muchacho you let through
+  perOtherLetThrough: 0.1,
+  // + for each other muchacho already let through this shift
+  inspection: 0.15,
+  // + on an Inspection day
+  derby: 0.1,
+  // + on day 8
+  confianza: -2
+  // the club's trust when caught
+  // a caught let-through is a citation at once: it skips the day's free warnings
+};
+var DENY = { respeto: -1, confianza: 1 };
+var DENY_ALL_EXTRA = { respeto: -1 };
+var METER_MIN = 0;
+var METER_MAX = 10;
+var METER_START = 5;
+var LOW_AT = 3;
+var HIGH_AT = 7;
+var DELAY = [[1, 50], [2, 50]];
+var MAX_RESOLVE_PER_NIGHT = 2;
+var BANDS = [
+  {
+    id: "barra-retaliation",
+    meter: "respeto",
+    when: (r) => r <= 3,
+    chance: (r) => (4 - r) * 0.2,
+    table: [["amenaza", 30], ["vidrio-roto", 25], ["impuesto-barra", 20], ["fila-caliente", 15], ["infiltrado", 10]]
+  },
+  {
+    id: "barra-favor",
+    meter: "respeto",
+    when: (r) => r >= 7,
+    chance: (r) => (r - 6) * 0.2,
+    table: [["soplo", 35], ["proteccion", 25], ["sobre", 25], ["olla-popular", 15]]
+  },
+  {
+    id: "club-police",
+    meter: "confianza",
+    when: (c) => c <= 3,
+    chance: (c) => (4 - c) * 0.2,
+    table: [["multa", 30], ["inspeccion", 30], ["sin-paga", 25], ["expediente", 15]]
+  },
+  {
+    id: "club-favor",
+    meter: "confianza",
+    when: (c) => c >= 7,
+    chance: (c) => (c - 6) * 0.2,
+    table: [["bono-del-club", 40], ["vista-gorda", 35], ["inspector-amigo", 25]]
+  }
+];
+var EFFECTS = {
+  vidrioRoto: -8,
+  // coins
+  impuesto: -5,
+  // coins a night...
+  impuestoNights: 2,
+  // ...for this many nights
+  filaSpawn: 1.15,
+  // next day's line arrives this much faster
+  filaForged: 1,
+  // and this many extra forged fans
+  sobre: 10,
+  ollaStrain: -1,
+  // on the most strained family member
+  multa: -10,
+  inspectionWarnings: 0,
+  // an Inspection day has no free warnings
+  sinPagaAdmits: 5,
+  // the next shift's first admits pay nothing
+  expediente: 1,
+  // permanent docked citations
+  bonoClub: 8,
+  vistaGorda: 1
+  // extra free warnings next day
+};
+var BAND_OF = Object.fromEntries(BANDS.flatMap((b) => b.table.map(([id2]) => [id2, b.id])));
+var EPILOGUES = [
+  { id: "intocable", when: (r, c) => r >= 6 && c >= 6 },
+  { id: "respetado-en-la-tribuna", when: (r) => r >= 7 },
+  { id: "hombre-del-club", when: (_r, c) => c >= 7 },
+  { id: "sin-amigos", when: (r, c) => r <= 3 && c <= 3 },
+  { id: "uno-mas-en-la-boleteria", when: () => true }
+];
+
+// game/upgradeLines.ts
+var UPGRADE_TEXT = {
+  "termo-mate": {
+    name: ["Termo y mate", "Termo y mate"],
+    description: ["A thermos of mate \u2014 the hot yerba brew in a gourd \u2014 on the booth desk. Gives you +10 seconds per shift, before the rush hits.", "El termo humeando en la ventanilla. Te regala +10 segundos por turno, antes de que arranque la avalancha."],
+    detail: ["What it does: +10 seconds every shift, in the calm part before the rush. The rush itself stays the same length.\nCosts 12 \xB7 From night 1 \xB7 Permanent.", "Qu\xE9 hace: +10 segundos en cada turno, en la parte tranquila antes de la avalancha. La avalancha dura lo mismo.\nCuesta 12 \xB7 Desde la noche 1 \xB7 Es para siempre."],
+    barks: [["At last, a proper mate in the ticket booth. Let the whole line come \u2014 I can last until the second half.", "Twelve coins for a thermos, pal. If somebody nicks it I swear I'm shutting the window, for fuck's sake."], ["Por fin un mate de verdad en la boleter\xEDa. Que se vengan todos, ahora aguanto hasta el segundo tiempo.", "Doce mangos el termo, che. Si me lo afanan juro que cierro la ventanilla, la puta madre."]]
+  },
+  "termo-mate-ii": {
+    name: ["Termo y mate II", "Termo y mate II"],
+    description: ["More yerba, a bigger thermos. Another +10 seconds, +20 in all. The mate doesn't run out, and neither do you.", "M\xE1s yerba, termo m\xE1s grande. Otros +10 segundos, +20 en total. El mate no se termina y vos tampoco."],
+    detail: ["What it does: another +10 seconds per shift (+20 total with the first one). The rush stays the same length.\nRequires: Termo y mate.\nCosts 20 \xB7 From night 3 \xB7 Permanent.", "Qu\xE9 hace: otros +10 segundos por turno (+20 en total con el primero). La avalancha dura lo mismo.\nNecesit\xE1s: Termo y mate.\nCuesta 20 \xB7 Desde la noche 3 \xB7 Es para siempre."],
+    barks: [["That's more like it \u2014 a litre thermos. It'll outlast the breath on this line.", "Another twenty. Smart money, pal: more mate, fewer shouts, and I get to stamp a few extra and actually get paid."], ["Ahora s\xED, termo de litro. Me va a durar m\xE1s que el aliento de esta fila.", "Veinte m\xE1s. Inversi\xF3n de crack, che: m\xE1s mate, menos gritos, y yo llego a cobrar unos cuantos de m\xE1s."]]
+  },
+  "estampita-gauchito": {
+    name: ["Gauchito Gil prayer card", "Estampita del Gauchito Gil"],
+    description: ["A prayer card of Gauchito Gil, the folk saint of the roadside. Once a night he cancels the worst consequence that lands. He covers you, you keep working.", "Una estampita del Gauchito. Una vez por noche te cancela la peor consecuencia que te toque. \xC9l cubre, vos labur\xE1s."],
+    detail: ["What it does: once per night, it cancels the worst bad consequence you draw (threat, fine, smashed window...).\nDoesn't cover: getting caught at the window, your own mistakes, or rent and family. Respect and trust still move.\nCosts 30 \xB7 From night 4 \xB7 Permanent.", "Qu\xE9 hace: una vez por noche anula la peor consecuencia mala que te toque (amenaza, multa, vidrio roto...).\nNo te salva de: que te agarren en la ventanilla, tus propios errores, ni el alquiler o la familia. El respeto y la confianza se mueven igual.\nCuesta 30 \xB7 Desde la noche 4 \xB7 Es para siempre."],
+    barks: [["Gauchito, I'll light you a candle if you cover my hide. We've got a deal, saint.", "Thirty coins for a prayer card, but if it saves my skin even once, it's already paid for. Amen, pal."], ["Gauchito, yo te prendo una velita si me cubr\xEDs el pellejo. Trato hecho, santo.", "Treinta mangos la estampita, pero si me salva el cuero una sola vez, ya est\xE1 paga. Am\xE9n, che."]]
+  },
+  "foto-mattioli": {
+    name: ["Photo of Leo Mattioli", "Foto de Leo Mattioli"],
+    description: ["El Le\xF3n Santafesino \u2014 Leo Mattioli, the beloved cumbia singer \u2014 with his mate, watching the line. A 15% chance a sneak loses their nerve and confesses at the window.", "El Le\xF3n Santafesino, con el mate, mirando la fila. Un 15% de los vivos se arrepienten y te lo confiesan en la ventanilla."],
+    detail: ["What it does: 15% chance a fan with something fishy changes his mind and confesses. It flags the flaw and picks the reason, but you still stamp. That denial pays +3 instead of +5, and a confessing fan never offers a bribe.\nThe capo's muchachos never confess, but sometimes (20%) they wink at the Le\xF3n and give themselves away. Infiltrators and the flare crew ignore him.\nCosts 20 \xB7 From night 2 \xB7 Permanent.", "Qu\xE9 hace: 15% de chance de que un hincha con algo trucho se arrepienta y te lo confiese. Te marca el error y la raz\xF3n, pero el sello lo pon\xE9s vos. Ese rechazo paga +3 en vez de +5, y el que confiesa no te ofrece coima.\nLos muchachos del capo no confiesan, pero a veces (20%) le gui\xF1an al Le\xF3n y quedan regalados. Los infiltrados y los de las bengalas ni lo miran.\nCuesta 20 \xB7 Desde la noche 2 \xB7 Es para siempre."],
+    barks: [["The Le\xF3n on the desk, brother. Let's see if these sneaks remember that in this booth we work with a bit of dignity.", "I'm pointing him at the line. Anybody trying to sneak in can explain it to the guy from Santa Fe, not to me."], ["El Le\xF3n en la mesa, hermano. A ver si estos vivos se dan cuenta de que ac\xE1 se labura con dignidad.", "Lo pongo mirando a la fila. El que se quiere colar, que le vaya a explicar al Santafesino, no a m\xED."]]
+  },
+  "foto-autografiada": {
+    name: ["Autographed photo", "Foto autografiada"],
+    description: ["The same photo, signed by the Le\xF3n himself. The sneaks fold more often: 25% chance of a confession.", "La misma foto, firmada por el Le\xF3n. Los vivos se quebrantan m\xE1s seguido: 25% de confesiones."],
+    detail: ["What it does: raises the confession chance to 25%, and the muchachos' wink chance to 35%.\nRequires: Photo of Leo Mattioli.\nCosts 25 \xB7 From night 5 \xB7 Permanent.", "Qu\xE9 hace: sube la chance de confesi\xF3n al 25%, y la del gui\xF1o de los muchachos al 35%.\nNecesit\xE1s: Foto de Leo Mattioli.\nCuesta 25 \xB7 Desde la noche 5 \xB7 Es para siempre."],
+    barks: [["Signed, and all. Nobody touches this, not even with the stamp. The Le\xF3n's looking after my window.", "Autographed and everything, pal. If they don't back down with the Le\xF3n's name on it, they're made of stone."], ["Firmada, pap\xE1. Esto no se toca ni con el sello. El Le\xF3n me cuida la ventanilla.", "Autografiada y todo, che. Si con el Le\xF3n firmando no se arrepienten, son de piedra."]]
+  }
+};
+var GAUCHITO_SAVE = { stamp: ["Gauchito Gil looked after you", "El Gauchito te cuid\xF3"], line: ["Gauchito Gil looked after you, pal \u2014 the folk saint of the road. That card doesn't land tonight. Light him a candle, and don't be ungrateful.", "El Gauchito te cuid\xF3, che. Esta noche esa carta no te toca. Prend\xE9le una velita y no seas ingrato."] };
+var MATTIOLI_CONFESSIONS = {
+  "expired-id": ["Hang on, hang on... I can't do it with the Le\xF3n watching me, boss. The DNI's expired. Bounce me and we're done \u2014 I won't disrespect the guy from Santa Fe.", "Para, para... con el Le\xF3n mir\xE1ndome no puedo, jefe. El DNI est\xE1 vencido. Rebotame y listo, no le falto el respeto al Santafesino."],
+  "name": ["Pal, I don't think I'm that important. The name isn't mine, it's my brother's. The Le\xF3n's looking at me and I lost all taste for the story.", "Che, no me creo tan importante. El nombre no es el m\xEDo, es del hermano. El Le\xF3n me est\xE1 mirando y se me fueron las ganas de chamuyar."],
+  "ticket-crest": ["Alright, I'm done \u2014 the crest is fake. I got it at a kiosk. With the Le\xF3n on the desk I can't slide a phony little ticket past you, brother.", "Ya fue, el escudo est\xE1 trucho. Lo saqu\xE9 en un kiosco. Con el Le\xF3n en la mesa no puedo hacer pasar un papelito de mentira, hermano."],
+  "no-ticket": ["I changed my mind, boss. I haven't got a ticket. I saw the Le\xF3n with his mate and it tied a knot in me... stamp the no, and I won't trouble you again.", "Me arrepiento, jefe. No tengo entrada. Vi al Le\xF3n con el mate y se me hizo un nudo... sellame el no y no jodo m\xE1s."],
+  "ticket-date": ["I'll come clean: the ticket's for another match. Well, the terrace will miss me, but the Le\xF3n didn't sing for sneaks. Today's my day to walk.", "Te lo confieso: la entrada es de otro partido. Bueno, la tribuna me va a extra\xF1ar, pero el Le\xF3n no cantaba para los vivos. Hoy me toca irme."],
+  "photo": ["That photo isn't me \u2014 I borrowed it from my cousin. But look at the Le\xF3n... he never hid behind anybody. Who do I think I am, pal?", "Esa foto no soy yo, se la ped\xED al primo. Pero mir\xE1 al Le\xF3n... \xE9l no se escond\xEDa atr\xE1s de nadie. \xBFYo qu\xE9 me creo, che?"],
+  "member-old": ["The membership dues lapsed, I won't lie to you any more. The Le\xF3n's giving me those eyes and I'm ashamed, for fuck's sake.", "La cuota del carnet est\xE1 vencida, no te miento m\xE1s. El Le\xF3n me clava esos ojitos y me da verg\xFCenza, la puta madre."],
+  "no-vax": ["I didn't bring the vaccination card, boss. I swear it on the Le\xF3n: I left it at home. I'm not going in today \u2014 what can you do.", "El carnet de vacunaci\xF3n no lo traje, jefe. Lo juro por el Le\xF3n: se me qued\xF3 en casa. Hoy no entro, qu\xE9 le vamos a hacer."]
+};
+var MUCHACHO_WINKS = [["I gave the Le\xF3n a little wave \u2014 you see? One wink and that's enough. He knows what side I'm on; the papers, you can look for yourself.", "Leo knows, boss. So do I. One wink and don't ask me more: I'm one of the muchachos. The rest is noise.", "Look how lovely the Santafesino is, pal. I winked because we're on the same side of the street. Check the papers if you want; I've already said hello."], ["Le hice la ola al Le\xF3n, \xBFviste? Un gui\xF1ito y ya est\xE1. \xC9l sabe de qu\xE9 palo soy; el papel, miralo vos.", "El Leo sabe, jefe. Yo tambi\xE9n. Un gui\xF1o y no me preguntes m\xE1s: soy de los muchachos, el resto es cuento.", "Mir\xE1 qu\xE9 lindo el Santafesino, che. Le gui\xF1\xE9 porque somos de la misma vereda. Vos fijate los papeles, si quer\xE9s; yo ya salud\xE9."]];
+var SHOP_UI = {
+  "info_button": ["What does it do?", "\xBFQu\xE9 hace?"],
+  "locked": ["Unlocks on night {night}", "Se desbloquea la noche {night}"],
+  "needs": ["Buy this first: {item}", "Primero compr\xE1: {item}"],
+  "owned": ["Owned", "Ya lo ten\xE9s"],
+  "cant_afford": ["Can't afford it, cheapskate", "No te alcanza, rata"]
+};
+
+// game/upgrades-data.ts
+var UPGRADES = [
+  { id: "termo-mate", night: 1, cost: 12 },
+  { id: "foto-mattioli", night: 2, cost: 20 },
+  { id: "termo-mate-ii", night: 3, cost: 20, requires: "termo-mate" },
+  { id: "estampita-gauchito", night: 4, cost: 30 },
+  { id: "foto-autografiada", night: 5, cost: 25, requires: "foto-mattioli" },
+  { id: "faster-stamp", night: 1, cost: 40, legacy: true },
+  { id: "desk-lamp", night: 1, cost: 50, legacy: true }
+];
+var defOf = (id2) => UPGRADES.find((u) => u.id === id2) ?? UPGRADES[0];
+var SHOP_LAST_NIGHT = 7;
+var TERMO_SECONDS = { "termo-mate": 10, "termo-mate-ii": 10 };
+var GAUCHITO_WORST_FIRST = ["expediente", "inspeccion", "infiltrado", "vidrio-roto", "multa", "sin-paga", "impuesto-barra", "fila-caliente", "amenaza"];
+var GAUCHITO_CHARGES_PER_NIGHT = 1;
+var CONFESS_CHANCE = { "foto-mattioli": 0.15, "foto-autografiada": 0.25 };
+var CONFESS_DENY_BONUS = 3;
+var CONFESS_IMMUNE = ["rival", "rival-hidden", "flare"];
+var WINK_CHANCE = { "foto-mattioli": 0.2, "foto-autografiada": 0.35 };
+
+// game/upgrades.ts
+var idx2 = () => lang() === "es" ? 1 : 0;
+var upgrades = {
+  rng: createRng(1),
+  stats: /* @__PURE__ */ new Map(),
+  force: null,
+  // debug: every roll hits ('confess'/'wink') or misses ('none')
+  gauchitoUsed: 0
+  // charges spent tonight (refilled each night)
+};
+var confessed = /* @__PURE__ */ new WeakSet();
+var winked = /* @__PURE__ */ new WeakSet();
+function resetUpgrades() {
+  upgrades.rng = createRng((capo.seed ^ 1540483477) >>> 0 || 1);
+  upgrades.stats.clear();
+  upgrades.force = null;
+  upgrades.gauchitoUsed = 0;
+}
+var statsOf = (day = run.day) => {
+  let s = upgrades.stats.get(day);
+  if (!s) {
+    s = { day, bought: [], confessions: 0, confessedDenials: 0, winks: 0, blocked: [], shifts: 0 };
+    upgrades.stats.set(day, s);
+  }
+  return s;
+};
+var dbg = (msg) => {
+  if (capo.debug) console.log(`[upgrades] ${msg}`);
+};
+var owns = (id2) => run.upgrades.includes(id2);
+var legacyKey = (id2, part) => part === "name" ? `up.${id2}` : `up.${id2}.detail`;
+var upgradeName = (id2) => UPGRADE_TEXT[id2] ? brand(UPGRADE_TEXT[id2].name[idx2()]) : t(legacyKey(id2, "name"));
+var upgradeDetail = (id2) => UPGRADE_TEXT[id2] ? brand(UPGRADE_TEXT[id2].detail[idx2()]) : t(legacyKey(id2, "detail"));
+function upgradeBark(id2) {
+  const b = UPGRADE_TEXT[id2]?.barks[idx2()];
+  return b?.length ? brand(b[game.rng.int(0, b.length - 1)]) : null;
+}
+var ui2 = (k, vars) => brand(SHOP_UI[k]?.[idx2()] ?? k).replace(/\{(\w+)\}/g, (_m, v) => String(vars?.[v] ?? `{${v}}`));
+var shopOpen = () => run.day <= SHOP_LAST_NIGHT;
+function shopState(id2, funds) {
+  const d = defOf(id2);
+  if (owns(id2)) return "owned";
+  if (d.night > run.day) return "locked";
+  if (d.requires && !owns(d.requires)) return "needs";
+  if (funds < d.cost) return "cant-afford";
+  return "buyable";
+}
+function stateText(id2, state) {
+  const d = defOf(id2);
+  if (state === "owned") return ui2("owned");
+  if (state === "locked") return ui2("locked", { night: d.night });
+  if (state === "needs") return ui2("needs", { item: upgradeName(d.requires ?? id2) });
+  if (state === "cant-afford") return ui2("cant_afford");
+  return `${d.cost}`;
+}
+var infoLabel = () => ui2("info_button");
+function buy(id2, funds) {
+  if (shopState(id2, funds) !== "buyable") return false;
+  run.upgrades.push(id2);
+  statsOf().bought.push(id2);
+  dbg(`night ${run.day}: bought ${id2} for ${defOf(id2).cost} (funds ${funds} -> ${funds - defOf(id2).cost})`);
+  return true;
+}
+var shiftBonus = () => Object.entries(TERMO_SECONDS).reduce((s, [id2, sec]) => s + (owns(id2) ? sec ?? 0 : 0), 0);
+var tiered = (table2) => {
+  let best = 0;
+  for (const [id2, p] of Object.entries(table2)) if (owns(id2)) best = deterministicMath.max(best, p ?? 0);
+  return best;
+};
+var confessChance = () => tiered(CONFESS_CHANCE);
+var winkChance = () => tiered(WINK_CHANCE);
+var canConfess = (fan) => !!fan.flaw && !CONFESS_IMMUNE.includes(fan.flaw.kind) && !muchachoOf(fan) && fan.flaw.kind in MATTIOLI_CONFESSIONS;
+var roll = (p, kind) => upgrades.force === "none" ? false : upgrades.force === kind ? true : upgrades.rng.between(0, 1) < p;
+function rollConfession(fan) {
+  const p = confessChance();
+  if (p <= 0 || !canConfess(fan)) return null;
+  if (!roll(p, "confess")) return null;
+  confessed.add(fan);
+  statsOf().confessions++;
+  const pair = MATTIOLI_CONFESSIONS[fan.flaw?.kind ?? ""];
+  dbg(`night ${run.day}: ${fan.name} confessed (${fan.flaw?.kind}, chance ${(p * 100).toFixed(0)}%)`);
+  return brand(pair[idx2()]);
+}
+var hasConfessed = (fan) => !!fan && confessed.has(fan);
+function rollWink(fan) {
+  const m = muchachoOf(fan);
+  const p = winkChance();
+  if (!m || m.id === "turco" || m.flare || p <= 0) return null;
+  if (!roll(p, "wink")) return null;
+  winked.add(fan);
+  statsOf().winks++;
+  dbg(`night ${run.day}: muchacho ${m.id} winked at the photo (chance ${(p * 100).toFixed(0)}%)`);
+  const pool = MUCHACHO_WINKS[idx2()];
+  return brand(pool[upgrades.rng.int(0, pool.length - 1)]);
+}
+var hasWinked = (fan) => !!fan && winked.has(fan);
+var noteConfessedDenial = () => {
+  statsOf().confessedDenials++;
+};
+function gauchitoPick(landing) {
+  if (!owns("estampita-gauchito") || upgrades.gauchitoUsed >= GAUCHITO_CHARGES_PER_NIGHT) return null;
+  let best = null, rank = Infinity;
+  for (const c of landing) {
+    const r = GAUCHITO_WORST_FIRST.indexOf(c.id);
+    if (r >= 0 && r < rank) {
+      best = c;
+      rank = r;
+    }
+  }
+  return best;
+}
+function gauchitoUsed(day, id2) {
+  upgrades.gauchitoUsed++;
+  statsOf(day).blocked.push(id2);
+  dbg(`night ${day}: the estampita cancelled ${id2}`);
+}
+var newNightCharges = () => {
+  upgrades.gauchitoUsed = 0;
+};
+var gauchitoStamp = () => brand(GAUCHITO_SAVE.stamp[idx2()]);
+var gauchitoLine = () => brand(GAUCHITO_SAVE.line[idx2()]);
+function logShiftStart(day) {
+  statsOf(day).shifts++;
+}
+function logNight(day) {
+  const s = upgrades.stats.get(day);
+  if (!s || !capo.debug) return;
+  console.log(`[upgrades] night ${day}: owned ${run.upgrades.join(", ") || "none"}; bought ${s.bought.join(", ") || "-"}; confessions ${s.confessions} (confessed denials ${s.confessedDenials}); winks ${s.winks}; cards cancelled ${s.blocked.join(", ") || "-"}; shift +${shiftBonus()}s`);
+}
+function auditShop() {
+  const out = [];
+  const nums = (s, re) => [...s.matchAll(re)].map((m) => Number(m[1]));
+  for (const d of UPGRADES) {
+    const txt = UPGRADE_TEXT[d.id];
+    if (!txt) continue;
+    for (const l of [0, 1]) {
+      const where = `${d.id}/${l ? "es" : "en"}`, det = txt.detail[l];
+      const cost = nums(det, /(?:Costs|Cuesta) (\d+)/g), night = nums(det, /(?:night|noche) (\d+)/g);
+      if (cost[0] !== d.cost) out.push(`${where}: detail says cost ${cost[0]}, table ${d.cost}`);
+      if (night[0] !== d.night) out.push(`${where}: detail says night ${night[0]}, table ${d.night}`);
+      if (/(?:Requires|Necesit)/.test(det) !== !!d.requires) out.push(`${where}: prerequisite in the detail differs from the table (${d.requires ?? "none"})`);
+      const secs = nums(det, /\+(\d+) (?:seconds|segundos)/g);
+      const wantSecs = TERMO_SECONDS[d.id];
+      if (wantSecs !== void 0 && secs[0] !== wantSecs && !nums(det, /(?:another|otros) \+(\d+)/g).includes(wantSecs)) out.push(`${where}: detail says +${secs[0]}s, table +${wantSecs}s`);
+      const pct = nums(det, /(\d+)%/g);
+      const wantPct = [CONFESS_CHANCE[d.id], WINK_CHANCE[d.id]].filter((x) => x !== void 0).map((x) => deterministicMath.round(x * 100));
+      if (wantPct.length && wantPct.some((p) => !pct.includes(p))) out.push(`${where}: detail percentages ${pct.join("/") || "none"}, table ${wantPct.join("/")}`);
+      if (d.id === "foto-mattioli") {
+        const bon = nums(det, /\+(\d+)/g);
+        if (!bon.includes(CONFESS_DENY_BONUS) || !bon.includes(DENY_BONUS)) out.push(`${where}: detail pays +${bon.join(" / +")}, table +${CONFESS_DENY_BONUS} instead of +${DENY_BONUS}`);
+      }
+    }
+  }
+  const total = UPGRADES.filter((u) => !u.legacy).reduce((n, u) => n + u.cost, 0);
+  if (total !== 107) out.push(`the five purchases cost ${total}, the design says 107`);
+  return out;
+}
+
+// game/capo.ts
+var blankEffects = () => ({ fila: false, infiltrado: false, soplo: false, inspeccion: false, vistaGorda: 0, sinPaga: 0 });
+var blankToday = (day = 0) => ({ day, plan: [], slots: [], requestKey: null, intro: false, arrivals: 0, seen: 0, letThrough: 0, denied: 0, caught: 0, effects: blankEffects() });
+var query = (name) => {
+  const loc = globalThis.location;
+  try {
+    return loc?.search ? new URLSearchParams(loc.search).get(name) : null;
+  } catch {
+    return null;
+  }
+};
+var capo = {
+  seed: 0,
+  respeto: METER_START,
+  confianza: METER_START,
+  pending: [],
+  protection: 0,
+  // Proteccion: cancels the next citation
+  next: blankEffects(),
+  // what tonight's results do to the next shift
+  today: blankToday(),
+  nightDone: 0,
+  lastNight: null,
+  choices: [],
+  log: [],
+  debug: query("debug") !== null || query("capo-debug") !== null,
+  forceNext: null
+  // debug: the next fan is this muchacho
+};
+var rng = createRng(1);
+var clamp2 = (v) => deterministicMath.max(METER_MIN, deterministicMath.min(METER_MAX, v));
+var bump = (respeto, confianza) => {
+  capo.respeto = clamp2(capo.respeto + respeto);
+  capo.confianza = clamp2(capo.confianza + confianza);
+};
+var chance = (p) => rng.between(0, 1) < p;
+function weighted(table2) {
+  const total = table2.reduce((t2, [, w]) => t2 + w, 0);
+  let r = rng.between(0, total);
+  for (const [v, w] of table2) {
+    if ((r -= w) < 0) return v;
+  }
+  return table2[table2.length - 1][0];
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+var bandOf = (v) => v <= LOW_AT ? "low" : v >= HIGH_AT ? "high" : "mid";
+function capoLine(beat, i) {
+  const pools = CAPO_LINES[beat];
+  if (!pools) return beat;
+  const pool = pools[lang() === "es" ? 1 : 0];
+  const k = i ?? game.rng.int(0, pool.length - 1);
+  return brand(pool[deterministicMath.max(0, deterministicMath.min(pool.length - 1, k))]);
+}
+var capoTitle = (key) => {
+  const v = CAPO_TITLES[key];
+  return v ? v[lang() === "es" ? 1 : 0] : key;
+};
+function resetCapo() {
+  const fixed = Number(query("capoSeed"));
+  capo.seed = Number.isFinite(fixed) && query("capoSeed") !== null ? fixed : game.rng.int(1, 2147483647);
+  rng = createRng(capo.seed);
+  Object.assign(capo, {
+    respeto: METER_START,
+    confianza: METER_START,
+    pending: [],
+    protection: 0,
+    next: blankEffects(),
+    today: blankToday(),
+    nightDone: 0,
+    lastNight: null,
+    choices: [],
+    log: [],
+    forceNext: null
+  });
+  dbg2(`new run, seed ${capo.seed}`);
+}
+function capoStartDay(n) {
+  const effects = capo.next;
+  capo.next = blankEffects();
+  const t2 = blankToday(n);
+  t2.effects = effects;
+  if (n >= CAPO_FROM_DAY && n <= CAPO_LAST_DAY) {
+    const [lo, hi] = MUCHACHOS_PER_DAY[n] ?? [1, 1];
+    const count = rng.int(lo, hi);
+    t2.plan = shuffle(MUCHACHOS.map((m) => m.id)).slice(0, count);
+    t2.intro = n === CAPO_FROM_DAY;
+    t2.requestKey = CAPO_LINES[`capo.request.day${n}.${count}`] ? `capo.request.day${n}.${count}` : `capo.request.day${n}`;
+  }
+  const kinds = [
+    ...t2.plan.map((id2) => ({ kind: "muchacho", id: id2 })),
+    ...effects.fila ? Array.from({ length: EFFECTS.filaForged }, () => ({ kind: "forged" })) : [],
+    ...effects.infiltrado ? [{ kind: "infiltrado" }] : [],
+    ...effects.soplo ? [{ kind: "soplo" }] : []
+  ];
+  const spots = shuffle(Array.from({ length: SLOT_RANGE[1] - SLOT_RANGE[0] + 1 }, (_, i) => SLOT_RANGE[0] + i));
+  t2.slots = kinds.map((k, i) => ({ ...k, at: spots[i % spots.length] + deterministicMath.floor(i / spots.length) * spots.length, used: false })).sort((a, b) => a.at - b.at);
+  capo.today = t2;
+  if (t2.plan.length || kinds.length) dbg2(`day ${n}: request ${t2.plan.join(", ") || "-"}; slots ${t2.slots.map((s) => `${s.at}:${s.id ?? s.kind}`).join(" ")}; effects ${JSON.stringify(effects)}`);
+}
+var muchachos = /* @__PURE__ */ new WeakMap();
+var soplos = /* @__PURE__ */ new WeakSet();
+var muchachoOf = (fan) => fan ? muchachos.get(fan) ?? null : null;
+var isSoplo = (fan) => !!fan && soplos.has(fan);
+var upcoming = (arrivals = capo.today.arrivals) => capo.today.slots.filter((s) => s.kind === "muchacho" && !s.used && s.id).map((s) => ({ id: s.id, ahead: deterministicMath.max(0, s.at - arrivals) }));
+var FLARE_FLAW = () => ({ kind: DERBY_FLAW, rule: "flares", fields: ["fan", "rule:flares"], hidden: false });
+function makeMuchacho(day, id2) {
+  const def = MUCHACHOS.find((m) => m.id === id2) ?? MUCHACHOS[0];
+  const type = def.bribe ? "bribe" : "home";
+  let fan = makeFan(day, type, !day.derby, day.derby ? void 0 : def.flaw);
+  for (let i = 0; i < 30 && (fan.sex !== "M" || !day.derby && fan.flaw?.kind !== def.flaw); i++) fan = makeFan(day, type, !day.derby, day.derby ? void 0 : def.flaw);
+  if (day.derby) fan.flaw = FLARE_FLAW();
+  fan.hello = capoLine(`muchacho.${id2}.window`);
+  muchachos.set(fan, { id: id2, flare: day.derby });
+  return fan;
+}
+function makeTurco(day) {
+  let fan = makeFan(day, "home", false);
+  for (let i = 0; i < 30 && fan.sex !== "M"; i++) fan = makeFan(day, "home", false);
+  fan.face.mustache = true;
+  fan.face.glasses = false;
+  muchachos.set(fan, { id: "turco", flare: false });
+  return fan;
+}
+function makeInfiltrado(day) {
+  let fan = makeFan(day, "rival", true);
+  for (let i = 0; i < 30 && fan.club !== day.opponent.id; i++) fan = makeFan(day, "rival", true);
+  fan.jersey = "home";
+  fan.papers.id.badge = fan.club;
+  fan.papers.id.faint = true;
+  fan.papers.ticket.away = false;
+  fan.flaw = { kind: "rival-hidden", rule: "rival-ban", fields: ["id:badge", "ticket:club", "rule:rival-ban"], hidden: true };
+  fan.hello = greeting(fan);
+  return fan;
+}
+function capoFan(day, arrivals = capo.today.arrivals) {
+  if (capo.forceNext) {
+    const id2 = capo.forceNext;
+    capo.forceNext = null;
+    return makeMuchacho(day, id2);
+  }
+  const slot = capo.today.day === day.n ? capo.today.slots.find((s) => !s.used && s.at <= arrivals) : void 0;
+  if (!slot) return null;
+  slot.used = true;
+  if (slot.kind === "muchacho" && slot.id) return makeMuchacho(day, slot.id);
+  if (slot.kind === "infiltrado") return makeInfiltrado(day);
+  const fan = makeFan(day, "home", true, slot.kind === "forged" ? "ticket-crest" : void 0);
+  if (slot.kind === "soplo") soplos.add(fan);
+  return fan;
+}
+function letThrough(fan) {
+  const m = muchachoOf(fan);
+  const t2 = capo.today;
+  const p = deterministicMath.min(1, CAUGHT.base + CAUGHT.perOtherLetThrough * t2.letThrough + (t2.effects.inspeccion ? CAUGHT.inspection : 0) + (m?.flare ? CAUGHT.derby : 0));
+  const caught = chance(p);
+  t2.seen++;
+  t2.letThrough++;
+  bump(LET_THROUGH.respeto, 0);
+  if (caught) {
+    t2.caught++;
+    bump(0, CAUGHT.confianza);
+  }
+  if (m && m.id !== "turco") capo.choices.push({ day: t2.day, id: m.id, choice: "let-through", caught, chance: p });
+  dbg2(`let through ${m?.id}: caught ${caught} (chance ${(p * 100).toFixed(0)}%) -> R ${capo.respeto} C ${capo.confianza}`);
+  return { caught, chance: p };
+}
+function denyMuchacho(fan) {
+  const m = muchachoOf(fan);
+  const t2 = capo.today;
+  t2.seen++;
+  t2.denied++;
+  bump(DENY.respeto, DENY.confianza);
+  if (m && m.id !== "turco") capo.choices.push({ day: t2.day, id: m.id, choice: "denied", caught: false, chance: 0 });
+  dbg2(`denied ${m?.id} -> R ${capo.respeto} C ${capo.confianza}`);
+}
+function useProtection() {
+  if (capo.protection <= 0) return false;
+  capo.protection--;
+  dbg2("Proteccion used: citation cancelled");
+  return true;
+}
+var capoWarnings = (base2) => (capo.today.effects.inspeccion ? EFFECTS.inspectionWarnings : base2) + capo.today.effects.vistaGorda;
+function unpaidAdmit() {
+  if (capo.today.effects.sinPaga <= 0) return false;
+  capo.today.effects.sinPaga--;
+  return true;
+}
+var lineFaster = () => capo.today.effects.fila ? EFFECTS.filaSpawn : 1;
+function apply(p, day) {
+  const key = `consequence.${p.id}`;
+  const card = { id: p.id, title: capoTitle(key), text: capoLine(key, 0), coins: 0 };
+  switch (p.id) {
+    case "vidrio-roto":
+      card.coins = EFFECTS.vidrioRoto;
+      break;
+    case "impuesto-barra":
+      card.coins = EFFECTS.impuesto;
+      if ((p.tick ?? 1) < EFFECTS.impuestoNights) capo.pending.push({ id: "impuesto-barra", due: day + 1, rolled: p.rolled, tick: (p.tick ?? 1) + 1 });
+      card.extra = `${p.tick ?? 1}/${EFFECTS.impuestoNights}`;
+      break;
+    case "fila-caliente":
+      capo.next.fila = true;
+      break;
+    case "infiltrado":
+      capo.next.infiltrado = true;
+      break;
+    case "soplo":
+      capo.next.soplo = true;
+      break;
+    case "proteccion":
+      capo.protection++;
+      break;
+    case "sobre":
+      card.coins = EFFECTS.sobre;
+      break;
+    case "olla-popular": {
+      const worst = alive().sort((a, b) => run.family[b].strain - run.family[a].strain)[0];
+      if (worst) run.family[worst].strain = deterministicMath.max(0, run.family[worst].strain + EFFECTS.ollaStrain);
+      break;
+    }
+    case "multa":
+      card.coins = EFFECTS.multa;
+      break;
+    case "inspeccion":
+      capo.next.inspeccion = true;
+      break;
+    case "sin-paga":
+      capo.next.sinPaga = EFFECTS.sinPagaAdmits;
+      break;
+    case "expediente":
+      run.docked += EFFECTS.expediente;
+      run.totalCitations += EFFECTS.expediente;
+      break;
+    case "bono-del-club":
+      card.coins = EFFECTS.bonoClub;
+      break;
+    case "vista-gorda":
+      capo.next.vistaGorda += EFFECTS.vistaGorda;
+      break;
+    case "inspector-amigo": {
+      const i = capo.pending.findIndex((q) => BAND_OF[q.id] === "club-police");
+      if (i >= 0) card.extra = capoTitle(`consequence.${capo.pending.splice(i, 1)[0].id}`);
+      break;
+    }
+    default:
+      break;
+  }
+  return card;
+}
+function savedCard(p) {
+  const key = `consequence.${p.id}`;
+  return { id: p.id, title: capoTitle(key), text: capoLine(key, 0), coins: 0, saved: true };
+}
+function capoNight(day) {
+  if (capo.nightDone === day) return capo.lastNight;
+  capo.nightDone = day;
+  const t2 = capo.today.day === day ? capo.today : blankToday(day);
+  const denied = new Set(capo.choices.filter((c) => c.day === day && c.choice === "denied").map((c) => c.id));
+  const passed = new Set(capo.choices.filter((c) => c.day === day && c.choice === "let-through").map((c) => c.id));
+  if (t2.plan.length && t2.plan.every((id2) => denied.has(id2) && !passed.has(id2))) bump(DENY_ALL_EXTRA.respeto, 0);
+  const due = capo.pending.filter((p) => p.due <= day).sort((a, b) => a.due - b.due || a.rolled - b.rolled);
+  capo.pending = capo.pending.filter((p) => p.due > day);
+  const cards = [];
+  let counted = 0;
+  const landing = [];
+  for (const p of due) {
+    const tick = (p.tick ?? 1) > 1;
+    if (!tick && counted >= MAX_RESOLVE_PER_NIGHT) {
+      capo.pending.push({ ...p, due: day + 1 });
+      continue;
+    }
+    if (!tick) counted++;
+    landing.push(p);
+  }
+  newNightCharges();
+  const saved = gauchitoPick(landing);
+  for (const p of landing) {
+    if (p === saved) {
+      gauchitoUsed(day, p.id);
+      cards.push(savedCard(p));
+    } else cards.push(apply(p, day));
+  }
+  const coins = cards.reduce((s, c) => s + c.coins, 0);
+  if (coins) run.savings = deterministicMath.max(0, run.savings + coins);
+  const rolls = [];
+  if (day >= CAPO_FROM_DAY && day < CAPO_LAST_DAY) {
+    for (const b of BANDS) {
+      const v = capo[b.meter];
+      if (!b.when(v)) {
+        rolls.push({ band: b.id, meter: v, chance: 0, roll: -1, hit: null, due: null });
+        continue;
+      }
+      const p = deterministicMath.min(1, b.chance(v));
+      const roll2 = rng.between(0, 1);
+      let hit = null, at = null;
+      if (roll2 < p) {
+        hit = weighted(b.table);
+        at = day + weighted(DELAY);
+        capo.pending.push({ id: hit, due: at, rolled: day });
+      }
+      rolls.push({ band: b.id, meter: v, chance: p, roll: roll2, hit, due: at });
+    }
+  }
+  const active = day >= CAPO_FROM_DAY;
+  const report = {
+    day,
+    respeto: capo.respeto,
+    confianza: capo.confianza,
+    cards,
+    coins,
+    note: t2.plan.length ? capoLine(`capo.night.${bandOf(capo.respeto)}`) : null,
+    stamp: active ? bandOf(capo.confianza) : null,
+    rolls,
+    pending: capo.pending.map((p) => ({ ...p })),
+    requested: t2.plan.length,
+    letThrough: t2.letThrough,
+    denied: t2.denied,
+    caught: t2.caught
+  };
+  capo.lastNight = report;
+  if (active || cards.length) {
+    capo.log.push(report);
+    logNight2(report);
+  }
+  return report;
+}
+var epilogueOf = (r = capo.respeto, c = capo.confianza) => (EPILOGUES.find((e) => e.when(r, c)) ?? EPILOGUES[EPILOGUES.length - 1]).id;
+function dbg2(msg) {
+  if (capo.debug) console.log(`[capo] ${msg}`);
+}
+function logNight2(r) {
+  if (!capo.debug) return;
+  console.log(`[capo] night ${r.day}: Respeto ${r.respeto} (${bandOf(r.respeto)}), Confianza ${r.confianza} (${bandOf(r.confianza)}); muchachos ${r.requested}, let through ${r.letThrough}, caught ${r.caught}, denied ${r.denied}; coins ${r.coins >= 0 ? "+" : ""}${r.coins}; protection ${capo.protection}`);
+  for (const b of BANDS) {
+    const row = r.rolls.find((x) => x.band === b.id);
+    const total = b.table.reduce((t2, [, w]) => t2 + w, 0);
+    const odds = b.table.map(([id2, w]) => `${id2} ${deterministicMath.round(w / total * 100)}%`).join(", ");
+    console.log(`[capo]   ${b.id.padEnd(17)} ${b.meter} ${row?.meter ?? "-"} | chance ${row && row.chance ? `${deterministicMath.round(row.chance * 100)}%` : "off"} | roll ${row && row.roll >= 0 ? row.roll.toFixed(3) : "-"} | ${row?.hit ? `HIT ${row.hit}, lands night ${row.due}` : "no hit"} | table: ${odds}`);
+  }
+  if (r.cards.length) console.log(`[capo] resolved: ${r.cards.map((c) => `${c.id}${c.saved ? " (cancelled by the estampita)" : ""}${c.extra ? ` (${c.extra})` : ""}${c.coins ? ` ${c.coins > 0 ? "+" : ""}${c.coins}` : ""}`).join(", ")}`);
+  console.log(`[capo] pending: ${r.pending.map((p) => `${p.id}@${p.due}`).join(", ") || "none"}; next day: ${JSON.stringify(capo.next)}`);
+}
+
 // game/run.ts
 var DAYS = 8;
 var START_SAVINGS = 5;
@@ -41462,13 +42268,13 @@ var MEDICINE_COST = 10;
 var EVICT_AFTER = 3;
 var FOOD_COST_EACH = 5;
 var HEAT_COST = [0, 8, 8, 8, 12, 12, 12, 16, 16];
-var UPGRADE_COST = { "faster-stamp": 40, "desk-lamp": 50 };
+var UPGRADE_COST = Object.fromEntries(UPGRADES.map((u) => [u.id, u.cost]));
 var SICK_AT = 3;
 var LOST_AT = 5;
 var MEMBERS = ["partner", "parent", "child"];
 var memberName = (m) => t(`who.${m}`);
 var FAMILY_STATES = ["healthy", "hungry", "cold", "sick", "lost"];
-var newToday = () => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, correctDenials: 0, fans: 0, missed: [], banked: false });
+var newToday = () => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, correctDenials: 0, confessedDenials: 0, fans: 0, missed: [], banked: false });
 var fresh = () => ({
   day: 1,
   savings: START_SAVINGS,
@@ -41509,6 +42315,8 @@ function resetRun(tutorial, club) {
   const keep = { infiniteCitations: run.infiniteCitations, unlimitedTime: run.unlimitedTime, freeNeeds: run.freeNeeds, autopilot: run.autopilot, log: run.log };
   const slug2 = club ?? run.club ?? homeNow.slug;
   Object.assign(run, fresh(), keep);
+  resetCapo();
+  resetUpgrades();
   chooseClub(slug2);
   run.fixtures = [...drawFixtures((a) => game.rng.shuffle([...a]))];
   run.tutorial = tutorial;
@@ -41535,6 +42343,7 @@ function startDay(n) {
   const press = game.rng.shuffle([...OUTLETS]).slice(0, 3);
   run.lists = { guests, press };
   void dayInfo(n);
+  capoStartDay(n);
 }
 var has = (u) => run.upgrades.includes(u);
 function familyState(m) {
@@ -41554,7 +42363,8 @@ function costs() {
   if (run.freeNeeds) return { rent: 0, food: 0, heat: 0 };
   return { rent: REAL_CLUBS ? CAPACITY_TIERS[tierOf(clubData(homeNow.slug))].rent : RENT_COST, food: FOOD_COST_EACH * deterministicMath.max(1, alive().length), heat: HEAT_COST[run.day] ?? 12 };
 }
-var net = () => deterministicMath.max(0, run.today.pay + run.today.bribes + run.today.correctDenials * DENY_BONUS - run.today.dock);
+var denyBonusTotal = () => run.today.correctDenials * DENY_BONUS - run.today.confessedDenials * (DENY_BONUS - CONFESS_DENY_BONUS);
+var net = () => deterministicMath.max(0, run.today.pay + run.today.bribes + denyBonusTotal() - run.today.dock);
 function applyNight(paid) {
   const c = costs();
   run.savings = deterministicMath.max(0, run.savings - (paid.rent ? c.rent : 0) - (paid.food ? c.food : 0) - (paid.heat ? c.heat : 0) - (paid.med ? MEDICINE_COST : 0));
@@ -41640,8 +42450,8 @@ function greeting(fan) {
   if (fan.type === "home") return pick([...tl("arrival.valid"), ...tl("hello.home")]);
   return pick(tl(`hello.${fan.type}`));
 }
-var rng = () => game.rng;
-var pick = (a) => rng().pick(a);
+var rng2 = () => game.rng;
+var pick = (a) => rng2().pick(a);
 function sexOfName(name) {
   const full = name.trim();
   if (VIP_SEX[full]) return VIP_SEX[full];
@@ -41672,9 +42482,9 @@ var randomFace = (sex = "M") => {
     hairdo: hairdo.id,
     skin: head.skinIdx,
     style: hairdo.styleIdx,
-    hair: rng().int(0, HAIRS.length - 1),
+    hair: rng2().int(0, HAIRS.length - 1),
     mustache: head.facialHair,
-    glasses: rng().chance(0.2)
+    glasses: rng2().chance(0.2)
   };
 };
 function otherFace(f2, subtle) {
@@ -41700,14 +42510,14 @@ function misspell(name) {
   }
   return `${first} ${last}e`;
 }
-var shift2 = (subtle, near, far) => subtle ? rng().int(near[0], near[1]) : rng().int(far[0], far[1]);
+var shift2 = (subtle, near, far) => subtle ? rng2().int(near[0], near[1]) : rng2().int(far[0], far[1]);
 var FLAWS = [
   { kind: "expired-id", from: 1, fits: () => true, make: (f2, d, s) => {
     f2.papers.id.expiry = d.today - shift2(s, [1, 12], [120, 1400]);
     return { kind: "expired-id", rule: "id-expiry", fields: ["id:expiry", "rule:id-expiry"], hidden: false };
   } },
   { kind: "ticket-date", from: 1, fits: (f2) => f2.docs.includes("ticket"), make: (f2, d, s) => {
-    f2.papers.ticket.date = d.today + (rng().chance(0.5) ? 1 : -1) * shift2(s, [1, 3], [14, 60]);
+    f2.papers.ticket.date = d.today + (rng2().chance(0.5) ? 1 : -1) * shift2(s, [1, 3], [14, 60]);
     return { kind: "ticket-date", rule: "ticket-date", fields: ["ticket:date", "rule:ticket-date"], hidden: false };
   } },
   { kind: "name", from: 1, fits: (f2) => f2.docs.length > 1, make: (f2, _d, s) => {
@@ -41783,7 +42593,7 @@ var FLAWS = [
 ];
 function rivalFlaw(f2, subtle, twist) {
   f2.papers.id.badge = f2.club;
-  if (twist || subtle && rng().chance(0.6)) {
+  if (twist || subtle && rng2().chance(0.6)) {
     f2.jersey = "home";
     f2.papers.id.faint = true;
     if (twist) f2.papers.ticket.away = false;
@@ -41801,10 +42611,10 @@ function renameAll(f2, name) {
   p.press.name = name;
   p.vax.name = name;
 }
-var code = () => Array.from({ length: 10 }, () => String(rng().int(0, 9))).join("");
+var code = () => Array.from({ length: 10 }, () => String(rng2().int(0, 9))).join("");
 function makeFan(day, type, flawed, flawKind) {
   const n = day.n;
-  const kind = type ?? rng().weighted([
+  const kind = type ?? rng2().weighted([
     ["home", 6],
     ["rival", day.derby ? 2.6 : n >= BAN_FROM_DAY ? 1.6 : 0.8],
     ["vip", n >= 5 ? 1.2 : 0],
@@ -41812,7 +42622,7 @@ function makeFan(day, type, flawed, flawKind) {
     ["bribe", n >= 3 ? 0.9 : 0]
   ]);
   const others = CLUBS.filter((c) => c.id !== "home" && c.id !== day.opponent.id);
-  const club = kind !== "rival" ? "home" : day.derby || n < BAN_FROM_DAY ? day.opponent.id : rng().chance(0.7) ? day.opponent.id : pick(others).id;
+  const club = kind !== "rival" ? "home" : day.derby || n < BAN_FROM_DAY ? day.opponent.id : rng2().chance(0.7) ? day.opponent.id : pick(others).id;
   let name;
   let sex;
   if (kind === "vip") {
@@ -41820,7 +42630,7 @@ function makeFan(day, type, flawed, flawKind) {
     name = pick(guests);
     sex = sexOfName(name) ?? "M";
   } else {
-    sex = rng().chance(0.5) ? "F" : "M";
+    sex = rng2().chance(0.5) ? "F" : "M";
     name = fullName(sex);
   }
   const face = randomFace(sex);
@@ -41830,19 +42640,19 @@ function makeFan(day, type, flawed, flawKind) {
     id: {
       name,
       sex,
-      birth: day.today - rng().int(18 * 365, 70 * 365),
+      birth: day.today - rng2().int(18 * 365, 70 * 365),
       city: pick(okCities),
-      expiry: day.today + rng().int(30, 3e3),
+      expiry: day.today + rng2().int(30, 3e3),
       badge: club,
       photo: { ...face },
       faint: false
     },
     ticket: { name, date: day.today, gate: pick(day.gates), section: pick(day.sections), code: code(), crest: "home", club, away: kind === "rival" },
-    member: { name, number: `CEL-${rng().int(1e4, 99999)}`, renewal: day.today + rng().int(20, 400), crest: club },
+    member: { name, number: `CEL-${rng2().int(1e4, 99999)}`, renewal: day.today + rng2().int(20, 400), crest: club },
     // the club this pass belongs to (home, or an away fan's own club)
     vip: { name, tier: pick(TIERS), host: "J. Riquelme" },
     press: { name, outlet: pick(run.lists.press.length ? run.lists.press : OUTLETS), date: day.today, photo: { ...face } },
-    vax: { name, clinic: pick(CLINICS), date: day.today - rng().int(10, 330) }
+    vax: { name, clinic: pick(CLINICS), date: day.today - rng2().int(10, 330) }
   };
   const docs = ["id"];
   if (kind === "vip") docs.push("vip");
@@ -41853,16 +42663,16 @@ function makeFan(day, type, flawed, flawKind) {
   const jersey = kind === "rival" ? "away" : kind === "vip" ? "suit" : kind === "press" ? "press" : "home";
   const fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === "bribe", hello: "", revealed: false };
   if (kind === "rival" && n >= BAN_FROM_DAY && club === day.opponent.id) {
-    fan.flaw = rivalFlaw(fan, rng().chance(day.subtle), day.sharedGround);
+    fan.flaw = rivalFlaw(fan, rng2().chance(day.subtle), day.sharedGround);
     fan.hello = greeting(fan);
     return fan;
   }
-  const wantFlaw = flawed ?? rng().chance(kind === "bribe" ? 0.75 : day.flawRate);
+  const wantFlaw = flawed ?? rng2().chance(kind === "bribe" ? 0.75 : day.flawRate);
   if (wantFlaw) {
     const options = FLAWS.filter((m) => m.from <= n && m.fits(fan) && (!flawKind || m.kind === flawKind));
     if (options.length) {
-      const maker = rng().weighted(options.map((m) => [m, 1 + (m.from === n ? 2 : 0) + (m.from >= n - 1 ? 1 : 0)]));
-      fan.flaw = maker.make(fan, day, rng().chance(day.subtle));
+      const maker = rng2().weighted(options.map((m) => [m, 1 + (m.from === n ? 2 : 0) + (m.from >= n - 1 ? 1 : 0)]));
+      fan.flaw = maker.make(fan, day, rng2().chance(day.subtle));
     }
   }
   fan.hello = greeting(fan);
@@ -42538,8 +43348,10 @@ function paintFan(fan) {
       ctx.fillRect(214, 70, 8, 12);
       ctx.fillRect(80, 92, 6, 10);
     }
+    for (const extra of fanExtras) extra(ctx, fan);
   });
 }
+var fanExtras = [];
 var BUBBLE_SIZE = { w: 460, h: 112 };
 var QUEUE_BUBBLE_SIZE = { w: 340, h: 100 };
 function paintBubble(text2, tone = "fan", texture = "speech", box2 = BUBBLE_SIZE) {
@@ -42623,7 +43435,7 @@ function layoutRules(rules) {
   }
   return out;
 }
-function paintBook(tabs, open, title, rules, fixture) {
+function paintBook(tabs, open2, title, rules, fixture) {
   const { w, h } = BOOK_SIZE;
   const rects = layoutRules(rules);
   game.paint("rulebook-open", w, h, (ctx) => {
@@ -42634,17 +43446,17 @@ function paintBook(tabs, open, title, rules, fixture) {
     }
     tabs.forEach((t2, i) => {
       ctx.fillStyle = t2.color;
-      ctx.fillRect(4 + i * TAB_W, i === open ? 0 : 8, TAB_W - 4, TAB_H);
+      ctx.fillRect(4 + i * TAB_W, i === open2 ? 0 : 8, TAB_W - 4, TAB_H);
       ctx.strokeStyle = "#1a1a1a";
       ctx.lineWidth = 2;
-      ctx.strokeRect(5 + i * TAB_W, (i === open ? 0 : 8) + 1, TAB_W - 6, TAB_H - 2);
+      ctx.strokeRect(5 + i * TAB_W, (i === open2 ? 0 : 8) + 1, TAB_W - 6, TAB_H - 2);
       ctx.fillStyle = "#1a1a1a";
       ctx.font = "bold 15px monospace";
       ctx.fillText(String(i + 1), 18 + i * TAB_W, 28);
     });
     ctx.fillStyle = "#f4ecd2";
     ctx.fillRect(12, TAB_H, w - 24, h - TAB_H - 14);
-    ctx.fillStyle = tabs[open]?.color ?? "#e8d26a";
+    ctx.fillStyle = tabs[open2]?.color ?? "#e8d26a";
     ctx.fillRect(12, TAB_H, w - 24, 44);
     ctx.fillStyle = "#1a1a1a";
     ctx.font = "bold 18px monospace";
@@ -43247,6 +44059,281 @@ function padTab() {
   return edge;
 }
 
+// game/capoArt.ts
+var rect3 = (ctx, c, x, y, w, h) => {
+  ctx.fillStyle = c;
+  ctx.fillRect(x, y, w, h);
+};
+function flare(ctx, x, y, s = 1) {
+  rect3(ctx, "#1a1010", x - 2 * s, y - 2 * s, 16 * s, 74 * s);
+  rect3(ctx, "#d42020", x, y, 12 * s, 70 * s);
+  rect3(ctx, "#f4f0e0", x, y + 18 * s, 12 * s, 8 * s);
+  rect3(ctx, "#ffd040", x + 2 * s, y - 10 * s, 8 * s, 10 * s);
+  rect3(ctx, "#ff7a20", x - 4 * s, y - 18 * s, 6 * s, 6 * s);
+  rect3(ctx, "#ffe080", x + 10 * s, y - 22 * s, 5 * s, 5 * s);
+  rect3(ctx, "#ff4020", x + 3 * s, y - 28 * s, 4 * s, 4 * s);
+}
+function drawTell(ctx, fan) {
+  const m = muchachoOf(fan);
+  if (!m) return;
+  ctx.imageSmoothingEnabled = false;
+  if (blit(ctx, `tell-${m.id}`, 0, 0, 300, 320)) {
+    if (m.flare) flare(ctx, 204, 128);
+    return;
+  }
+  const home = clubOf("home");
+  switch (m.id) {
+    case "el-tano": {
+      for (let x = 88; x < 212; x += 12) rect3(ctx, x / 12 % 2 < 1 ? home.a : home.b, x, 178, 12, 16);
+      rect3(ctx, "#00000070", 88, 192, 124, 3);
+      rect3(ctx, "#140c08", 172, 168, 34, 34);
+      rect3(ctx, home.b, 175, 171, 28, 28);
+      rect3(ctx, home.a, 181, 177, 16, 16);
+      rect3(ctx, home.b, 186, 182, 6, 6);
+      rect3(ctx, "#140c08", 178, 200, 28, 14);
+      rect3(ctx, home.a, 180, 200, 11, 14);
+      rect3(ctx, home.b, 193, 200, 11, 14);
+      break;
+    }
+    case "chueco": {
+      ctx.fillStyle = "#26262a";
+      ctx.beginPath();
+      ctx.ellipse(152, 76, 64, 32, -0.1, deterministicMath.PI, 0);
+      ctx.fill();
+      rect3(ctx, "#26262a", 86, 70, 132, 12);
+      rect3(ctx, "#3a3a40", 58, 78, 62, 10);
+      rect3(ctx, "#55555e", 116, 52, 40, 4);
+      rect3(ctx, "#d02020", 148, 42, 8, 6);
+      break;
+    }
+    case "la-pulga": {
+      ctx.fillStyle = "#1c2a6a";
+      ctx.beginPath();
+      ctx.ellipse(186, 184, 11, 7, 0.4, 0, deterministicMath.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(175, 177, 5, 5, 0, 0, deterministicMath.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#1c2a6a";
+      ctx.lineWidth = 3;
+      for (const [x1, y1, x2, y2] of [[181, 189, 172, 198], [188, 190, 185, 201], [194, 188, 201, 198], [172, 174, 165, 167], [176, 173, 178, 164]]) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+      break;
+    }
+    case "gordo-mario": {
+      ctx.strokeStyle = "#3a2410";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(166, 146);
+      ctx.lineTo(206, 134);
+      ctx.stroke();
+      ctx.strokeStyle = "#f0d8a0";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(166, 146);
+      ctx.lineTo(206, 134);
+      ctx.stroke();
+      ctx.fillStyle = "#5a3a1aa0";
+      ctx.beginPath();
+      ctx.ellipse(112, 202, 15, 8, 0.3, 0, deterministicMath.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(132, 208, 6, 4, 0, 0, deterministicMath.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case "turco": {
+      rect3(ctx, "#0a0a0a", 100, 92, 44, 20);
+      rect3(ctx, "#0a0a0a", 156, 92, 44, 20);
+      rect3(ctx, "#0a0a0a", 140, 96, 20, 5);
+      rect3(ctx, "#ffffff50", 106, 96, 10, 4);
+      rect3(ctx, "#ffffff50", 162, 96, 10, 4);
+      ctx.strokeStyle = "#e8c040";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(150, 162, 40, 0.22 * deterministicMath.PI, 0.78 * deterministicMath.PI);
+      ctx.stroke();
+      rect3(ctx, "#e8c040", 144, 198, 12, 12);
+      break;
+    }
+  }
+  if (m.flare) flare(ctx, 204, 128);
+}
+fanExtras.push(drawTell);
+var QUEUE_HEADS = [{ x: 29, top: 8, neck: 24 }, { x: 29, top: 36, neck: 50 }, { x: 30, top: 8, neck: 26 }, { x: 17, top: 33, neck: 46 }];
+function queueTell(id2, frame, derby) {
+  const key = `qtell-${id2}-${frame}${derby ? "-f" : ""}`;
+  const hd = QUEUE_HEADS[frame % 4];
+  const home = clubOf("home");
+  game.paint(key, 60, 110, (ctx) => {
+    ctx.imageSmoothingEnabled = false;
+    if (blit(ctx, `qtell-${id2}`, 0, 0, 60, 110)) {
+    } else if (id2 === "el-tano") {
+      rect3(ctx, home.b, hd.x - 9, hd.neck - 3, 18, 5);
+      rect3(ctx, home.b, hd.x + 5, hd.neck, 4, 12);
+      rect3(ctx, home.a, hd.x + 1, hd.neck, 4, 10);
+    } else if (id2 === "chueco") {
+      rect3(ctx, "#26262a", hd.x - 8, hd.top - 1, 16, 6);
+      rect3(ctx, "#3a3a40", hd.x - 13, hd.top + 3, 7, 3);
+    } else if (id2 === "la-pulga") {
+      rect3(ctx, "#f1c9a5", hd.x - 5, hd.neck - 5, 10, 6);
+      rect3(ctx, "#1c2a6a", hd.x - 3, hd.neck - 4, 6, 4);
+    } else {
+      rect3(ctx, "#f4f0e0", hd.x + 10, hd.neck + 12, 10, 7);
+      rect3(ctx, "#c8b890", hd.x + 10, hd.neck + 12, 10, 2);
+    }
+    if (derby) {
+      rect3(ctx, "#1a1010", hd.x + 11, hd.neck - 11, 7, 23);
+      rect3(ctx, "#e02020", hd.x + 12, hd.neck - 10, 5, 21);
+      rect3(ctx, "#ffd040", hd.x + 10, hd.neck - 17, 9, 7);
+      rect3(ctx, "#ff7a20", hd.x + 7, hd.neck - 22, 4, 4);
+      rect3(ctx, "#ffe080", hd.x + 17, hd.neck - 24, 3, 3);
+    }
+  });
+  return key;
+}
+function paintNoteIcon() {
+  const key = `capo-note-${lang()}`;
+  game.paint(key, 96, 64, (ctx) => {
+    ctx.fillStyle = "#00000060";
+    ctx.fillRect(6, 8, 88, 54);
+    ctx.fillStyle = "#efe4c4";
+    ctx.fillRect(2, 2, 88, 54);
+    ctx.fillStyle = "#d8caa0";
+    ctx.beginPath();
+    ctx.moveTo(62, 2);
+    ctx.lineTo(90, 2);
+    ctx.lineTo(90, 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#6a5a40";
+    for (let y = 32; y < 52; y += 6) ctx.fillRect(10, y, 70, 2);
+    ctx.fillStyle = "#8a1a1a";
+    ctx.font = "bold 15px monospace";
+    ctx.textAlign = "left";
+    ctx.fillText(lang() === "es" ? "RECADO" : "NOTE", 10, 22);
+  });
+  return key;
+}
+function paintClubStamp(band, word) {
+  const key = `capo-stamp-${band}-${lang()}`;
+  const ink = band === "low" ? "#b02020" : band === "high" ? "#1f7a3a" : "#2a4a8a";
+  game.paint(key, 230, 84, (ctx) => {
+    ctx.translate(115, 42);
+    ctx.rotate(-0.12);
+    ctx.globalAlpha = 0.82;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-100, -26, 200, 52);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-94, -20, 188, 40);
+    ctx.fillStyle = ink;
+    ctx.textAlign = "center";
+    let px = 20;
+    ctx.font = `bold ${px}px monospace`;
+    while (px > 10 && ctx.measureText(word).width > 176) {
+      px -= 1;
+      ctx.font = `bold ${px}px monospace`;
+    }
+    ctx.fillText(word, 0, 7);
+  });
+  return key;
+}
+
+// game/capoNote.ts
+var W_NOTE = 660;
+var PAD = 24;
+var LINE_H = 25;
+var TITLE_H = 56;
+var BUTTON_H = 68;
+var GAP_PARA = 10;
+var SIZE = 17;
+var LETTER = 0.53;
+var NOTE_STYLE = { base: "label", font: `${SIZE}px Lora`, textAlign: "left" };
+var open = 0;
+var closers = [];
+var closeTopNote = () => {
+  const c = closers[closers.length - 1];
+  if (c) c();
+  return !!c;
+};
+var noteOpen = () => open > 0;
+function wrapProp(text2, width) {
+  const per = deterministicMath.max(10, deterministicMath.floor(width / (SIZE * LETTER)));
+  const out = [];
+  let line = "";
+  for (const word of text2.split(/\s+/).filter(Boolean)) {
+    if (!line) line = word;
+    else if ((line + " " + word).length <= per) line += " " + word;
+    else {
+      out.push(line);
+      line = word;
+    }
+  }
+  if (line) out.push(line);
+  return out;
+}
+function showNote(spec) {
+  const W = game.screen.width, H = game.screen.height;
+  open++;
+  const dim = game.ui.panel({ anchor: "center", w: W, h: H, safeArea: false, style: { fill: "#000000b0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
+  const inner = W_NOTE - PAD * 2 - 8;
+  const blocks = spec.paras.map((p) => wrapProp(typeof p === "string" ? p : p.text, inner));
+  const lines = blocks.reduce((n, b) => n + b.length, 0);
+  const maxH = H - 120;
+  const h = deterministicMath.min(maxH, TITLE_H + PAD * 2 + lines * LINE_H + (blocks.length - 1) * GAP_PARA + BUTTON_H * (spec.action ? 2 : 1) + (spec.action ? 10 : 0) + 16);
+  const win = game.ui.window({ anchor: "center", w: W_NOTE, h, title: spec.title, titleHeight: TITLE_H, layout: { padding: PAD, gap: 0, align: "stretch" } });
+  blocks.forEach((b, i) => {
+    if (i > 0) game.ui.label({ parent: win, h: GAP_PARA, text: " ", style: NOTE_STYLE });
+    const para = spec.paras[i];
+    const style = typeof para === "string" ? NOTE_STYLE : { ...NOTE_STYLE, textColor: para.color };
+    for (const l of b) game.ui.label({ parent: win, h: LINE_H, text: l, style });
+  });
+  game.ui.label({ parent: win, h: 16, text: " ", style: NOTE_STYLE });
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    open = deterministicMath.max(0, open - 1);
+    closers.splice(closers.indexOf(close), 1);
+    win.kill();
+    dim.kill();
+    spec.onClose?.();
+  };
+  closers.push(close);
+  if (spec.action) {
+    const a = spec.action;
+    game.ui.button({ parent: win, h: BUTTON_H, text: a.text, icon: a.icon, style: "warn", disabled: a.disabled, onClick: () => {
+      close();
+      a.onClick();
+    } });
+    game.ui.label({ parent: win, h: 10, text: " ", style: NOTE_STYLE });
+  }
+  game.ui.button({ parent: win, h: BUTTON_H, text: spec.button, style: spec.action ? "flat" : "good", onClick: () => {
+    game.sound.play("paper");
+    close();
+  } });
+  win.ui.relayout();
+  game.ui.modal(win);
+  game.sound.play("paper");
+  return close;
+}
+function showNotes(specs, done) {
+  const [first, ...rest] = specs;
+  if (!first) {
+    done?.();
+    return;
+  }
+  showNote({ ...first, onClose: () => {
+    first.onClose?.();
+    showNotes(rest, done);
+  } });
+}
+
 // game/desk/layout.ts
 var VIEW = { x: 360, y: 281 };
 var FAN_POS = { x: 360, y: 322 };
@@ -43338,7 +44425,9 @@ var Play = {
       stamp: null,
       bribe: null,
       bribeTaken: false,
-      clock: day.shift,
+      clock: day.shift + shiftBonus(),
+      total: day.shift + shiftBonus(),
+      // Termo y mate: a longer calm part, the rush keeps its length
       rush: false,
       closing: false,
       queue: START_QUEUE,
@@ -43353,6 +44442,7 @@ var Play = {
       held: null
     };
     shift3 = s;
+    logShiftStart(day.n);
     let zTop = 20;
     const front = (sp) => {
       sp.z = ++zTop;
@@ -43456,7 +44546,7 @@ var Play = {
     let musicLevel = MUSIC_LEVEL.booth, duckLeft = 0;
     const refreshHud = () => {
       coinText.text = String(net());
-      warnText.text = `${run.today.citations}/${FREE_WARNINGS}`;
+      warnText.text = `${run.today.citations}/${capoWarnings(FREE_WARNINGS)}`;
       savedText.text = t("hud.saved", { n: run.savings });
     };
     let bannerLeft = 0;
@@ -43467,8 +44557,8 @@ var Play = {
     };
     let bubbleLeft = 0;
     const say = (line, tone = "fan") => {
-      const painted = paintBubble(line, tone);
-      booth.lastBubble = { ...painted, where: "fan" };
+      const painted2 = paintBubble(line, tone);
+      booth.lastBubble = { ...painted2, where: "fan" };
       bubble.visible = true;
       bubbleLeft = BUBBLE_SECONDS;
       bubble.scale = 0.8;
@@ -43478,8 +44568,8 @@ var Play = {
     const shoutFromQueue = (kind = "auto") => {
       if (s.queue < 1 || s.phase === "closed") return;
       const line = terraceLine(kind, day.derby);
-      const painted = paintBubble(line, "queue", "speech-queue", QUEUE_BUBBLE_SIZE);
-      booth.lastBubble = { ...painted, where: "queue" };
+      const painted2 = paintBubble(line, "queue", "speech-queue", QUEUE_BUBBLE_SIZE);
+      booth.lastBubble = { ...painted2, where: "queue" };
       const slot = deterministicMath.min(3, deterministicMath.max(0, s.queue - 1));
       queueBubble.x = QUEUE_BUBBLE_POS.x + game.rng.int(0, slot) * 36;
       queueBubble.y = QUEUE_BUBBLE_POS.y;
@@ -43568,6 +44658,38 @@ var Play = {
       game.sound.play("slide");
       game.tween.to(d.sprite, { x: 180 + i * 100, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, ease: "easeOutQuad" });
     };
+    let fanTag = null;
+    const tag2 = (text2, color2) => {
+      fanTag?.destroy();
+      fanTag = game.text(text2, FAN_POS.x, FAN_POS.y - 8, { size: 20, font: "mono-bold", color: color2, stroke: { color: "#000000", width: 4 } });
+    };
+    const clearTag = () => {
+      fanTag?.destroy();
+      fanTag = null;
+    };
+    const markOf = (key) => {
+      if (key === "fan") return fanMark();
+      if (key.startsWith("rule:")) return ruleMark(key);
+      const doc = s.docs.find((d) => key.startsWith(`${d.kind}:`));
+      return doc ? fieldMark(doc, key) : null;
+    };
+    const flagConfession = (fan) => {
+      if (!fan.flaw || s.stamp) return;
+      s.pair = fan.flaw.fields.map(markOf).filter((m) => !!m);
+      s.pairLeft = 1e9;
+      pairCaught = true;
+      if (fan.flaw.hidden) repaintDocs();
+      tag2(t("shop.confessed.tag"), "#7fd8ff");
+      setPrompt(t("shop.confessed", { rule: ruleShort(fan.flaw.rule), n: CONFESS_DENY_BONUS }));
+      hintLeft = 6;
+      game.sound.play("question");
+    };
+    const flagWink = () => {
+      tag2(t("shop.wink.tag"), "#ffd34d");
+      setPrompt(t("shop.wink"));
+      hintLeft = 4.5;
+      game.sound.play("select");
+    };
     const arrive = (type, flawed, kind) => {
       if (s.tut === 0) {
         type = "home";
@@ -43582,9 +44704,12 @@ var Play = {
       const wantKind = kind ?? run.nextFlawKind ?? void 0;
       run.nextFlawed = null;
       run.nextFlawKind = null;
-      const fan = makeFan(day, type ?? run.nextFan, wantFlawed, wantKind);
+      const planted = s.tut < 0 && (capo.forceNext || !type && !run.nextFan && wantFlawed === void 0 && wantKind === void 0) ? capoFan(day) : null;
+      const fan = planted ?? makeFan(day, type ?? run.nextFan, wantFlawed, wantKind);
+      capo.today.arrivals++;
       run.nextFan = null;
       pairCaught = false;
+      clearTag();
       thinkLeft = -1;
       s.fan = fan;
       s.stamp = null;
@@ -43604,6 +44729,24 @@ var Play = {
         game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay: 0.35 + i * 0.08, ease: "easeOutQuad" });
         return { kind: kind2, sprite: sp, onDesk: false, tx: 0, ty: 0 };
       });
+      if (s.tut < 0) {
+        const confession = rollConfession(fan);
+        const wink = confession ? null : rollWink(fan);
+        if (confession) {
+          fan.hello = confession;
+          fan.bribe = false;
+          fan.revealed = true;
+          game.after(0.9, () => {
+            if (shift3 === s && s.fan === fan) flagConfession(fan);
+          });
+        }
+        if (wink) {
+          fan.hello = wink;
+          game.after(0.9, () => {
+            if (shift3 === s && s.fan === fan) flagWink();
+          });
+        }
+      }
       if (fan.bribe) {
         s.bribe = game.spawn({ id: "banknote", texture: "banknote", x: 540, y: TRAY_Y + 14, layer: "world", z: 18, scale: 0.7, alpha: 0 });
         game.tween.to(s.bribe, { alpha: 1 }, { duration: 0.3, delay: 0.5 });
@@ -43611,6 +44754,12 @@ var Play = {
       game.sound.play("paper");
       game.after(0.5, () => {
         if (shift3 === s) say(fan.hello);
+      });
+      if (isSoplo(fan)) game.after(0.9, () => {
+        if (shift3 === s && s.fan === fan) {
+          setPrompt(t("capo.soplo"));
+          hintLeft = 3.6;
+        }
       });
       s.phase = "inspect";
       checkTutorial();
@@ -43631,9 +44780,17 @@ var Play = {
       }
       s.bribe = null;
       game.sound.play("slide");
+      if (hasConfessed(s.fan)) {
+        s.pair = [];
+        s.pairLeft = 0;
+      }
+      clearTag();
+      capoReaction = null;
       decide();
       const approved = s.stamp === "approved";
-      say(game.rng.pick(tl(approved ? "approved" : "denied")), approved ? "fan" : "caught");
+      const reaction = capoReaction;
+      if (reaction) say(reaction.line, reaction.tone);
+      else say(game.rng.pick(tl(approved ? "approved" : "denied")), approved ? "fan" : "caught");
       game.tween.to(fanSprite, approved ? { x: FAN_POS.x - 200, alpha: 0 } : { x: FAN_POS.x + 220, alpha: 0 }, { duration: 0.5, delay: 0.3, ease: "easeInQuad" });
       game.after(0.85, () => {
         fanSprite.visible = false;
@@ -43649,7 +44806,7 @@ var Play = {
       const ft = game.text(t2, x, y, { size: 28, font: "mono-bold", color: color2, stroke: { color: "#000000", width: 4 } });
       game.tween.to(ft, { y: y - 70, alpha: 0 }, { duration: 1.1, ease: "easeOutQuad", onComplete: () => ft.destroy() });
     };
-    const citation = (missed) => {
+    const citation = (missed, noWarning = false) => {
       game.sound.play("buzz");
       game.sound.play("print");
       game.feel.flash("#ff6a9a", 0.15);
@@ -43657,15 +44814,17 @@ var Play = {
       run.today.missed.push(missed);
       let status;
       const practice = s.tut >= 0;
+      const warnings = capoWarnings(FREE_WARNINGS);
       if (run.infiniteCitations || practice) status = t(practice ? "slip.practice" : "slip.test");
+      else if (useProtection()) status = t("capo.protected");
       else {
         run.today.citations++;
         run.totalCitations++;
-        if (run.today.citations <= FREE_WARNINGS) status = t("slip.warning", { n: run.today.citations, max: FREE_WARNINGS });
+        if (!noWarning && run.today.citations <= warnings) status = t("slip.warning", { n: run.today.citations, max: warnings });
         else {
           run.today.dock += CITATION_DOCK;
           run.docked++;
-          status = t("slip.docked", { pay: CITATION_DOCK, n: run.docked, max: DISMISS_LIMIT });
+          status = t(noWarning ? "capo.caught.status" : "slip.docked", { pay: CITATION_DOCK, n: run.docked, max: DISMISS_LIMIT });
         }
       }
       paintSlip(missed, status);
@@ -43685,13 +44844,29 @@ var Play = {
       }
     };
     let slipLeft = 0;
+    let capoReaction = null;
     const decide = () => {
       const fan = s.fan;
       if (!fan) return;
       run.today.fans++;
+      const muchacho = muchachoOf(fan);
+      if (muchacho && muchacho.id !== "turco") {
+        if (s.stamp === "approved") {
+          const { caught } = letThrough(fan);
+          if (caught) {
+            capoReaction = { line: capoLine("police.caught"), tone: "caught" };
+            citation(t("capo.caught"), true);
+          } else capoReaction = { line: capoLine(`muchacho.${muchacho.id}.approved`), tone: "fan" };
+          refreshHud();
+          return;
+        }
+        denyMuchacho(fan);
+        capoReaction = { line: capoLine(`muchacho.${muchacho.id}.denied`), tone: "caught" };
+      }
       const right = s.stamp === "approved" === (fan.flaw === null);
       if (right) {
-        const pay = PAY_PER_FAN + PAY_PER_EXTRA_DOC * deterministicMath.max(0, fan.docs.length - 2) + (s.rush ? RUSH_BONUS : 0);
+        const unpaid = s.stamp === "approved" && unpaidAdmit();
+        const pay = unpaid ? 0 : PAY_PER_FAN + PAY_PER_EXTRA_DOC * deterministicMath.max(0, fan.docs.length - 2) + (s.rush ? RUSH_BONUS : 0);
         run.today.pay += pay;
         run.today.correct++;
         game.sound.play("coin");
@@ -43699,11 +44874,16 @@ var Play = {
         floatText(`+${pay}`, 70, 120, "#ffd34d");
         if (s.stamp === "denied" && fan.flaw) {
           run.today.correctDenials++;
-          floatText(`+${DENY_BONUS}`, 310, 86, "#ffd34d");
+          const owed = hasConfessed(fan);
+          if (owed) {
+            run.today.confessedDenials++;
+            noteConfessedDenial();
+          }
+          floatText(`+${owed ? CONFESS_DENY_BONUS : DENY_BONUS}`, 310, 86, "#ffd34d");
         }
       } else {
         run.today.wrong++;
-        citation(fan.flaw ? t("slip.missed", { rule: ruleShort(fan.flaw.rule) }) : t("slip.wrongDeny"));
+        citation(fan.flaw ? t("slip.missed", { rule: ruleShort(fan.flaw.rule) }) : t("slip.wrongDeny"), hasConfessed(fan));
       }
       refreshHud();
     };
@@ -43940,6 +45120,79 @@ var Play = {
     )));
     if (day.sharedGround) game.after(11, () => shift3 === s && radioSay(t("radio.shared", { opp: day.opponent.name })));
     refreshHud();
+    const ct = capo.today;
+    const capoToday = ct.day === day.n && s.tut < 0;
+    const requestNote = () => ({ title: t("capo.title.note"), paras: [capoLine(ct.requestKey ?? "capo.request.day3", 0)], button: t("capo.ok") });
+    const morningNotes = () => {
+      const notes = [];
+      if (ct.effects.inspeccion) notes.push({ title: t("capo.title.inspection"), paras: [capoLine("police.inspection", 0)], button: t("capo.ok") });
+      if (!ct.plan.length) return notes;
+      if (day.derby) {
+        notes.push({ title: t("capo.title.window"), paras: [capoLine("turco.day8", 0)], button: t("capo.next") });
+        notes.push({ title: t("capo.title.window"), paras: [capoLine("turco.day8", 1)], button: t("capo.ok") });
+        return notes;
+      }
+      if (ct.intro) notes.push({ title: t("capo.title.note"), paras: [capoLine("capo.intro", 0)], button: t("capo.next") });
+      notes.push(requestNote());
+      return notes;
+    };
+    let noteIcon = null;
+    if (capoToday && ct.plan.length) noteIcon = game.spawn({ id: "capo-note", texture: paintNoteIcon(), x: 70, y: 624, layer: "back", z: 13 });
+    const reopenNote = () => {
+      if (noteOpen()) return;
+      showNotes([{ ...requestNote(), title: t("capo.title.note") }]);
+    };
+    if (capoToday) {
+      const notes = morningNotes();
+      if (notes.length) game.after(0.7, () => {
+        if (shift3 !== s || s.phase !== "waiting") return;
+        const turco = day.derby && ct.plan.length ? makeTurco(day) : null;
+        if (turco) {
+          paintFan(turco);
+          fanSprite.visible = true;
+          fanSprite.alpha = 0;
+          fanSprite.x = FAN_POS.x + 160;
+          fanSprite.y = FAN_POS.y + 30;
+          game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: "easeOutBack" });
+        }
+        showNotes(notes, () => {
+          s.nextArrive = deterministicMath.max(s.nextArrive, 1.2);
+          if (turco && !s.fan) game.tween.to(fanSprite, { x: FAN_POS.x - 200, alpha: 0 }, { duration: 0.5, ease: "easeInQuad", onComplete: () => {
+            if (!s.fan) fanSprite.visible = false;
+          } });
+        });
+      });
+      if (ct.effects.inspeccion) game.after(8, () => shift3 === s && radioSay(t("capo.radio.inspection")));
+    }
+    const queueTells = /* @__PURE__ */ new Map();
+    const showQueueTells = () => {
+      const seen = /* @__PURE__ */ new Set();
+      const shown = deterministicMath.min(6, s.queue);
+      for (const u of upcoming()) {
+        const visible = s.phase !== "closed" && u.ahead < shown;
+        const old = queueTells.get(u.id);
+        if (!visible) {
+          if (old) {
+            old.sprite.destroy();
+            queueTells.delete(u.id);
+          }
+          continue;
+        }
+        seen.add(u.id);
+        const q = queue[u.ahead];
+        if (!old || old.ahead !== u.ahead) {
+          old?.sprite.destroy();
+          queueTells.set(u.id, { ahead: u.ahead, sprite: game.spawn({ id: "capo-qtell", texture: queueTell(u.id, u.ahead % 4, day.derby), x: q.x, y: q.y, layer: "back", z: 3 }) });
+        } else {
+          old.sprite.x = q.x;
+          old.sprite.y = q.y;
+        }
+      }
+      for (const [id2, v] of queueTells) if (!seen.has(id2)) {
+        v.sprite.destroy();
+        queueTells.delete(id2);
+      }
+    };
     if (booth.openPause) {
       booth.openPause = false;
       game.after(0.3, () => {
@@ -43965,6 +45218,7 @@ var Play = {
         if (deterministicMath.abs(x - sp.x) < 55 && deterministicMath.abs(y - sp.y) < 62) return { kind: "stamp", which: w, sx: x, sy: y, moved: false };
       }
       if (deterministicMath.abs(x - bookClosed.x) < 75 && deterministicMath.abs(y - bookClosed.y) < 55) return { kind: "tap", sx: x, sy: y, moved: false, tap: toggleBook };
+      if (noteIcon && !under.length && deterministicMath.abs(x - noteIcon.x) < 48 && deterministicMath.abs(y - noteIcon.y) < 32) return { kind: "tap", sx: x, sy: y, moved: false, tap: reopenNote };
       if (under.length) return under.sort((a, b2) => b2.z - a.z)[0].held;
       const b = s.bribe;
       if (b?.alive && !s.bribeTaken && deterministicMath.abs(x - b.x) < 45 && deterministicMath.abs(y - b.y) < 25) return { kind: "bribe", sx: x, sy: y, ox: b.x - x, oy: b.y - y, moved: false };
@@ -44037,6 +45291,7 @@ var Play = {
         game.scenes.push("pause");
         return;
       }
+      if (noteOpen()) return;
       if (game.input.keyPressed("Escape") || game.input.keyPressed("KeyP") || padStart()) {
         game.scenes.push("pause");
         return;
@@ -44111,7 +45366,7 @@ var Play = {
           if (s.clock <= 0) endShift();
         }
         s.queueTimer += dt;
-        const every = s.rush ? day.rushEvery : day.arriveEvery;
+        const every = (s.rush ? day.rushEvery : day.arriveEvery) / lineFaster();
         if (s.queueTimer >= every) {
           s.queueTimer = 0;
           s.queue = deterministicMath.min(MAX_QUEUE, s.queue + 1);
@@ -44125,6 +45380,7 @@ var Play = {
         q.visible = i < deterministicMath.min(6, s.queue);
         q.y = QUEUE_Y + i % 2 * 10 + (s.rush ? deterministicMath.sin(elapsed * 12 + i) * 3 : 0);
       });
+      showQueueTells();
       if (bubbleLeft > 0) {
         bubbleLeft -= dt;
         if (bubbleLeft <= 0) bubble.visible = false;
@@ -44190,7 +45446,16 @@ var Play = {
           ctx.shadowBlur = 0;
         }
         for (const m of s.pair) frame(m.at(), pairCaught ? "#ff4040" : "#60c0ff");
-        const left = s.clock / day.shift;
+        if (s.fan && hasConfessed(s.fan) && !s.stamp && s.phase === "inspect") {
+          const d = STAMP_POS.deny;
+          ctx.globalAlpha = 0.55 + 0.45 * deterministicMath.sin(elapsed * 6);
+          ctx.shadowColor = "#7fd8ff";
+          ctx.shadowBlur = 14;
+          frame({ x: d.x - 55, y: d.y - 62, w: 110, h: 124 }, "#7fd8ff");
+          ctx.shadowBlur = 0;
+          ctx.globalAlpha = 1;
+        }
+        const left = deterministicMath.min(1, s.clock / s.total);
         ctx.fillStyle = "#0a1a10";
         ctx.fillRect(284, 55, 176, 14);
         ctx.fillStyle = left < 0.2 ? "#ff4040" : s.rush ? "#ff9a30" : "#e8e0c0";
@@ -44240,12 +45505,430 @@ var Play = {
   }
 };
 
+// game/capoDebug.ts
+var inPlay = () => game.scenes.stack.includes("play");
+var CONSEQUENCES = BANDS.flatMap((b) => b.table.map(([id2]) => id2));
+function addCapoDebug() {
+  game.cheats.add({ name: "capo-debug", does: "Log El capo's meters, night rolls and outcomes to the console", args: "on or off", run: (v) => {
+    capo.debug = v === "on" ? true : v === "off" ? false : !capo.debug;
+    return `capo debug ${capo.debug ? "on" : "off"}`;
+  }, on: () => capo.debug });
+  game.cheats.add({ name: "capo-meters", does: "Set the hidden meters (0-10)", args: "respeto confianza", run: (r, c) => {
+    if (r !== void 0) capo.respeto = deterministicMath.max(0, deterministicMath.min(10, Number(r)));
+    if (c !== void 0) capo.confianza = deterministicMath.max(0, deterministicMath.min(10, Number(c)));
+    return `respeto ${capo.respeto}, confianza ${capo.confianza}`;
+  } });
+  game.cheats.add({ name: "capo-muchacho", does: "Send this muchacho to the window next", args: MUCHACHOS.map((m) => m.id).join(", "), run: (id2) => {
+    const m = MUCHACHOS.find((x) => x.id === id2) ?? MUCHACHOS[0];
+    capo.forceNext = m.id;
+    if (!inPlay()) {
+      run.tutorial = false;
+      game.scenes.go("play");
+    } else booth.spawnFan("home");
+    return `next muchacho ${m.id}`;
+  } });
+  game.cheats.add({ name: "capo-consequence", does: "Queue a consequence to land on a night (default: tonight)", args: `${CONSEQUENCES.join(", ")}; night (default today)`, run: (id2, night) => {
+    const c = CONSEQUENCES.includes(id2) ? id2 : "amenaza";
+    const due = Number(night) || run.day;
+    capo.pending.push({ id: c, due, rolled: run.day });
+    return `${c} lands on night ${due}`;
+  } });
+  game.cheats.add({ name: "capo-next-day", does: "Set up tomorrow's shift as a consequence would (fila, infiltrado, soplo, inspeccion, vista, sinpaga), then restart today", args: "effect", run: (e) => {
+    const n = capo.next;
+    if (e === "fila") n.fila = true;
+    else if (e === "infiltrado") n.infiltrado = true;
+    else if (e === "soplo") n.soplo = true;
+    else if (e === "inspeccion") n.inspeccion = true;
+    else if (e === "vista") n.vistaGorda++;
+    else if (e === "sinpaga") n.sinPaga = 5;
+    startDay(run.day);
+    game.scenes.go("play");
+    return `day ${run.day} with ${e}`;
+  } });
+  game.cheats.add({ name: "capo-next", does: "From the ledger, start the next match day without paying bills (to reach a delayed consequence quickly)", run: () => {
+    if (run.day >= 8) return "last day";
+    startDay(run.day + 1);
+    game.scenes.go("play");
+    return `day ${run.day}`;
+  } });
+  game.cheats.add({ name: "capo-night", does: "Run tonight's capo roll now (prints the table with capo-debug on)", run: () => {
+    capo.nightDone = 0;
+    const r = capoNight(run.day);
+    return r ? `R ${r.respeto} C ${r.confianza}; resolved ${r.cards.map((c) => c.id).join(", ") || "-"}; rolled ${r.rolls.filter((x) => x.hit).map((x) => `${x.hit}@${x.due}`).join(", ") || "-"}` : "no capo tonight";
+  } });
+  game.cheats.add({ name: "capo-note-close", does: "Close the note from El Turco that is up", run: () => closeTopNote() ? "closed" : "no note" });
+  game.cheats.add({ name: "capo-peek", does: "The booth as the capo sees it: the fan at the window, the line, the meters (JSON)", run: () => JSON.stringify({
+    note: noteOpen(),
+    phase: shift3?.phase ?? null,
+    queue: shift3?.queue ?? 0,
+    stamp: shift3?.stamp ?? null,
+    fan: shift3?.fan ? { type: shift3.fan.type, flaw: shift3.fan.flaw?.kind ?? null, muchacho: muchachoOf(shift3.fan)?.id ?? null } : null,
+    arrivals: capo.today.arrivals,
+    upcoming: upcoming(),
+    respeto: capo.respeto,
+    confianza: capo.confianza,
+    citations: run.today.citations,
+    docked: run.docked,
+    savings: run.savings
+  }) });
+  game.cheats.add({ name: "capo-state", does: "El capo's state: meters, today's request, pending results", run: () => JSON.stringify({
+    seed: capo.seed,
+    respeto: capo.respeto,
+    confianza: capo.confianza,
+    protection: capo.protection,
+    today: capo.today,
+    next: capo.next,
+    pending: capo.pending,
+    choices: capo.choices.length,
+    epilogue: epilogueOf()
+  }) });
+  game.cheats.add({ name: "capo-epilogue", does: "Open the End Screen with the epilogue for these meters", args: "respeto confianza", run: (r, c) => {
+    if (r !== void 0) capo.respeto = Number(r);
+    if (c !== void 0) capo.confianza = Number(c);
+    run.day = 8;
+    run.outcome = "win";
+    game.scenes.go("end");
+    return `epilogue ${epilogueOf()}`;
+  } });
+}
+
+// game/upgradeArt.ts
+var S7 = 64;
+var painted = /* @__PURE__ */ new Set();
+function upgradeIcon(id2) {
+  if (id2 === "faster-stamp") return "lightning";
+  if (id2 === "desk-lamp") return "sun";
+  const key = `up-${id2}`;
+  if (painted.has(key)) return key;
+  painted.add(key);
+  game.paint(key, S7, S7, (ctx) => {
+    const frame = () => {
+      ctx.fillStyle = "#6b3f1d";
+      ctx.fillRect(6, 4, 52, 56);
+      ctx.fillStyle = "#e9d9b0";
+      ctx.fillRect(11, 9, 42, 46);
+      ctx.fillStyle = "#9fb3c8";
+      ctx.fillRect(14, 12, 36, 40);
+      ctx.fillStyle = "#4a3a2a";
+      ctx.beginPath();
+      ctx.arc(32, 28, 8, 0, deterministicMath.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(32, 52, 15, 12, 0, deterministicMath.PI, 0);
+      ctx.fill();
+    };
+    if (id2 === "termo-mate" || id2 === "termo-mate-ii") {
+      const big = id2 === "termo-mate-ii";
+      ctx.fillStyle = "#c9ccd2";
+      ctx.fillRect(big ? 12 : 16, big ? 6 : 12, big ? 24 : 20, big ? 52 : 46);
+      ctx.fillStyle = "#b02020";
+      ctx.fillRect(big ? 12 : 16, big ? 6 : 12, big ? 24 : 20, 8);
+      ctx.fillStyle = "#8a8d94";
+      ctx.fillRect(big ? 17 : 20, big ? 24 : 26, 3, big ? 28 : 26);
+      ctx.fillStyle = "#3a7a2a";
+      ctx.beginPath();
+      ctx.arc(46, 46, 11, 0, deterministicMath.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#7ab04a";
+      ctx.beginPath();
+      ctx.ellipse(46, 38, 9, 3, 0, 0, deterministicMath.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#d8d8d8";
+      ctx.fillRect(48, 22, 3, 18);
+      if (big) {
+        ctx.fillStyle = "#ffd34d";
+        ctx.font = "bold 13px monospace";
+        ctx.fillText("II", 50, 14);
+      }
+    } else if (id2 === "estampita-gauchito") {
+      ctx.fillStyle = "#e6d8b0";
+      ctx.fillRect(10, 4, 44, 56);
+      ctx.fillStyle = "#b02020";
+      ctx.fillRect(13, 7, 38, 50);
+      ctx.fillStyle = "#ffd34d";
+      ctx.beginPath();
+      ctx.arc(32, 22, 11, 0, deterministicMath.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#c8935a";
+      ctx.beginPath();
+      ctx.arc(32, 22, 7, 0, deterministicMath.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#7a1010";
+      ctx.fillRect(25, 16, 14, 4);
+      ctx.fillStyle = "#e6d8b0";
+      ctx.fillRect(24, 32, 16, 20);
+      ctx.fillStyle = "#ffd34d";
+      ctx.fillRect(31, 36, 2, 12);
+      ctx.fillRect(28, 40, 8, 2);
+    } else {
+      frame();
+      if (id2 === "foto-autografiada") {
+        ctx.strokeStyle = "#ffd34d";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(16, 46);
+        ctx.bezierCurveTo(22, 36, 26, 56, 32, 44);
+        ctx.bezierCurveTo(38, 34, 42, 54, 50, 40);
+        ctx.stroke();
+      }
+    }
+  });
+  return key;
+}
+function paintSaveStamp(word) {
+  const key = `up-save-stamp-${lang()}`;
+  game.paint(key, 250, 84, (ctx) => {
+    ctx.translate(125, 42);
+    ctx.rotate(-0.1);
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = "#b8860b";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-112, -28, 224, 56);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-106, -22, 212, 44);
+    ctx.fillStyle = "#b8860b";
+    ctx.textAlign = "center";
+    let px = 20;
+    ctx.font = `bold ${px}px monospace`;
+    while (px > 9 && ctx.measureText(word).width > 196) {
+      px -= 1;
+      ctx.font = `bold ${px}px monospace`;
+    }
+    ctx.fillText(word, 0, 7);
+  });
+  return key;
+}
+
+// game/shop.ts
+var W_SHOP = 676;
+var PAD2 = 14;
+var CARD_H = 52;
+var SUB_H = 32;
+var GAP = 6;
+var PANE_LINES = 9;
+var LINE_H2 = 22;
+var LONG_PRESS = 0.45;
+var COLORS = { owned: "#7fd88a", locked: "#e8b04a", needs: "#e8b04a", "cant-afford": "#ff8a80", buyable: "#e8e0c0" };
+var shopBridge = { ctx: null };
+var openShops = 0;
+var shopIsOpen = () => openShops > 0;
+var resetShop = () => {
+  openShops = 0;
+};
+function showDetail(id2, ctx, after) {
+  const st = shopState(id2, ctx.funds());
+  const paras = upgradeDetail(id2).split("\n").filter(Boolean);
+  if (st !== "buyable") paras.push({ text: stateText(id2, st), color: COLORS[st] });
+  showNote({
+    title: upgradeName(id2),
+    paras,
+    button: t("shop.close"),
+    onClose: after,
+    action: st === "buyable" ? { text: t("shop.buy", { n: defOf(id2).cost }), icon: "coin", onClick: () => {
+      purchase(id2, ctx);
+    } } : void 0
+  });
+}
+function purchase(id2, ctx) {
+  const d = defOf(id2);
+  if (!buy(id2, ctx.funds())) {
+    game.sound.play("buzz");
+    return null;
+  }
+  ctx.pay(d.cost);
+  game.sound.play("coin");
+  ctx.changed();
+  return upgradeBark(id2);
+}
+function openShop(ctx, onClose) {
+  const W = game.screen.width, H = game.screen.height;
+  openShops++;
+  const dim = game.ui.panel({ anchor: "center", w: W, h: H, safeArea: false, style: { fill: "#000000b0", radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
+  const inner = W_SHOP - PAD2 * 2 - 8;
+  const bodyH = UPGRADES.length * (CARD_H + SUB_H + GAP * 2) + PANE_LINES * LINE_H2 + 24;
+  const winH = deterministicMath.min(H - 40, 56 + PAD2 * 2 + 30 + bodyH + 68 + 10);
+  const win = game.ui.window({ anchor: "center", w: W_SHOP, h: winH, title: t("ledger.upgrades"), titleHeight: 56, layout: { padding: PAD2, gap: GAP, align: "stretch" } });
+  const label = (parent, text2, h, color2 = "#e8e0c0") => game.ui.label({ parent, h, text: text2, style: { base: "label", font: "16px Lora", textAlign: "left", textColor: color2 } });
+  const funds = label(win, "", 26, "#ffd34d");
+  const rows = [];
+  let previewId = null, barkLeft = 0, barkText = "";
+  const paneLabels = [];
+  const refresh = () => {
+    funds.ui.text = t("ledger.left", { n: ctx.funds() });
+    for (const r of rows) {
+      const st = shopState(r.id, ctx.funds());
+      r.sub.ui.text = st === "buyable" ? " " : stateText(r.id, st);
+      r.sub.ui.style = `shop-${st}`;
+      r.buy.ui.text = st === "buyable" || st === "cant-afford" ? String(defOf(r.id).cost) : "";
+      r.buy.ui.icon = st === "owned" ? "check" : st === "locked" || st === "needs" ? "lock" : "coin";
+      r.buy.ui.disabled = st !== "buyable";
+      r.card.ui.disabled = false;
+    }
+  };
+  for (const id2 of ["owned", "locked", "needs", "cant-afford", "buyable"])
+    game.ui.defineStyle(`shop-${id2}`, { base: "label", font: "15px Lora", textAlign: "left", textColor: COLORS[id2] });
+  for (const d of UPGRADES) {
+    const line1 = game.ui.panel({ parent: win, h: CARD_H, style: { fill: "#00000000", border: 0, bevel: 0, gloss: 0, shadow: 0 }, layout: { direction: "row", padding: 0, gap: 8, align: "center" } });
+    const card = game.ui.button({ parent: line1, w: inner - 128, h: CARD_H, text: upgradeName(d.id), icon: upgradeIcon(d.id), style: "flat", onClick: () => {
+      if (row.fired) {
+        row.fired = false;
+        return;
+      }
+      openDetail(d.id);
+    } });
+    const buyBtn = game.ui.button({ parent: line1, w: 120, h: CARD_H, text: String(d.cost), icon: "coin", style: "warn", onClick: () => {
+      const bark = purchase(d.id, ctx);
+      if (bark) {
+        barkText = t("shop.bark", { line: bark });
+        barkLeft = 6;
+        renderPane();
+      }
+      refresh();
+    } });
+    const line2 = game.ui.panel({ parent: win, h: SUB_H, style: { fill: "#00000000", border: 0, bevel: 0, gloss: 0, shadow: 0 }, layout: { direction: "row", padding: 0, gap: 8, align: "center" } });
+    const sub = game.ui.label({ parent: line2, w: inner - 218, h: SUB_H, text: " ", style: `shop-buyable` });
+    const infoBtn = game.ui.button({ parent: line2, w: 210, h: SUB_H, text: infoLabel(), icon: "info", style: "flat", onClick: () => openDetail(d.id) });
+    const row = { id: d.id, card, info: infoBtn, buy: buyBtn, sub, held: 0, fired: false };
+    rows.push(row);
+  }
+  const pane = game.ui.panel({
+    parent: win,
+    h: PANE_LINES * LINE_H2 + 16,
+    style: { fill: "#00000066", border: 1, borderColor: "#c9a063", radius: 6, bevel: 0, gloss: 0, shadow: 0 },
+    layout: { direction: "column", padding: 8, gap: 0, align: "stretch" }
+  });
+  for (let i = 0; i < PANE_LINES; i++) paneLabels.push(label(pane, " ", LINE_H2));
+  const renderPane = () => {
+    const text2 = barkLeft > 0 ? barkText : previewId ? [upgradeName(previewId), ...upgradeDetail(previewId).split("\n")].join("\n") : t("shop.hint");
+    const lines = text2.split("\n").flatMap((p) => wrapProp(p, inner - 28));
+    paneLabels.forEach((l, i) => {
+      l.ui.text = lines[i] ?? " ";
+    });
+  };
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    openShops = deterministicMath.max(0, openShops - 1);
+    win.kill();
+    dim.kill();
+    onClose?.();
+  };
+  const spacer = game.ui.label({ parent: win, h: 2, text: " ", style: { base: "label", font: "10px Lora" } });
+  void spacer;
+  game.ui.button({ parent: win, h: 64, text: t("shop.close"), style: "good", onClick: () => {
+    game.sound.play("paper");
+    close();
+  } });
+  const openDetail = (id2) => {
+    game.sound.play("paper");
+    showDetail(id2, ctx, refresh);
+  };
+  refresh();
+  renderPane();
+  win.ui.relayout();
+  game.ui.modal(win);
+  game.sound.play("paper");
+  game.step("shop", (dt) => {
+    if (closed || noteOpen()) return;
+    let want = null;
+    for (const r of rows) {
+      if (r.card.ui.hover || r.card.ui.focused || r.info.ui.hover || r.info.ui.focused || r.buy.ui.hover || r.buy.ui.focused) want = r.id;
+      if (r.card.ui.pressed) {
+        r.held += dt;
+        if (r.held >= LONG_PRESS && !r.fired) {
+          r.fired = true;
+          openDetail(r.id);
+        }
+      } else r.held = 0;
+    }
+    if (barkLeft > 0) {
+      barkLeft -= dt;
+      if (barkLeft <= 0) renderPane();
+    }
+    if (want !== previewId && want) {
+      previewId = want;
+      renderPane();
+    }
+  });
+  return close;
+}
+
+// game/upgradesDebug.ts
+var ids = UPGRADES.map((u) => u.id);
+var need = () => shopBridge.ctx ? null : "open the ledger first (screen ledger, or shop-night n)";
+function addUpgradesDebug() {
+  game.cheats.add({ name: "shop-night", does: "Go to the ledger of night n with this many coins in the savings (bills still to pay), without banking the day again", args: "n (1-8), coins (default 60)", run: (n, coins) => {
+    run.day = deterministicMath.max(1, deterministicMath.min(8, Number(n) || 1));
+    run.savings = coins !== void 0 ? Number(coins) : 60;
+    run.today.banked = true;
+    game.scenes.go("ledger");
+    return `ledger night ${run.day}, ${run.savings} coins`;
+  } });
+  game.cheats.add({ name: "shop-open", does: "Open the shop window on the ledger", run: () => {
+    const e = need();
+    if (e) return e;
+    if (!shopIsOpen()) openShop(shopBridge.ctx);
+    return "shop open";
+  } });
+  game.cheats.add({ name: "shop-detail", does: "Open the detail panel of an upgrade (the info button's panel)", args: ids.join(", "), run: (id2) => {
+    const e = need();
+    if (e) return e;
+    showDetail(ids.includes(id2) ? id2 : ids[0], shopBridge.ctx);
+    return `detail ${id2}`;
+  } });
+  game.cheats.add({ name: "shop-give", does: "Own an upgrade for free (or all, or clear)", args: `${ids.join(", ")}, all, clear`, run: (id2) => {
+    if (id2 === "clear") run.upgrades.length = 0;
+    else if (id2 === "all") {
+      for (const u of ids) if (!run.upgrades.includes(u)) run.upgrades.push(u);
+    } else if (ids.includes(id2) && !run.upgrades.includes(id2)) run.upgrades.push(id2);
+    return `owned: ${run.upgrades.join(", ") || "none"}`;
+  } });
+  game.cheats.add({ name: "shop-force", does: "Make every photo roll hit (confess or wink) or miss (none); off for the real odds", args: "confess, wink, none, off", run: (v) => {
+    upgrades.force = v === "confess" || v === "wink" || v === "none" ? v : null;
+    return `photo rolls: ${upgrades.force ?? "real odds"}`;
+  } });
+  game.cheats.add({ name: "shop-state", does: "Each item's state, what is owned, the Termo bonus, the photo odds and the shift clock (JSON)", run: () => JSON.stringify({
+    day: run.day,
+    savings: run.savings,
+    owned: run.upgrades,
+    termoSeconds: shiftBonus(),
+    confessChance: confessChance(),
+    winkChance: winkChance(),
+    gauchitoUsedTonight: upgrades.gauchitoUsed,
+    states: Object.fromEntries(UPGRADES.map((u) => [u.id, shopState(u.id, shopBridge.ctx ? shopBridge.ctx.funds() : run.savings)])),
+    clock: shift3 ? { left: deterministicMath.round(shift3.clock * 10) / 10, total: shift3.total, rush: shift3.rush } : null,
+    shopOpen: shopIsOpen(),
+    fan: shift3?.fan ? { type: shift3.fan.type, flaw: shift3.fan.flaw?.kind ?? null, confessed: hasConfessed(shift3.fan), winked: hasWinked(shift3.fan), bribeShown: !!shift3.bribe, hello: shift3.fan.hello } : null,
+    citations: run.today.citations,
+    correctDenials: run.today.correctDenials,
+    confessedDenials: run.today.confessedDenials,
+    phase: shift3?.phase ?? null,
+    stats: [...upgrades.stats.values()],
+    capoDebug: capo.debug
+  }) });
+  game.cheats.add({ name: "shop-audit", does: "Check that every number in the detail texts agrees with the data table (upgrades-data.ts)", run: () => {
+    const bad = auditShop();
+    return bad.length ? `MISMATCH: ${bad.join(" | ")}` : "detail texts agree with the table";
+  } });
+  game.cheats.add({ name: "shop-lines-audit", does: "Paint every confession and wink as a speech bubble and report any that do not fit", run: () => {
+    const bad = [];
+    const check2 = (id2, text2) => {
+      const b = paintBubble(text2, "fan");
+      if (!b.fits) bad.push(`${id2} (${b.size}px, ${b.lines.length} lines)`);
+    };
+    for (const [kind, pair] of Object.entries(MATTIOLI_CONFESSIONS)) for (const l of [0, 1]) check2(`confess.${kind}/${l ? "es" : "en"}`, pair[l]);
+    for (const l of [0, 1]) MUCHACHO_WINKS[l].forEach((w, i) => check2(`wink.${i + 1}/${l ? "es" : "en"}`, w));
+    return bad.length ? `OVERFLOW: ${bad.join(", ")}` : "all bubbles fit";
+  } });
+}
+
 // game/debug.ts
 var SAVED_PER_DAY = 14;
-var inPlay = () => game.scenes.stack.includes("play");
+var inPlay2 = () => game.scenes.stack.includes("play");
 var toPlay = () => {
   if (game.scenes.current === "pause") game.scenes.pop();
-  if (!inPlay()) game.scenes.go("play");
+  if (!inPlay2()) game.scenes.go("play");
 };
 function addDebugControls() {
   game.cheats.add({ name: "match-day", does: "Start match day n as a player would find it", args: "n: 1-8", run: (n) => {
@@ -44298,7 +45981,7 @@ function addDebugControls() {
   game.cheats.add({ name: "give", does: "Add a booth upgrade", args: "item: faster-stamp or desk-lamp", run: (item) => {
     const u = item === "desk-lamp" ? "desk-lamp" : "faster-stamp";
     if (!has(u)) run.upgrades.push(u);
-    if (inPlay()) game.scenes.go("play");
+    if (inPlay2()) game.scenes.go("play");
     return `gave ${u}`;
   } });
   game.cheats.add({ name: "give-money", does: "Add spare wages to the savings", run: () => {
@@ -44319,7 +46002,7 @@ function addDebugControls() {
     run.nextFan = type;
     run.nextFlawed = flawed ?? null;
     run.nextFlawKind = kind ?? null;
-    if (!inPlay()) {
+    if (!inPlay2()) {
       run.tutorial = false;
       game.scenes.go("play");
     } else booth.spawnFan(type, flawed, kind);
@@ -44327,7 +46010,7 @@ function addDebugControls() {
   } });
   game.cheats.add({ name: "queue-shout", does: "Make a queue fan shout now", args: "kind: auto, queue, chant, taunt or flavor (optional)", run: (k) => {
     const kind = ["auto", "queue", "chant", "taunt", "flavor"].includes(k ?? "") ? k : "auto";
-    if (!inPlay()) {
+    if (!inPlay2()) {
       run.tutorial = false;
       game.scenes.go("play");
     }
@@ -44360,13 +46043,13 @@ function addDebugControls() {
     run.freeNeeds = !run.freeNeeds;
   }, on: () => run.freeNeeds });
   game.cheats.add({ name: "win-day", does: "Win the current match day through the game's own path", run: () => {
-    if (!inPlay()) return "not at the booth";
+    if (!inPlay2()) return "not at the booth";
     toPlay();
     booth.winDay();
     return `day ${run.day} won`;
   } });
   game.cheats.add({ name: "lose-citation", does: "Print a Citation Slip through the game's own path", run: () => {
-    if (!inPlay()) return "not at the booth";
+    if (!inPlay2()) return "not at the booth";
     toPlay();
     booth.loseCitation();
     return `citations today ${run.today.citations}, strikes ${run.docked}`;
@@ -44390,7 +46073,10 @@ function addDebugControls() {
     const short = rows.filter((l) => l.income < l.cost).length;
     return `${rows.length} shifts: fans ${avg((l) => l.fans)}, right ${avg((l) => l.correct)}, denials ${avg((l) => l.correctDenials ?? 0)}, income ${avg((l) => l.income)}, cost ${avg((l) => l.cost)}, surplus ${avg((l) => l.income - l.cost)}, short ${short}/${rows.length}, in 0..5 ${rows.filter((l) => l.income - l.cost >= 0 && l.income - l.cost <= 5).length}`;
   } });
+  addCapoDebug();
+  addUpgradesDebug();
   game.inspect.state(() => ({
+    capo: { respeto: capo.respeto, confianza: capo.confianza, plan: capo.today.plan, pending: capo.pending, protection: capo.protection },
     day: run.day,
     savings: run.savings,
     upgrades: run.upgrades,
@@ -44724,12 +46410,14 @@ var Ledger = {
       run.log.push({ day: run.day, fans: today.fans, correct: today.correct, wrong: today.wrong, correctDenials: today.correctDenials, income: net(), cost: c.rent + FOOD_COST_EACH * MEMBERS.length + c.heat, strikes: run.docked });
       if (run.log.length > 400) run.log.shift();
     }
+    const night = capoNight(run.day);
+    logNight(run.day);
     t2(t("ledger.pay"), 110, 178);
     const payText = t2("0", 620, 178, 20, "#7a5a00", "right");
     t2(t("ledger.bribes"), 110, 202);
     t2(`+${today.bribes}`, 620, 202, 20, "#2a6a2a", "right");
     t2(t("ledger.denials", { n: today.correctDenials }), 110, 226);
-    t2(`+${today.correctDenials * DENY_BONUS}`, 620, 226, 20, "#2a6a2a", "right");
+    t2(`+${denyBonusTotal()}`, 620, 226, 20, "#2a6a2a", "right");
     t2(t("ledger.citations", { n: today.citations }), 110, 250);
     t2(`-${today.dock}`, 620, 250, 20, "#a02020", "right");
     t2(t("ledger.strikes", { max: DISMISS_LIMIT }), 110, 274, 20, run.docked >= DISMISS_LIMIT - 1 ? "#a02020" : ink);
@@ -44809,40 +46497,46 @@ var Ledger = {
       t2(l1, x, 859, sz, ink, "center");
       t2(l2, x, 879, sz, ink, "center");
     });
-    run.lastNotes.slice(0, 2).forEach((n, i) => t2(n, 110, 915 + i * 24, fitSize(n, 540, 15, 10), "#8a2a1a"));
-    t2(t("ledger.upgrades"), 110, 995, 22);
-    const offers = [["faster-stamp", t("up.faster-stamp")], ["desk-lamp", t("up.desk-lamp")]];
-    offers.forEach(([u, name], i) => {
-      const owned = has(u);
-      const b = game.ui.button({
-        anchor: "top-left",
-        x: 50 + i * 330,
-        y: 1020,
-        h: 60,
-        text: owned ? `${name} \u2713` : `${name} ${UPGRADE_COST[u]}`,
-        style: owned ? "flat" : "warn",
-        icon: owned ? "check" : "coin",
-        disabled: owned,
-        onClick: () => {
-          if (has(u)) return;
-          if (run.savings - spend() < UPGRADE_COST[u]) {
-            game.sound.play("buzz");
-            return;
-          }
-          run.savings -= UPGRADE_COST[u];
-          run.upgrades.push(u);
-          game.sound.play("coin");
-          b.ui.text = `${name} \u2713`;
-          b.ui.disabled = true;
-          refresh();
-        }
-      });
-    });
+    const capoLines = [];
+    if (night && (night.stamp || night.cards.length)) {
+      const parts = night.cards.map((c6) => c6.saved ? `${c6.title} (${t("shop.ledger.cancelled")})` : `${c6.title}${c6.extra && /^\d/.test(c6.extra) ? ` ${c6.extra}` : ""}${c6.coins ? ` ${c6.coins > 0 ? "+" : ""}${c6.coins}` : ""}`);
+      capoLines.push(`${t("capo.ledger")}: ${parts.length ? parts.join(" \xB7 ") : t("capo.ledger.none")}`);
+    }
+    if (night?.stamp) game.spawn({ id: "capo-stamp", texture: paintClubStamp(night.stamp, t(`capo.stamp.${night.stamp}`)), x: 455, y: 304, layer: "world", z: 2, scale: 0.8 });
+    if (night?.cards.some((c6) => c6.saved)) game.spawn({ id: "up-save-stamp", texture: paintSaveStamp(gauchitoStamp().toUpperCase()), x: 500, y: 944, layer: "world", z: 3, scale: 0.9 });
+    [...capoLines, ...run.lastNotes].slice(0, 3).forEach((n, i) => t2(n, 110, 903 + i * 21, fitSize(n, 540, 15, 10), i < capoLines.length ? "#2a3a6a" : "#8a2a1a"));
+    shopBridge.ctx = null;
+    resetShop();
+    if (shopOpen()) {
+      t2(t("ledger.upgrades"), 110, 995, 22);
+      const shopCtx = { funds: () => run.savings - spend(), pay: (c6) => {
+        run.savings -= c6;
+      }, changed: refresh };
+      shopBridge.ctx = shopCtx;
+      game.ui.button({ anchor: "top-left", x: 50, y: 1020, w: 620, h: 60, text: t("shop.open"), style: "warn", icon: "shop", onClick: () => {
+        if (!gone) openShop(shopCtx);
+      } });
+    }
     refresh();
+    if (night && (night.note || night.cards.length) && !run.autopilot) {
+      const paras = [
+        ...night.note ? [`${t("capo.from")} ${night.note}`] : [],
+        ...night.cards.flatMap((c6) => c6.saved ? [{ text: `${c6.title.toUpperCase()}: ${c6.text}`, color: "#8c8c8c" }, { text: `\u2605 ${gauchitoLine()}`, color: "#e8c25a" }] : [`${c6.title.toUpperCase()}${c6.coins ? ` (${c6.coins > 0 ? "+" : ""}${c6.coins})` : ""}: ${c6.text}${c6.extra && !/^\d/.test(c6.extra) ? ` ${t("capo.removed", { what: c6.extra })}` : ""}`])
+      ];
+      game.after(0.4, () => {
+        if (!gone) showNote({ title: t("capo.title.night"), paras, button: t("capo.ok") });
+      });
+    }
     const go = () => {
       if (gone) return;
       gone = true;
+      shopBridge.ctx = null;
       run.lastNotes = applyNight(paid);
+      if (run.docked >= DISMISS_LIMIT && !run.infiniteCitations) {
+        run.outcome = "dismissed";
+        game.scenes.go("end");
+        return;
+      }
       if (run.rentMissed >= EVICT_AFTER) {
         run.outcome = "evicted";
         game.scenes.go("end");
@@ -44915,6 +46609,10 @@ var End = {
       game.scenes.go("play");
     };
     game.ui.button({ anchor: "center", y: 520, h: 96, text: t("end.again"), style: "good", icon: "restart", onClick: again });
+    if (run.day >= CAPO_FROM_DAY && !run.autopilot) {
+      const id2 = epilogueOf();
+      game.after(0.6, () => showNote({ title: t("capo.title.epilogue", { title: capoTitle(`epilogue.${id2}`).toUpperCase() }), paras: [capoLine(`epilogue.${id2}`, 0)], button: t("capo.ok") }));
+    }
     if (run.autopilot) game.after(0.3, again);
     game.step("end", () => {
       if (game.input.keyPressed("Space") || game.input.keyPressed("Enter")) again();
