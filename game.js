@@ -1369,6 +1369,34 @@ var deterministicMath = (() => {
   return m;
 })();
 
+// game/saveMigration.ts
+var OLD = ["stamp", "the", "barra"].join("-") + ":";
+var NEW = "derecho-de-admision:";
+function migrateSaveKeys() {
+  let store;
+  try {
+    store = globalThis.localStorage;
+    if (!store) return;
+  } catch {
+    return;
+  }
+  try {
+    const old = [];
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (k && k.startsWith(OLD)) old.push(k);
+    }
+    for (const k of old) {
+      const nk = NEW + k.slice(OLD.length);
+      const v = store.getItem(k);
+      if (v !== null && store.getItem(nk) === null) store.setItem(nk, v);
+      store.removeItem(k);
+    }
+  } catch {
+  }
+}
+migrateSaveKeys();
+
 // phaser/engine/kernel/src/wrap.ts
 function wrapDelta(d, size) {
   if (size <= 0) return d;
@@ -38672,7 +38700,7 @@ function uiTextureStone(options = {}) {
 }
 
 // game/engine.ts
-var composed = createGame({ "width": 720, "height": 1280, "fit": "letterbox", "pixelArt": true, "background": "#000000", "backgroundPolicy": "pause", "seed": 39285 }).use(renderer()).use(side()).use(screen()).use(follow()).use(controls2d()).use(maths()).use(color()).use(typography2()).use(audio()).use(ui()).use(tween()).use(save({ "namespace": "stamp-the-barra" })).use(backdrops()).use(backdropSky()).use(backdropStars()).use(renderTexture()).use(particleTextures()).use(particles2d()).use(feel()).use(collision()).use(pointer()).use(core2d()).use(uiSkins()).use(uiSkinCandy()).use(uiTextureStone());
+var composed = createGame({ "width": 720, "height": 1280, "fit": "letterbox", "pixelArt": true, "background": "#000000", "backgroundPolicy": "pause", "seed": 39285 }).use(renderer()).use(side()).use(screen()).use(follow()).use(controls2d()).use(maths()).use(color()).use(typography2()).use(audio()).use(ui()).use(tween()).use(save({ "namespace": "derecho-de-admision" })).use(backdrops()).use(backdropSky()).use(backdropStars()).use(renderTexture()).use(particleTextures()).use(particles2d()).use(feel()).use(collision()).use(pointer()).use(core2d()).use(uiSkins()).use(uiSkinCandy()).use(uiTextureStone());
 var game = composed.game;
 var signals = composed.signals;
 
