@@ -39243,6 +39243,41 @@ var assets_default = {
         kind: "binary",
         key: "src-queue-fan",
         url: "assets/art/queue-fan.png"
+      },
+      {
+        kind: "binary",
+        key: "src-view-seats-mask",
+        url: "assets/art/view-seats-mask.png"
+      },
+      {
+        kind: "binary",
+        key: "src-view-seats-mask-sunny",
+        url: "assets/art/view-seats-mask-sunny.png"
+      },
+      {
+        kind: "binary",
+        key: "src-view-seats-mask-dusk",
+        url: "assets/art/view-seats-mask-dusk.png"
+      },
+      {
+        kind: "binary",
+        key: "src-view-seats-mask-rain",
+        url: "assets/art/view-seats-mask-rain.png"
+      },
+      {
+        kind: "binary",
+        key: "src-view-away-mask",
+        url: "assets/art/view-away-mask.png"
+      },
+      {
+        kind: "binary",
+        key: "src-pennant-strip",
+        url: "assets/art/pennant-strip.png"
+      },
+      {
+        kind: "binary",
+        key: "src-pennant-strip-secondary",
+        url: "assets/art/pennant-strip-secondary.png"
       }
     ]
   }
@@ -40000,9 +40035,14 @@ var SOURCES = [
   "view-dusk",
   "view-rain",
   "queue-fan",
-  // optional Artist masks for the stands (kits.ts); skipped when the pack has not got them yet
+  // Artist stadium masks and pennants (kits.ts); skipped when a pack has not got them
   "view-seats-mask",
+  "view-seats-mask-sunny",
+  "view-seats-mask-dusk",
+  "view-seats-mask-rain",
   "view-away-mask",
+  "pennant-strip",
+  "pennant-strip-secondary",
   // the real club crests (assets.json lists them only when REAL_CLUBS is on, see art-sets/switch.mjs): every club in clubs.ts
   ...CREST_SLUGS.flatMap((c) => [`crest-${c}`, `crest-s-${c}`])
 ];
@@ -40889,16 +40929,62 @@ function heuristicSeats() {
   }
   return boxBlur(dilate(erode(dilate(m, 2), 2), 1));
 }
-var seatMaps = null;
-function seatMapsOf() {
-  if (seatMaps) return seatMaps;
+var seatMapsByPlace = {};
+function seatMapsOf(place) {
+  const hit = seatMapsByPlace[place];
+  if (hit) return hit;
   if (typeof OffscreenCanvas === "undefined") return null;
-  const art = originalOf(MASK_SEATS);
+  const art = originalOf("view-seats-mask-" + place) ?? originalOf(MASK_SEATS);
   const seat = art ? readCoverage(art, "red") : heuristicSeats();
   const awayArt = originalOf(MASK_AWAY);
   const away = awayArt ? readCoverage(awayArt, "luma") : awayRamp();
-  seatMaps = { seat, away };
-  return seatMaps;
+  const maps = { seat, away };
+  seatMapsByPlace[place] = maps;
+  return maps;
+}
+function pennantInk(kit, secondary) {
+  let hex4 = secondary ? kit.secondary : kit.base;
+  if (hex4 === "#f4f4f0" || hex4 === "#ffffff") hex4 = "#d6dae2";
+  if (hex4 === "#141414" || hex4 === "#1a1a1e") hex4 = "#3a3a44";
+  return rgb4(hex4);
+}
+var PENNANT_RUNS = [
+  { x: 0, y: 96, w: 240, end: "home" },
+  { x: 384, y: 78, w: 120, end: "home" },
+  { x: 504, y: 66, w: 72, end: "away" }
+];
+function blitPennants(ctx, home, away) {
+  const strip = originalOf("pennant-strip");
+  if (!strip) return;
+  const sheet = new OffscreenCanvas(240, 30), sc = sheet.getContext("2d");
+  sc.imageSmoothingEnabled = false;
+  sc.drawImage(strip, 0, 0);
+  const sd = sc.getImageData(0, 0, 240, 30).data;
+  const flag = originalOf("pennant-strip-secondary");
+  let fd = null;
+  if (flag) {
+    sc.clearRect(0, 0, 240, 30);
+    sc.drawImage(flag, 0, 0);
+    fd = sc.getImageData(0, 0, 240, 30).data;
+  }
+  ctx.imageSmoothingEnabled = false;
+  for (const run2 of PENNANT_RUNS) {
+    const kit = run2.end === "away" ? away : home;
+    if (!kit) continue;
+    for (let y = 0; y < 30; y++) for (let x = 0; x < run2.w; x++) {
+      const p = (y * 240 + x % 240) * 4;
+      if (sd[p + 3] === 0) continue;
+      const g = sd[p];
+      if (g < 40) {
+        ctx.fillStyle = "rgb(" + g + "," + g + "," + g + ")";
+      } else {
+        const [cr, cg, cb] = pennantInk(kit, !!(fd && fd[p] > 200));
+        const k = g / 178;
+        ctx.fillStyle = "rgb(" + deterministicMath.min(255, deterministicMath.round(cr * k)) + "," + deterministicMath.min(255, deterministicMath.round(cg * k)) + "," + deterministicMath.min(255, deterministicMath.round(cb * k)) + ")";
+      }
+      ctx.fillRect(run2.x + x, run2.y + y, 1, 1);
+    }
+  }
 }
 function blitViewKit(ctx, place, home, away) {
   const src = originalOf("view-" + place);
@@ -40906,7 +40992,7 @@ function blitViewKit(ctx, place, home, away) {
   const c = new OffscreenCanvas(VIEW_W, VIEW_H), cc = c.getContext("2d");
   cc.imageSmoothingEnabled = false;
   cc.drawImage(src, 0, 0);
-  const maps = seatMapsOf();
+  const maps = seatMapsOf(place);
   if (maps) {
     const img = cc.getImageData(0, 0, VIEW_W, VIEW_H), d = img.data;
     const keepHome = home === KIT.boca;
@@ -40936,6 +41022,7 @@ function blitViewKit(ctx, place, home, away) {
       d[p + 2] = deterministicMath.round(d[p + 2] * (1 - cov) + lb * cov);
     }
     cc.putImageData(img, 0, 0);
+    blitPennants(cc, home, away);
   }
   ctx.drawImage(c, 0, 0);
   return true;
