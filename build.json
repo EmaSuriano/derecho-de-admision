@@ -1,6 +1,6 @@
 {
   "name": "Derecho de Admisión",
-  "sourceIdentity": "5dfc4a274fda8e2ff6c8951be22ccbb8d25df977932cee699e60df1e0cb6a4b9",
+  "sourceIdentity": "4ce0b56489b6f5f87f9fabf3ae59d8bb1961f6847678b86470f26ecfaa74996a",
   "sources": {
     "game/art.ts": "5136e272d29559eafdc4c07b98ad2652585b31218f8debe93254e30afb8c38a4",
     "game/artsrc.ts": "ac48e0afb21136dae49db7ab151cd1673a81bbd9a87b456cb608c9dd3b647a06",
@@ -61,7 +61,7 @@
     "game/scenes/End.ts": "189eca31196cb8df3b7db03f02110c8b7aa7fdd0bef8a1fcdf409b2557ef4ee2",
     "game/scenes/Ledger.ts": "9e510fd28e4adab175e16ef393080ca3f4e9a4d0f01fcf2adef13891f0335ff2",
     "game/scenes/Pause.ts": "d975a6b650e7a8a15e233a4395fc1e8a39c456c1c4c644e7914854cef74cfa4e",
-    "game/scenes/Play.ts": "e4c84d395fde2ac2bf1e137fdb997e2aae498ed0f26d3d7b0cff5b609cafebc6",
+    "game/scenes/Play.ts": "1558b9b1a5e73881ede0dbf28321f5e3c829f640eaa97226708e206edd5b3265",
     "game/scenes/TeamSelect.ts": "bfad8ebc6503f366afd448ab9bce7963da353dcd6ca8b17c281d316e69c2fb12",
     "game/scenes/Title.ts": "8cae64cf3f08abf7e803fbf2035ebd7644c6c5c14150d754ba02d1f2114a323b",
     "game/shop.ts": "969ed153c4b42fd1488ceb21aae380412b072d6182bd80f340e5d67b4996af34",
@@ -325,7 +325,7 @@
     "assets/audio/thud.m4a": "ea73bb30b9e03bce07746705141563a306ca41c3bc05f16d1cf6c222e9606087",
     "assets/audio/tick.m4a": "68099b263ad138eae46dc89b5957f16e454207ef9c75b752ba0eeac4ad4f2279",
     "assets/audio/whistle.m4a": "394638797a1e4a916e342887b88136b121776438180b943ed7f4aafe4992bfd7",
-    "game.js": "e13c3a16ea222b89724bf9b3fb56fa29a25913b2d6497bb61de803c01c1419d4",
+    "game.js": "5ac499ae4a11a2938840432b49d8fce4428bd14d5315d746df6641fab2a9e835",
     "index.html": "de2f55c7d7415a0e80820ce75f4e51d586f5caa46c3ea65bf269e9eb4a9074fa",
     "text-shaper.wasm": "67cf5be0116894e5b38038ddbd4fc9b0bf979317b3ecdbd0ece2d67edc960f7d"
   },
