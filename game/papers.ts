@@ -16,7 +16,7 @@ type Place = 'sunny' | 'dusk' | 'rain';
 
 export const DOC_SIZE: Record<DocKind, { w: number; h: number }> = {
     id: { w: 320, h: 200 }, ticket: { w: 320, h: 150 }, member: { w: 300, h: 170 },
-    vip: { w: 300, h: 170 }, press: { w: 300, h: 190 }, vax: { w: 300, h: 160 },
+    vip: { w: 300, h: 170 }, press: { w: 300, h: 190 }, vax: { w: 300, h: 160 }, notice: { w: 260, h: 150 },
 };
 
 const f = (key: string, x: number, y: number, w: number, h: number): Field => ({ key, x, y, w, h });
@@ -32,17 +32,21 @@ export const FIELDS: Record<DocKind, Field[]> = {
     press: [f('press:photo', 28, 60, 78, 82), f('press:name', 120, 52, 166, 26), f('press:outlet', 120, 82, 166, 26),
         f('press:date', 120, 112, 166, 26)],
     vax: [f('vax:name', 172, 10, 118, 22), f('vax:clinic', 22, 100, 200, 22), f('vax:date', 22, 124, 200, 22)],
+    notice: [],   // the booth's own slip: nothing on it to question
 };
-/** Where the stamp lands: on the ticket (centre, size), or on the ID card for a fan with no ticket (a VIP, press, or a fan who forgot it). Each is kept empty on the card. */
-export type StampKind = 'ticket' | 'id';
+/**
+ * Where the stamp lands: on the ticket (centre, size), or, for a fan with no ticket (a VIP, the press, or a fan who forgot it),
+ * on the rejection notice the booth printer drops once their papers are on the desk (Papers, Please style). Never on the DNI.
+ */
+export type StampKind = 'ticket' | 'notice';
 export const STAMP_SPOT: Record<StampKind, { x: number; y: number; w: number; h: number }> = {
     ticket: { x: 190, y: 106, w: 130, h: 30 },
-    id: { x: 248, y: 163, w: 112, h: 28 },
+    notice: { x: 130, y: 122, w: 150, h: 30 },
 };
 
 /** The words at the top of each kind of paper, in the current language. */
 export const docTitle = (kind: DocKind): string => tk(`doc.${kind}`);
-const PAPER: Record<DocKind, string> = { id: '#deebfa', ticket: '#fbf1db', member: '#1754da', vip: '#f6d95c', press: '#f8f6f0', vax: '#d1eed2' };
+const PAPER: Record<DocKind, string> = { id: '#deebfa', ticket: '#fbf1db', member: '#1754da', vip: '#f6d95c', press: '#f8f6f0', vax: '#d1eed2', notice: '#f4f1e8' };
 const CAP_H = 11;
 
 /** Is this colour light enough that white print on it would not read? */
@@ -115,7 +119,7 @@ export function drawBadge(ctx: Ctx, x: number, y: number, w: number, h: number, 
 
 // ------------------------------------------------------------------ the papers
 
-export type DocLook = { faded: boolean; lamp: boolean; stamp: 'approved' | 'denied' | null; stampOn: StampKind; revealed: boolean };
+export type DocLook = { faded: boolean; lamp: boolean; stamp: 'approved' | 'denied' | null; stampOn: StampKind; revealed: boolean; today?: number };   // today: the date the rejection notice prints
 
 /** The Artist's face and hair parts for a face: `head` and `hairdo` are the part ids, with the old skin/style indexes as a fallback. */
 const headOf = (face: Face): { head: string; hair: string } => ({
@@ -179,17 +183,23 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
         const capInk = kind === 'member' ? (memberLight ? '#30303a' : '#c8d8f0') : kind === 'vip' ? '#3a2204' : '#40404a';
         const valInk = kind === 'member' ? (memberLight ? '#101018' : '#ffffff') : kind === 'vip' ? gold : ink;
         /** A captioned value in a field: a patch over the card's ghost caption, the caption, then the value in the box below. */
+        /** A date field printed faint (fans.ts Fan.faint): barely there until the player picks it, a little more under the Desk Lamp. */
+        const faintness = (key: string): number => fan.faint === key && !fan.squinted ? (look.lamp ? 0.5 : 0.16) : 1;
         const slot = (key: string, name: string, value: string, size = 12, patch = true): void => {
             const r = fl(key);
             if (patch) wipe(ctx, r.x - 1, r.y - 3, r.w + 2, CAP_H + 2, paper);
             cap(ctx, name, r.x + 2, r.y + 7, capInk);
+            ctx.save(); ctx.globalAlpha = faintness(key);
             put(ctx, value, r.x + 3, r.y + r.h - 4, r.w - 6, size, valInk, 8);
+            ctx.restore();
         };
         /** A row with its caption on the left and its value after it, on a rule drawn in code. */
         const row = (key: string, name: string, value: string, labelW: number, size = 11): void => {
             const r = fl(key);
             cap(ctx, name, r.x + 4, r.y + r.h - 3, capInk);
+            ctx.save(); ctx.globalAlpha = faintness(key);
             put(ctx, value, r.x + labelW, r.y + r.h - 3, r.w - labelW - 4, size, valInk, 8);
+            ctx.restore();
             ctx.fillStyle = kind === 'vip' ? '#5a3a0a' : '#40505a'; ctx.fillRect(r.x + 2, r.y + r.h - 1, r.w - 4, 1);
         };
         /** The APPROVED / DENIED mark, tilted a little, in its reserved empty spot. */
@@ -246,6 +256,17 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
                 drawBadge(ctx, 201, 57, 40, 48, p.member.crest, 1);
                 put(ctx, memberClub(p.member.crest).name, 221, 114, 58, 8, memberLight ? '#101018' : '#ffffff', 6, 'center');
             }
+        } else if (kind === 'notice') {   // the booth printer's slip: a dark band with the title, the fan's name and today's date, room for the stamp
+            ctx.fillStyle = '#3a3a44'; ctx.fillRect(0, 0, w, 26);
+            ctx.fillStyle = '#00000030'; for (let x = 4; x < w; x += 10) ctx.fillRect(x, h - 3, 5, 2);   // the tear-off edge
+            put(ctx, docTitle('notice'), w / 2, 18, w - 16, 13, '#ffffff', 8, 'center');
+            cap(ctx, t('notice.name'), 14, 44, '#40404a');
+            put(ctx, fan.name.toUpperCase(), 14, 62, w - 28, 14, ink, 8);
+            ctx.fillStyle = '#40505a'; ctx.fillRect(12, 66, w - 24, 1);
+            cap(ctx, t('notice.date'), 14, 82, '#40404a');
+            put(ctx, look.today != null ? formatDate(look.today) : '', 14, 100, w - 28, 14, ink, 8);
+            ctx.fillStyle = '#40505a'; ctx.fillRect(12, 104, w - 24, 1);
+            stampMark();
         } else if (kind === 'vip') {
             put(ctx, docTitle('vip'), 16, 31, 108, 13, '#f0c850', 8);
             photo(ctx, fan.face, 32, 62, 56, 62);
@@ -379,7 +400,7 @@ export const BOOK_SIZE = { w: 360, h: 540 };
 export const TAB_W = 44, TAB_H = 40;
 /** The open book is painted at this many pixels per unit: 360x540 at 2x is taller than the engine's own-texture limit (1024), and such a painting is not repainted when a tab turns. */
 export const BOOK_RES = 1.8;
-export type RuleRect = Rect & { key: string };
+export type RuleRect = Rect & { key: string; lh?: number };   // lh: the line height the page was laid out with
 
 /** The open rulebook on one tab: its tabs, the tab's title, and each rule's text with its rectangle. */
 export const FIXTURE_TOP = TAB_H + 52, FIXTURE_H = 64;
@@ -388,15 +409,21 @@ export type Fixture = { opponent: string; date: number; ban: boolean; derby: boo
 
 export function layoutRules(rules: { key: string; text: string }[]): RuleRect[]
 {
-    const out: RuleRect[] = [];
-    let y = RULES_TOP;
-    for (const r of rules) {
-        const lines = wrap(r.text, BOOK_SIZE.w - 56, 15);
-        const hgt = lines.length * 20 + 12;
-        out.push({ key: r.key, x: 18, y: y - 6, w: BOOK_SIZE.w - 36, h: hgt });
-        y += hgt + 10;
-    }
-    return out;
+    // a long page (the day-3 clarifications on tab 1) packs its lines a little tighter so it stays above the hint line
+    const lay = (lh: number, pad: number, gap: number): RuleRect[] => {
+        const out: RuleRect[] = [];
+        let y = RULES_TOP;
+        for (const r of rules) {
+            const lines = wrap(r.text, BOOK_SIZE.w - 56, 15);
+            const hgt = lines.length * lh + pad;
+            out.push({ key: r.key, x: 18, y: y - 6, w: BOOK_SIZE.w - 36, h: hgt, lh });
+            y += hgt + gap;
+        }
+        return out;
+    };
+    const roomy = lay(20, 12, 10);
+    const last = roomy[roomy.length - 1];
+    return !last || last.y + last.h <= BOOK_SIZE.h - 36 ? roomy : lay(18, 8, 5);
 }
 
 export function paintBook(tabs: { title: string; color: string }[], open: number, title: string, rules: { key: string; text: string }[], fixture: Fixture): void
@@ -438,7 +465,8 @@ export function paintBook(tabs: { title: string; color: string }[], open: number
             const rc = rects[i];
             ctx.fillStyle = '#00000012'; ctx.fillRect(rc.x, rc.y, rc.w, rc.h);
             ctx.fillStyle = '#1a1a1a'; ctx.font = 'bold 15px monospace';
-            wrap(r.text, w - 56, 15).forEach((l, j) => ctx.fillText(l, rc.x + 10, rc.y + 22 + j * 20));
+            const lh = rc.lh ?? 20;
+            wrap(r.text, w - 56, 15).forEach((l, j) => ctx.fillText(l, rc.x + 10, rc.y + (lh === 20 ? 22 : 19) + j * lh));
         });
         ctx.fillStyle = '#00000090'; ctx.font = 'bold 11px monospace';
         ctx.fillText(t('book.hint'), 18, h - 22);
