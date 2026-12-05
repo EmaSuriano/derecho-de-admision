@@ -2,7 +2,7 @@
 import { game } from './engine.js';
 import { ALL_GATES, ALL_SECTIONS, BAN_FROM_DAY, CLUBS, MEMBER_SECTIONS, MEMBER_SECTORS_FROM, VAX_AGE_FROM, ageCutoff, dayInfo, type DayInfo, type RuleKey } from './days.js';
 import { tk, tl, type ListKey } from './i18n.js';
-import { run, OUTLETS, VIP_NAMES, VIP_SEX, type FanType } from './run.js';
+import { run, OUTLETS, VIP_NAMES, VIP_SEX, vitalicioNumber, type FanType } from './run.js';
 import { facesFor, hairsFor, partsOk } from './fanParts.js';
 import { FAN_LISTS } from './fanLines.js';
 import { MAX_SEX_STREAK, bagDraw, commitShown, faceKeyOf, nextSex, recent, resetVariety, uniqueCode, variety, varietyStats } from './fanVariety.js';
@@ -17,7 +17,7 @@ export type Papers = {
     id: { name: string; sex: Sex; birth: number; city: string; expiry: number; badge: string; photo: Face; faint: boolean };
     ticket: { name: string; date: number; gate: string; section: string; code: string; crest: string; club: string; away: boolean };   // crest: the club whose crest is printed (home unless forged); club: the side the holder supports; away: an away-sector ticket
     member: { name: string; number: string; renewal: number; crest: string };
-    vip: { name: string; tier: string; host: string };
+    vip: { name: string; number: string; typo: boolean };   // the Vitalicio card: the home club's membership pass, VITALICIO (LIFETIME) where the renewal date goes; typo: VITALISIO (LIFETIEM)
     press: { name: string; outlet: string; date: number; photo: Face };
     vax: { name: string; clinic: string; date: number };
 };
@@ -56,7 +56,8 @@ const LAST = ['Gomez', 'Fernandez', 'Rodriguez', 'Lopez', 'Diaz', 'Martinez', 'P
     'Torres', 'Ruiz', 'Benitez', 'Acosta', 'Medina', 'Herrera', 'Suarez', 'Aguirre', 'Molina', 'Ponce'];
 const CITIES = ['BUENOS AIRES', 'ROSARIO', 'LA PLATA', 'MENDOZA', 'SALTA', 'TUCUMAN', 'MAR DEL PLATA', 'CORDOBA'];
 const CLINICS = ['CLINICA SAN JOSE', 'HOSPITAL ITALIANO', 'SANATORIO GUEMES', 'POLICLINICO SUR'];
-const TIERS = ['GOLD', 'PLATINUM', 'PALCO'];
+/** From this day a fake Vitalicio card may carry a listed name with the wrong number, or the word misspelt. */
+export const VITALICIO_FAKES_FROM = 7;
 
 /** What a fan says when caught is filed under `confess.<flaw kind>` in i18n; hellos, chamuyos, fine and bluff are lists there too. */
 
@@ -250,11 +251,25 @@ const FLAWS: FlawMaker[] = [
         f.docs = f.docs.filter(k => k !== 'member');
         return { kind: 'no-member', rule: 'member', fields: ['rule:member', 'id:*'], hidden: false };
     } },
+    // Fake Vitalicio cards: early on the name is not on the list; from day 7 a listed name with the wrong number, or the word misspelt
     { kind: 'unlisted', from: 5, fits: f => f.type === 'vip', make: f => {
         const pool = VIP_NAMES.filter(n => !run.lists.guests.includes(n) && sexOfName(n) === f.sex);
         const name = pick(pool.length ? pool : VIP_NAMES.filter(n => sexOfName(n) === f.sex));
         renameAll(f, name);
+        f.papers.vip.number = vitalicioNumber();
         return { kind: 'unlisted', rule: 'guest-list', fields: ['vip:name', 'rule:guest-list'], hidden: false };
+    } },
+    { kind: 'vip-number', from: VITALICIO_FAKES_FROM, fits: f => f.type === 'vip', make: (f, _d, s) => {
+        const real = f.papers.vip.number;
+        let n = real;
+        // subtle: one digit off, or two neighbours swapped; otherwise another number altogether
+        while (n === real) n = s ? (rng().chance(0.5) ? oneDigitOff(real) : swapPair(real)) : vitalicioNumber();
+        f.papers.vip.number = n;
+        return { kind: 'vip-number', rule: 'guest-list', fields: ['vip:number', 'rule:guest-list'], hidden: false };
+    } },
+    { kind: 'vip-word', from: VITALICIO_FAKES_FROM, fits: f => f.type === 'vip', make: f => {
+        f.papers.vip.typo = true;
+        return { kind: 'vip-word', rule: 'guest-list', fields: ['vip:expiry', 'rule:guest-list'], hidden: false };
     } },
     { kind: 'press-outlet', from: 6, fits: f => f.type === 'press', make: f => {
         f.papers.press.outlet = pick(OUTLETS.filter(o => !run.lists.press.includes(o)));
@@ -273,6 +288,8 @@ const FLAWS: FlawMaker[] = [
         return { kind: 'section', rule: 'sections', fields: ['ticket:section', 'rule:sections'], hidden: false };
     } },
 ];
+/** Every plantable flaw kind (a debug control can ask for any of them). */
+export const FLAW_KINDS: readonly string[] = FLAWS.map(m => m.kind);
 
 /**
  * An away fan of today's opponent on a ban day: their club's jersey, or its badge hidden on the ID. On a shared ground (the derby at the
@@ -298,6 +315,21 @@ function renameAll(f: Fan, name: string): void
 }
 
 const code = (): string => Array.from({ length: 10 }, () => String(rng().int(0, 9))).join('');
+/** A number with one digit changed (never to a leading zero). */
+function oneDigitOff(n: string): string
+{
+    const i = rng().int(0, n.length - 1);
+    const digits = [...'0123456789'].filter(c => c !== n[i] && !(i === 0 && c === '0'));
+    return n.slice(0, i) + pick(digits) + n.slice(i + 1);
+}
+/** A number with two neighbouring, different digits swapped (the same number when no pair differs). */
+function swapPair(n: string): string
+{
+    const pairs = [...Array(n.length - 1).keys()].filter(i => n[i] !== n[i + 1] && !(i === 0 && n[1] === '0'));
+    if (!pairs.length) return oneDigitOff(n);
+    const i = pick(pairs);
+    return n.slice(0, i) + n[i + 1] + n[i] + n.slice(i + 2);
+}
 
 /** A fan for the window on this day: their kind (or a chosen one), their papers, and maybe one planted flaw. */
 export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, flawKind?: string): Fan
@@ -312,7 +344,7 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
     const club = kind !== 'rival' ? 'home' : day.derby || n < BAN_FROM_DAY ? day.opponent.id : rng().chance(0.7) ? day.opponent.id : pick(others).id;
     let name: string;
     let sex: Sex;
-    if (kind === 'vip') {
+    if (kind === 'vip') {   // a lifetime member (socio vitalicio) on today's Vitalicio list
         const guests = run.lists.guests.length ? run.lists.guests : [...VIP_NAMES];
         name = pick(guests);
         sex = sexOfName(name) ?? 'M';
@@ -320,22 +352,21 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
         sex = nextSex();
         name = freshName(sex);
     }
-    const face = freshFace(sex, kind === 'vip');   // VIPs always wear glasses, baked in before the repeat check
-    if (kind === 'vip') face.glasses = true;
+    const face = freshFace(sex);
     const okCities = CITIES.filter(c => n < 7 || c !== 'CORDOBA');
     const papers: Papers = {
         id: { name, sex, birth: day.today - rng().int(18 * 365, 70 * 365), city: pick(okCities), expiry: day.today + rng().int(30, 3000),
             badge: club, photo: { ...face }, faint: false },
         ticket: { name, date: day.today, gate: pick(day.gates), section: pick(day.sections), code: uniqueCode(code), crest: 'home', club, away: kind === 'rival' },
         member: { name, number: uniqueCode(() => `CEL-${rng().int(10000, 99999)}`), renewal: day.today + rng().int(20, 400), crest: club },   // the club this pass belongs to (home, or an away fan's own club)
-        vip: { name, tier: pick(TIERS), host: 'J. Riquelme' },
+        vip: { name, number: run.lists.vitalicio.find(v => v.name === name)?.number ?? vitalicioNumber(), typo: false },
         press: { name, outlet: pick(run.lists.press.length ? run.lists.press : OUTLETS), date: day.today, photo: { ...face } },
         vax: { name, clinic: pick(CLINICS), date: day.today - rng().int(10, 330) },
     };
     const docs: DocKind[] = ['id'];
-    if (kind === 'vip') docs.push('vip');
-    else if (kind === 'press') docs.push('press');
+    if (kind === 'press') docs.push('press');
     else docs.push('ticket');
+    if (kind === 'vip') docs.push('vip');   // a Vitalicio card comes with a ticket and the ID like anyone's, and counts as the membership pass
     // a debug control or El capo asking for a paper flaw: the fan is one today's rules ask that paper of
     if (flawKind && /vax/.test(flawKind)) papers.id.birth = Math.min(papers.id.birth, ageCutoff(day.today) - rng().int(0, 18 * 365));
     if (flawKind && /member/.test(flawKind)) papers.ticket.section = pick(day.sections.filter(x => MEMBER_SECTIONS.includes(x)));
@@ -347,7 +378,7 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
     if (n >= 4) {
         if (n < VAX_AGE_FROM || papers.id.birth <= ageCutoff(day.today)) docs.push('vax'); else exempt.push('vax');
     }
-    const jersey: Jersey = kind === 'rival' ? 'away' : kind === 'vip' ? 'suit' : kind === 'press' ? 'press' : 'home';
+    const jersey: Jersey = kind === 'rival' ? 'away' : kind === 'press' ? 'press' : 'home';   // a lifetime member wears the home shirt like any fan
     const fan: Fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === 'bribe', hello: '', revealed: false, late: null, exempt };
     const natural = type == null && flawed === undefined && flawKind === undefined;   // a fan from the line, not one a debug control or the tutorial chose
     if (kind === 'rival' && n >= BAN_FROM_DAY && club === day.opponent.id) {

@@ -28,7 +28,8 @@ export const FIELDS: Record<DocKind, Field[]> = {
         f('ticket:section', 226, 56, 46, 26), f('ticket:crest', 34, 32, 64, 64), f('ticket:club', 28, 100, 78, 18)],
     member: [f('member:name', 134, 18, 150, 28), f('member:number', 134, 120, 76, 28), f('member:renewal', 212, 120, 74, 28),
         f('member:crest', 196, 50, 50, 62)],
-    vip: [f('vip:name', 100, 48, 184, 24), f('vip:tier', 100, 74, 184, 24), f('vip:host', 100, 100, 184, 24)],
+    // the Vitalicio card is the membership pass of the home club: the same places, VITALICIO (LIFETIME) where the renewal date goes
+    vip: [f('vip:name', 134, 18, 150, 28), f('vip:number', 134, 120, 76, 28), f('vip:expiry', 212, 120, 74, 28), f('vip:crest', 196, 50, 50, 62)],
     press: [f('press:photo', 28, 60, 78, 82), f('press:name', 120, 52, 166, 26), f('press:outlet', 120, 82, 166, 26),
         f('press:date', 120, 112, 166, 26)],
     vax: [f('vax:name', 172, 10, 118, 22), f('vax:clinic', 22, 100, 200, 22), f('vax:date', 22, 124, 200, 22)],
@@ -45,7 +46,7 @@ export const STAMP_SPOT: Record<StampKind, { x: number; y: number; w: number; h:
 };
 
 /** The words at the top of each kind of paper, in the current language. */
-export const docTitle = (kind: DocKind): string => tk(`doc.${kind}`);
+export const docTitle = (kind: DocKind): string => (kind === 'vip' ? t('doc.vitalicio') : tk(`doc.${kind}`));
 const PAPER: Record<DocKind, string> = { id: '#deebfa', ticket: '#fbf1db', member: '#1754da', vip: '#f6d95c', press: '#f8f6f0', vax: '#d1eed2', notice: '#f4f1e8' };
 const CAP_H = 11;
 
@@ -167,21 +168,23 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
     const p = fan.papers;
     const fade = look.faded && !look.lamp;
     const ink = fade ? '#2a2a3a88' : '#1c1c26';
-    const gold = fade ? '#3a2204a0' : '#2e1a04';
     game.paint(`paper-${kind}`, w, h, ctx => {
         ctx.imageSmoothingEnabled = false;
         // A membership pass is painted from the Artist's original, in the colours of the club printed on it,
         // not the globally home-tinted doc-member (artsrc.ts tintHomeArt), which is only for the followed club.
-        const memberSrc = kind === 'member' && REAL_CLUBS ? (memberClub(p.member.crest).crest === 'boca' ? originalOf('doc-member') : (clubTinted('doc-member', memberClub(p.member.crest).a, memberClub(p.member.crest).b) ?? originalOf('doc-member'))) : undefined;
+        // A Vitalicio card is the same pass, always of the home club.
+        const card = kind === 'member' || kind === 'vip';
+        const crest = kind === 'vip' ? 'home' : p.member.crest;
+        const memberSrc = card && REAL_CLUBS ? (memberClub(crest).crest === 'boca' ? originalOf('doc-member') : (clubTinted('doc-member', memberClub(crest).a, memberClub(crest).b) ?? originalOf('doc-member'))) : undefined;
         if (memberSrc) ctx.drawImage(memberSrc, 0, 0, w, h);
-        else if (!blit(ctx, `doc-${kind}`, 0, 0, w, h)) {   // no card art loaded: a plain stand-in
-            ctx.fillStyle = kind === 'member' ? memberPaper(p.member.crest) : PAPER[kind]; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#00000080'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, w - 2, h - 2);
+        else if (!blit(ctx, card ? 'doc-member' : `doc-${kind}`, 0, 0, w, h)) {   // no card art loaded: a plain stand-in
+            ctx.fillStyle = card ? memberPaper(crest) : PAPER[kind]; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#00000080'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, w - 2, h - 2);
         }
         const fl = (key: string): Field => FIELDS[kind].find(x => x.key === key) ?? FIELDS[kind][0];
-        const paper = kind === 'member' ? memberPaper(p.member.crest) : PAPER[kind];
-        const memberLight = kind === 'member' && paper !== PAPER.member && isLight(paper);
-        const capInk = kind === 'member' ? (memberLight ? '#30303a' : '#c8d8f0') : kind === 'vip' ? '#3a2204' : '#40404a';
-        const valInk = kind === 'member' ? (memberLight ? '#101018' : '#ffffff') : kind === 'vip' ? gold : ink;
+        const paper = card ? memberPaper(crest) : PAPER[kind];
+        const memberLight = card && paper !== PAPER.member && isLight(paper);
+        const capInk = card ? (memberLight ? '#30303a' : '#c8d8f0') : '#40404a';
+        const valInk = card ? (memberLight ? '#101018' : '#ffffff') : ink;
         /** A captioned value in a field: a patch over the card's ghost caption, the caption, then the value in the box below. */
         const slot = (key: string, name: string, value: string, size = 12, patch = true): void => {
             const r = fl(key);
@@ -194,7 +197,7 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
             const r = fl(key);
             cap(ctx, name, r.x + 4, r.y + r.h - 3, capInk);
             put(ctx, value, r.x + labelW, r.y + r.h - 3, r.w - labelW - 4, size, valInk, 8);
-            ctx.fillStyle = kind === 'vip' ? '#5a3a0a' : '#40505a'; ctx.fillRect(r.x + 2, r.y + r.h - 1, r.w - 4, 1);
+            ctx.fillStyle = '#40505a'; ctx.fillRect(r.x + 2, r.y + r.h - 1, r.w - 4, 1);
         };
         /** The APPROVED / DENIED mark, tilted a little, in its reserved empty spot. */
         const stampMark = (): void => {
@@ -236,19 +239,26 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
             slot('ticket:gate', t('cap.gate'), p.ticket.gate, 18, false);
             slot('ticket:section', t('cap.section'), p.ticket.section, 14, false);
             stampMark();
-        } else if (kind === 'member') {
-            put(ctx, docTitle('member'), 34, 17, 100, 10, memberLight ? '#101018' : '#ffffff', 7);
+        } else if (card) {   // the membership pass, or the Vitalicio card (the same pass with VITALICIO where the renewal date goes)
+            const vip = kind === 'vip';
+            put(ctx, docTitle(kind), 34, 17, vip ? 150 : 100, 10, memberLight ? '#101018' : '#ffffff', 7);
             photo(ctx, fan.face, 40, 31, 80, 102);
             wipe(ctx, 136, 14, 146, 36, paper); wipe(ctx, 128, 114, 154, 38, paper);
-            slot('member:name', t('cap.member'), p.member.name.toUpperCase(), 14, false);
-            slot('member:number', t('cap.number'), p.member.number, 13, false);
-            slot('member:renewal', t('cap.renew'), formatDate(p.member.renewal), 13, false);
+            if (vip) {
+                slot('vip:name', t('cap.member'), p.vip.name.toUpperCase(), 14, false);
+                slot('vip:number', t('cap.number'), p.vip.number, 13, false);
+                slot('vip:expiry', t('cap.vitalicio'), t(p.vip.typo ? 'vitalicio.typo' : 'vitalicio.word'), 13, false);
+            } else {
+                slot('member:name', t('cap.member'), p.member.name.toUpperCase(), 14, false);
+                slot('member:number', t('cap.number'), p.member.number, 13, false);
+                slot('member:renewal', t('cap.renew'), formatDate(p.member.renewal), 13, false);
+            }
             // the art bakes Boca's crest; keep it on a Boca pass, otherwise cover it and draw the club this pass claims
-            if (REAL_CLUBS && memberClub(p.member.crest).crest !== 'boca') {
+            if (REAL_CLUBS && memberClub(crest).crest !== 'boca') {
                 if (memberSrc) ctx.drawImage(memberSrc, 176, 46, 4, 70, 190, 46, 62, 70);
                 else blitCrop(ctx, 'doc-member', 176, 46, 4, 70, 190, 46, 62, 70);
-                drawBadge(ctx, 201, 57, 40, 48, p.member.crest, 1);
-                put(ctx, memberClub(p.member.crest).name, 221, 114, 58, 8, memberLight ? '#101018' : '#ffffff', 6, 'center');
+                drawBadge(ctx, 201, 57, 40, 48, crest, 1);
+                put(ctx, memberClub(crest).name, 221, 114, 58, 8, memberLight ? '#101018' : '#ffffff', 6, 'center');
             }
         } else if (kind === 'notice') {   // the booth printer's slip: a dark band with the title, the fan's name and today's date, room for the stamp
             ctx.fillStyle = '#3a3a44'; ctx.fillRect(0, 0, w, 26);
@@ -261,12 +271,6 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
             put(ctx, look.today != null ? formatDate(look.today) : '', 14, 100, w - 28, 14, ink, 8);
             ctx.fillStyle = '#40505a'; ctx.fillRect(12, 104, w - 24, 1);
             stampMark();
-        } else if (kind === 'vip') {
-            put(ctx, docTitle('vip'), 16, 31, 108, 13, '#f0c850', 8);
-            photo(ctx, fan.face, 32, 62, 56, 62);
-            row('vip:name', t('cap.guest'), p.vip.name.toUpperCase(), 52, 13);
-            row('vip:tier', t('cap.access'), tk(`tier.${p.vip.tier}`), 52, 13);
-            row('vip:host', t('cap.host'), p.vip.host, 52, 13);
         } else if (kind === 'press') {
             put(ctx, docTitle('press'), 14, 32, 106, 12, '#ffffff', 8);
             photo(ctx, p.press.photo, 29, 62, 76, 78);

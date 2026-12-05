@@ -688,23 +688,23 @@ Use `arrival.valid` as a shared pool, or the type-specific `hello.*` lists to ex
 
 ### `hello.vip`
 
-1. **es:** Me esperan. No me hagas esperar.  
-   **en:** They're expecting me. Don't keep me waiting.
+1. **es:** Hace treinta años que vengo a esta tribuna, jefe. Acá tenés.  
+   **en:** Thirty years in this stand, boss. Here you go.
 
-2. **es:** Me invitó el presidente en persona.  
-   **en:** The president invited me personally.
+2. **es:** Me traía mi viejo cuando era pibe. Después seguí viniendo yo.  
+   **en:** My old man used to bring me when I was a kid. I just never stopped coming.
 
-3. **es:** Soy palco, flaco, no me mezcles con la cola de la popular.  
-   **en:** I'm boxed seats, pal. Don't lump me in with the terrace queue.
+3. **es:** Buenas. Esta popular me vio crecer, no te voy a entretener.  
+   **en:** Afternoon. This terrace watched me grow up. I won't keep you.
 
-4. **es:** Tengo el pase de oro, mirá el nombre y abrime, dale.  
-   **en:** I've got the gold pass. Look at the name and open up, c'mon.
+4. **es:** Che, qué épocas. Yo ya estaba acá cuando la tribuna era de madera.  
+   **en:** Those were the days, eh? I was already here when this stand was still made of wood.
 
-5. **es:** El cóctel empieza ahora, si me atrasás me vas a quedar mal con todo el palco.  
-   **en:** The reception's starting now. If you hold me up, you'll look bad in front of the whole box.
+5. **es:** Soy de los que vienen igual, llueva o haga un frío de locos. Tomá.  
+   **en:** I'm one of those who show up rain or freezing cold. Here.
 
-6. **es:** Buenas, acá el pase, no hace falta entrada, como ya sabés.  
-   **en:** Afternoon, here's the pass. No ticket needed, as you already know.
+6. **es:** Buenas, jefe. Toda una vida en esta popular. Dale, que quiero entrar a cantar.  
+   **en:** Afternoon, boss. I've been in this stand all my life. C'mon, I want to get in and sing.
 
 ### `hello.press`
 

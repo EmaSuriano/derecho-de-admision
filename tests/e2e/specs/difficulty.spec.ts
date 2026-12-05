@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixtures';
+import { word } from '../support/strings';
 
 // The difficulty ramp (docs/design/rules-and-documents.md, Ema's decisions of 5 Dec 2026): the booth stops giving
 // flaws away. These tests drive the shipped rules through debug controls and the real tap path.
@@ -178,5 +179,95 @@ test.describe('conditional and late papers, asking for a paper', () => {
     await game.cheat('late-paper ticket');
     await game.fanAtWindow('home', 'valid');
     expect(await game.cheat('ask-paper ticket')).toBe('ask ticket: cannot ask');
+  });
+});
+
+test.describe('the Vitalicio pass', () => {
+  type Vip = { name: string; number: string; typo: boolean };
+  type Listed = { name: string; number: string };
+  const fanVip = async (game: any): Promise<{ fan: any; list: Listed[] }> => {
+    const s: any = await game.state();
+    return { fan: s.shift.fan, list: s.vitalicio };
+  };
+
+  test('a valid holder: on the run\'s list with the same number, a ticket and an ID; no membership pass even in NORTE/SUR', async ({ game }) => {
+    await game.startDay('racing', 5);
+    for (let i = 0; i < 4; i++) {
+      await game.cheat('late-paper none');
+      await game.fanAtWindow('vip', 'valid');
+      const { fan, list } = await fanVip(game);
+      const vip: Vip = fan.vip;
+      expect(list.length).toBe(4);
+      expect(list).toContainEqual({ name: vip.name, number: vip.number });
+      expect(vip.typo).toBe(false);
+      expect(fan.docs).toContain('ticket');
+      expect(fan.docs).not.toContain('member');   // the Vitalicio card counts as the membership pass, NORTE and SUR too
+      await game.stampByHand('approve');
+      const s = await game.untilFanGone();
+      expect(s.today, `holder ${i} (${fan.section})`).toMatchObject({ correct: i + 1, wrong: 0, citations: 0 });
+    }
+  });
+
+  test('the list persists through the run and grows by 1-2 names a match day', async ({ game, lang }) => {
+    await game.startDay('racing', 5, { freeNeeds: true });
+    const day5: Listed[] = ((await game.state()) as any).vitalicio;
+    expect(day5).toHaveLength(4);
+    await game.closeShift();
+    await game.advance(0.5);
+    await game.click(word('continue', lang));
+    await game.untilScene('play');
+    const day6: Listed[] = ((await game.state()) as any).vitalicio;
+    expect(day6.length).toBeGreaterThanOrEqual(5);
+    expect(day6.length).toBeLessThanOrEqual(6);
+    expect(day6.slice(0, 4)).toEqual(day5);
+  });
+
+  test('a fake early on: the name is not on the list; denying it is right', async ({ game }) => {
+    await game.startDay('racing', 5);
+    await game.cheat('late-paper none');
+    await game.fanAtWindow('vip', 'unlisted');
+    const { fan, list } = await fanVip(game);
+    expect(fan.flaw).toBe('unlisted');
+    expect(list.map(v => v.name)).not.toContain(fan.vip.name);
+    await game.stampByHand('deny');
+    const s = await game.untilFanGone();
+    expect(s.today).toMatchObject({ correct: 1, correctDenials: 1, wrong: 0 });
+  });
+
+  test('from day 7: a listed name with the wrong number, or the word misspelt', async ({ game }) => {
+    await game.startDay('racing', 7);
+    await game.cheat('late-paper none');
+    await game.fanAtWindow('vip', 'vip-number');
+    let { fan, list } = await fanVip(game);
+    expect(fan.flaw).toBe('vip-number');
+    const listed = list.find(v => v.name === fan.vip.name);
+    expect(listed, 'the name is on the list').toBeTruthy();
+    expect(fan.vip.number).not.toBe(listed!.number);
+    await game.stampByHand('approve');
+    let s = await game.untilFanGone();
+    expect(s.today).toMatchObject({ wrong: 1, citations: 1 });
+    await game.cheat('late-paper none');
+    await game.fanAtWindow('vip', 'vip-word');
+    ({ fan, list } = await fanVip(game));
+    expect(fan.flaw).toBe('vip-word');
+    expect(fan.vip.typo).toBe(true);
+    expect(list).toContainEqual({ name: fan.vip.name, number: fan.vip.number });
+    await game.stampByHand('deny');
+    s = await game.untilFanGone();
+    expect(s.today).toMatchObject({ correct: 1, correctDenials: 1 });
+  });
+
+  test('before day 7 no fake carries a listed name', async ({ game }) => {
+    await game.startDay('racing', 6);
+    for (let i = 0; i < 6; i++) {
+      await game.cheat('late-paper none');
+      await game.fanAtWindow('vip', 'flawed');
+      const { fan, list } = await fanVip(game);
+      if (fan.flaw === 'unlisted') expect(list.map(v => v.name)).not.toContain(fan.vip.name);
+      expect(['vip-number', 'vip-word']).not.toContain(fan.flaw);
+      expect(fan.vip.typo).toBe(false);
+      await game.stampByHand('deny');
+      await game.untilFanGone();
+    }
   });
 });

@@ -6,7 +6,7 @@ import { playBoothMusic } from './sounds.js';
 import { briefOpen, confirmBrief } from './dayBrief.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
-import { auditFanGenders, auditFanParts, auditFanVariety, auditGreetings, auditPapers, fansLog, lateControl, type DocKind } from './fans.js';
+import { auditFanGenders, auditFanParts, auditFanVariety, auditGreetings, auditPapers, FLAW_KINDS, fansLog, lateControl, type DocKind } from './fans.js';
 import { varietyStats } from './fanVariety.js';
 import { addCapoDebug } from './capoDebug.js';
 import { addUpgradesDebug } from './upgradesDebug.js';
@@ -58,9 +58,9 @@ export function addDebugControls(): void
         return `gave ${u}`;
     } });
     game.cheats.add({ name: 'give-money', does: 'Add spare wages to the savings', run: () => { run.savings += 100; return `savings ${run.savings}`; } });
-    game.cheats.add({ name: 'spawn-fan', does: 'Send that kind of fan to the window next', args: 'type: home, rival, vip, press or bribe; valid, flawed, or a flaw kind (optional)', run: (t, flag) => {
+    game.cheats.add({ name: 'spawn-fan', does: 'Send that kind of fan to the window next', args: 'type: home, rival, vip (a Vitalicio holder), press or bribe; valid, flawed, or a flaw kind (optional: unlisted, vip-number, vip-word...)', run: (t, flag) => {
         const type = (['home', 'rival', 'vip', 'press', 'bribe'].includes(t ?? '') ? t : 'home') as FanType;
-        const kind = (EXCUSE_KINDS as readonly string[]).includes(flag ?? '') ? flag : undefined;
+        const kind = (EXCUSE_KINDS as readonly string[]).includes(flag ?? '') || FLAW_KINDS.includes(flag ?? '') ? flag : undefined;
         const flawed = flag === 'flawed' || kind ? true : flag === 'valid' ? false : undefined;
         run.nextFan = type;
         run.nextFlawed = flawed ?? null;
@@ -150,10 +150,11 @@ export function addDebugControls(): void
         day: run.day, savings: run.savings, upgrades: run.upgrades, docked: run.docked, totalCitations: run.totalCitations,
         today: run.today, cuotas: run.cuotas, cuotaNights: run.cuotaNights, rentMissed: run.rentMissed, log: run.log.slice(-8), outcome: run.outcome, tutorial: run.tutorial,
         chantOrder: run.chantOrder,
+        vitalicio: run.vitalicio,   // the run's Vitalicio list (names and member numbers)
         shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,
             started: shift.started, briefing: briefOpen(),
             fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, sex: shift.fan.sex, head: shift.fan.face.head, hairdo: shift.fan.face.hairdo, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs, hello: shift.fan.hello,
-                late: shift.fan.late, docList: shift.fan.docs.join(','), exempt: shift.fan.exempt.join(','), section: shift.fan.papers.ticket.section, birth: shift.fan.papers.id.birth } : null,
+                late: shift.fan.late, docList: shift.fan.docs.join(','), exempt: shift.fan.exempt.join(','), section: shift.fan.papers.ticket.section, birth: shift.fan.papers.id.birth, vip: shift.fan.papers.vip } : null,
             lateLeft: Math.round(shift.lateLeft * 10) / 10,
             docs: shift.docs.map(d => ({ kind: d.kind, onDesk: d.onDesk, x: Math.round(d.sprite.x), y: Math.round(d.sprite.y) })),
             bookOpen: shift.bookOpen, tutorialStep: shift.tut, selected: shift.selected?.key ?? null } : null,

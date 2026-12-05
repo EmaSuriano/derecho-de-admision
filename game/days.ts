@@ -97,7 +97,7 @@ export const TABS: Tab[] = [
     { title: 'GATES', color: '#7fc8f0', rules: ['gates', 'ticket-crest'] },
     { title: 'DERBY', color: '#e05a5a', rules: ['rival-ban', 'member'] },
     { title: 'HEALTH', color: '#7ed07e', rules: ['vax'] },
-    { title: 'VIP', color: '#f0c040', rules: ['guest-list'] },
+    { title: 'VITALICIO', color: '#f0c040', rules: ['guest-list'] },   // the Vitalicio list (was the VIP guest list); the rule key stays 'guest-list'
     { title: 'PRESS', color: '#6a96ec', rules: ['press-list'] },
     { title: 'FORGERY', color: '#c890ec', rules: ['city-ban'] },
     { title: 'FINAL', color: '#f09a48', rules: ['sections', 'flares'] },   // flares: El Turco's derby job (capo.ts)
@@ -187,8 +187,8 @@ export function dayInfo(n: number): DayInfo
     };
 }
 
-/** The day's own lists: who is on the guest list, which outlets the press may come from. */
-export type DayLists = { guests: string[]; press: string[] };
+/** The day's own lists: the Vitalicio list (names, and names with member numbers), which outlets the press may come from. */
+export type DayLists = { guests: string[]; vitalicio: { name: string; number: string }[]; press: string[] };
 
 /** The words a rule shows in the rulebook on day n. */
 export function ruleText(key: RuleKey, day: DayInfo, lists: DayLists): string
@@ -202,11 +202,12 @@ export function ruleText(key: RuleKey, day: DayInfo, lists: DayLists): string
             ? t('rule.vax.age', { date: formatDate(day.today - 365), age: VAX_AGE, born: formatDate(ageCutoff(day.today)) })
             : t('rule.vax', { date: formatDate(day.today - 365) });
         case 'member': return day.n >= MEMBER_SECTORS_FROM ? t('rule.member.sections', { sections: MEMBER_SECTIONS.join(', ') }) : t('rule.member');
-        case 'guest-list': return t('rule.guest-list', { list: lists.guests.join(', ') });
+        case 'basic-docs': return t('rule.basic-docs.press');   // no VIP pass any more: only the press shows its own pass instead of a ticket
+        case 'guest-list': return t('rule.vitalicio', { list: lists.vitalicio.map(v => `${v.name.toUpperCase()} ${v.number}`).join(', ') });
         case 'press-list': return t('rule.press-list', { list: lists.press.join(', ') });
         default: return tk(`rule.${key}`);
     }
 }
 
 /** The short name of a rule, as a Citation Slip prints it. */
-export const ruleShort = (key: RuleKey): string => tk(`short.${key}`);
+export const ruleShort = (key: RuleKey): string => (key === 'guest-list' ? t('short.vitalicio') : tk(`short.${key}`));

@@ -104,4 +104,16 @@ export const PLACEHOLDER_T = {
     'hint.noticefirst': ['No ticket: put the papers on the desk, then the notice from the printer', 'Sin entrada: poné los papeles en el escritorio y después la constancia de la impresora'],
     'hint.noticestamped': ['The notice is already stamped. Slide the papers back', 'La constancia ya está sellada. Devolvé los papeles'],
     'hint.noticestampfirst': ['No ticket: stamp the notice before sliding the papers back', 'Sin entrada: sellá la constancia antes de devolver los papeles'],
+    // The Vitalicio pass (Ema, 5 Dec 2026; replaces the VIP pass): a lifetime member's club card, VITALICIO where the renewal date goes,
+    // checked against the run's Vitalicio list (names and member numbers) in the rulebook.
+    'doc.vitalicio': ['LIFETIME MEMBER', 'SOCIO VITALICIO'],
+    'cap.vitalicio': ['EXPIRES', 'VENCE'],
+    'vitalicio.word': ['LIFETIME', 'VITALICIO'],
+    'vitalicio.typo': ['LIFETIEM', 'VITALISIO'],
+    'tab.VITALICIO': ['LIFETIME', 'VITALICIOS'],
+    'rule.vitalicio': ['A LIFETIME MEMBER shows a club card that says LIFETIME, plus ID and ticket. It counts as the membership pass. Name and number must be on the list: {list}.', 'Un SOCIO VITALICIO muestra un carnet que dice VITALICIO, más DNI y entrada. Vale como carnet de socio. Nombre y número tienen que estar en la lista: {list}.'],
+    'rule.basic-docs.press': ['Every fan shows a NATIONAL ID CARD and a MATCH TICKET. The press shows its credential instead of a ticket.', 'Todo hincha muestra su DNI y su ENTRADA. La prensa muestra su credencial en lugar de la entrada.'],
+    'short.vitalicio': ['Lifetime pass not valid', 'Carnet vitalicio inválido'],
+    'confess.vip-number': ['The number? I must\'ve written it down wrong... it\'s a lifetime thing. Who remembers?', '¿El número? Lo debo haber anotado mal... es de toda la vida, ¿quién se acuerda?'],
+    'confess.vip-word': ['That\'s how the club printed it, I swear.', 'Así me lo imprimieron en el club, te lo juro.'],
 } as const satisfies Record<string, readonly [string, string]>;
