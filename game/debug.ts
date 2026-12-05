@@ -4,7 +4,8 @@ import { booth, shift } from './scenes/Play.js';
 import { briefOpen, confirmBrief } from './dayBrief.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
-import { auditFanGenders, auditFanParts } from './fans.js';
+import { auditFanGenders, auditFanParts, auditFanVariety, fansLog } from './fans.js';
+import { varietyStats } from './fanVariety.js';
 import { addCapoDebug } from './capoDebug.js';
 import { addUpgradesDebug } from './upgradesDebug.js';
 import { capo } from './capo.js';
@@ -89,6 +90,9 @@ export function addDebugControls(): void
     } });
     game.cheats.add({ name: 'audit-names', does: 'Generate n fans and report name, face and DNI sex mismatches', args: 'n (default 200)', run: n => auditFanGenders(Number(n) || 200) });
     game.cheats.add({ name: 'audit-parts', does: 'Roll n faces and report women with bald or facial-hair parts, plus photo-mismatch checks', args: 'n (default 20000)', run: n => auditFanParts(Number(n) || 20000) });
+    game.cheats.add({ name: 'fans-audit', does: 'Simulate whole runs of fans and report repeated faces, names and same-sex streaks (smart random vs the old picks)', args: 'runs (default 20), fans per day (default 20), legacy', run: (runs, perDay, mode) =>
+        auditFanVariety(Number(runs) || 20, Number(perDay) || 20, mode === 'legacy') });
+    game.cheats.add({ name: 'fans-dump', does: 'The fans shown at the window this run and their repeat stats (JSON)', run: () => JSON.stringify({ stats: varietyStats(fansLog()), fans: fansLog() }) });
     game.cheats.add({ name: 'kickoff-rush', does: 'Start the Kickoff Rush now', run: () => { toPlay(); booth.rush(); return 'rush'; } });
     game.cheats.add({ name: 'infinite-citations', does: 'Citations print but count for nothing', run: () => { run.infiniteCitations = !run.infiniteCitations; }, on: () => run.infiniteCitations });
     game.cheats.add({ name: 'unlimited-time', does: 'The shift clock stops', run: () => { run.unlimitedTime = !run.unlimitedTime; }, on: () => run.unlimitedTime });

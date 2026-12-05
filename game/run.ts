@@ -8,6 +8,7 @@ import { t, type Key } from './i18n.js';
 import { capoStartDay, resetCapo } from './capo.js';
 import { CONFESS_DENY_BONUS, UPGRADES, type UpgradeId } from './upgrades-data.js';
 import { resetUpgrades } from './upgrades.js';
+import { resetVariety } from './fanVariety.js';
 
 export const DAYS = 8;
 export const START_SAVINGS = 5;
@@ -119,6 +120,7 @@ export function resetRun(tutorial: boolean, club?: string): void
     Object.assign(run, fresh(), keep);
     resetCapo();
     resetUpgrades();
+    resetVariety();
     chooseClub(slug);
     run.fixtures = [...drawFixtures(a => game.rng.shuffle([...a]))];
     run.tutorial = tutorial;

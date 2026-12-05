@@ -4,6 +4,7 @@ import { ALL_GATES, ALL_SECTIONS, BAN_FROM_DAY, CLUBS, dayInfo, type DayInfo, ty
 import { hasList, tk, tl, type ListKey } from './i18n.js';
 import { run, OUTLETS, VIP_NAMES, VIP_SEX, type FanType } from './run.js';
 import { facesFor, hairsFor, partsOk } from './fanParts.js';
+import { MAX_SEX_STREAK, bagDraw, commitShown, faceKeyOf, nextSex, recent, resetVariety, uniqueCode, variety, varietyStats } from './fanVariety.js';
 
 export type Sex = 'M' | 'F';
 export type Face = { skin: number; hair: number; style: number; mustache: boolean; glasses: boolean; sex?: Sex; head?: string; hairdo?: string };
@@ -99,6 +100,49 @@ const pickOther = <T extends { id: string }>(pool: readonly T[], id: string | un
 };
 
 export const fullName = (sex: Sex): string => `${pick(sex === 'F' ? FIRST_F : FIRST_M)} ${pick(LAST)}`;
+/**
+ * A new fan's own name: shuffle bags of first names and surnames, no first name or surname from the last few fans,
+ * and no full name already seen this run (200 per sex, so a run of ~160 fans never needs one twice).
+ */
+export function freshName(sex: Sex): string
+{
+    const firsts = sex === 'F' ? FIRST_F : FIRST_M;
+    const avoidFirst = new Set(recent(4, sex).map(s => s.first));
+    const avoidLast = new Set(recent(6).map(s => s.last));
+    let name = '';
+    for (let i = 0; i < 12; i++) {
+        name = `${bagDraw(`first-${sex}`, firsts, avoidFirst)} ${bagDraw('last', LAST, avoidLast)}`;
+        if (variety.legacy || !variety.names.has(name)) break;
+    }
+    return name;
+}
+
+/**
+ * A new fan's own face: heads and hairdos from shuffle bags per sex, never the head of the last fans of that sex
+ * (up to 3, fewer if the pool is smaller), and no full face (head, hairdo, hair colour, glasses) already seen this run.
+ */
+export function freshFace(sex: Sex, vip = false): Face
+{
+    if (variety.legacy) return randomFace(sex);
+    const heads = facesFor(sex), hairs = hairsFor(sex);
+    const avoidHead = new Set(recent(Math.min(3, heads.length - 1), sex).map(s => s.head));
+    const avoidHair = new Set(recent(Math.min(2, hairs.length - 1), sex).map(s => s.hairdo));
+    let face: Face = randomFace(sex);
+    for (let i = 0; i < 12; i++) {
+        const headId = bagDraw(`head-${sex}`, heads.map(h => h.id), avoidHead);
+        const hairId = bagDraw(`hair-${sex}`, hairs.map(h => h.id), avoidHair);
+        const head = heads.find(h => h.id === headId)!, hairdo = hairs.find(h => h.id === hairId)!;
+        face = { sex, head: head.id, hairdo: hairdo.id, skin: head.skinIdx, style: hairdo.styleIdx,
+            hair: rng().int(0, HAIRS.length - 1), mustache: head.facialHair, glasses: vip || rng().chance(0.2) };
+        if (!variety.faces.has(faceKeyOf(face))) break;
+    }
+    // still a seen face after the tries: walk the hair colours and glasses until it is new
+    for (let k = 0; k < HAIRS.length * 2 && variety.faces.has(faceKeyOf(face)); k++)
+        face = { ...face, hair: (face.hair + 1) % HAIRS.length, glasses: !vip && k % HAIRS.length === HAIRS.length - 1 ? !face.glasses : face.glasses };
+    return face;
+}
+export { commitShown, resetVariety, MAX_SEX_STREAK };
+
 export const randomFace = (sex: Sex = 'M'): Face =>
 {
     const head = pick(facesFor(sex)), hairdo = pick(hairsFor(sex));
@@ -262,17 +306,17 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
         name = pick(guests);
         sex = sexOfName(name) ?? 'M';
     } else {
-        sex = rng().chance(0.5) ? 'F' : 'M';
-        name = fullName(sex);
+        sex = nextSex();
+        name = freshName(sex);
     }
-    const face = randomFace(sex);
+    const face = freshFace(sex, kind === 'vip');   // VIPs always wear glasses, baked in before the repeat check
     if (kind === 'vip') face.glasses = true;
     const okCities = CITIES.filter(c => n < 7 || c !== 'CORDOBA');
     const papers: Papers = {
         id: { name, sex, birth: day.today - rng().int(18 * 365, 70 * 365), city: pick(okCities), expiry: day.today + rng().int(30, 3000),
             badge: club, photo: { ...face }, faint: false },
-        ticket: { name, date: day.today, gate: pick(day.gates), section: pick(day.sections), code: code(), crest: 'home', club, away: kind === 'rival' },
-        member: { name, number: `CEL-${rng().int(10000, 99999)}`, renewal: day.today + rng().int(20, 400), crest: club },   // the club this pass belongs to (home, or an away fan's own club)
+        ticket: { name, date: day.today, gate: pick(day.gates), section: pick(day.sections), code: uniqueCode(code), crest: 'home', club, away: kind === 'rival' },
+        member: { name, number: uniqueCode(() => `CEL-${rng().int(10000, 99999)}`), renewal: day.today + rng().int(20, 400), crest: club },   // the club this pass belongs to (home, or an away fan's own club)
         vip: { name, tier: pick(TIERS), host: 'J. Riquelme' },
         press: { name, outlet: pick(run.lists.press.length ? run.lists.press : OUTLETS), date: day.today, photo: { ...face } },
         vax: { name, clinic: pick(CLINICS), date: day.today - rng().int(10, 330) },
@@ -406,3 +450,28 @@ export function auditFanParts(count = 20000): string
 }
 
 export const SECTIONS = ALL_SECTIONS;
+
+/**
+ * Simulate `runs` runs of `perDay` fans a day over the eight days and report the repeats, with the smart random
+ * or the old independent picks (`legacy`). The live run's memory is put back afterwards.
+ */
+export function auditFanVariety(runs = 20, perDay = 20, legacy = false): string
+{
+    const keep = { seen: variety.seen, log: variety.log, faces: new Set(variety.faces), names: new Set(variety.names), codes: new Set(variety.codes), bags: new Map(variety.bags), legacy: variety.legacy };
+    const total: Record<string, number> = {};
+    let worst = 0;
+    variety.legacy = legacy;
+    for (let r = 0; r < runs; r++) {
+        resetVariety();
+        for (let d = 1; d <= 8; d++) for (let i = 0; i < perDay; i++) commitShown(makeFan(dayInfo(d)));
+        const st = varietyStats(variety.log);
+        for (const [k, v] of Object.entries(st)) total[k] = (total[k] ?? 0) + v;
+        worst = Math.max(worst, st.maxSexStreak);
+    }
+    Object.assign(variety, keep);
+    const avg = (k: string): string => (total[k] / runs).toFixed(1);
+    return `${legacy ? 'legacy' : 'smart'} ${runs} runs x ${8 * perDay} fans, per run: dupFace ${avg('dupFace')}, dupName ${avg('dupName')}, `
+        + `b2bHead ${avg('b2bHead')}, headIn5 ${avg('headIn5')}, b2bFirst ${avg('b2bFirst')}, b2bLast ${avg('b2bLast')}, `
+        + `sexStreaksOver3 ${avg('sexStreaksOver3')}, maxSexStreak ${worst}, women ${(100 * total.women / total.fans).toFixed(0)}%`;
+}
+export const fansLog = () => variety.log;
