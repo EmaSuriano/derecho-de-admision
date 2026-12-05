@@ -3,7 +3,7 @@
 // Escape, P, the gamepad Start button, and the HUD pause button (the dimmer leaves the top bar free).
 // The briefing widgets are hidden while the Pause menu is up so they do not sit on top of it.
 import { game } from './engine.js';
-import { BAN_FROM_DAY, colorsOf, formatDate, ruleText, rulesOnDay, tabTitle, type DayInfo, type DayLists } from './days.js';
+import { ASK_FROM_DAY, BAN_FROM_DAY, colorsOf, formatDate, ruleText, rulesOnDay, tabTitle, type DayInfo, type DayLists } from './days.js';
 import { wrapProp } from './capoNote.js';
 import { t } from './i18n.js';
 
@@ -83,6 +83,7 @@ export function briefLines(day: DayInfo, lists: DayLists): { kind: 'head' | 'new
     // These two are day-data flags, not rulebook tabs: mention them the morning they first apply.
     if (day.n === 3 && day.rush) out.push({ kind: 'new', text: t('brief.rush') });
     if (day.n === 7 && day.faded) out.push({ kind: 'new', text: t('brief.faded') });
+    if (day.n === ASK_FROM_DAY) out.push({ kind: 'new', text: t('brief.ask') });
     if (prior.length) {
         out.push({ kind: 'head', text: t('brief.active') });
         for (const r of prior) out.push({ kind: 'rule', text: ruleText(r.key, day, lists) });

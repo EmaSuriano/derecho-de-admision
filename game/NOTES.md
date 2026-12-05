@@ -4,6 +4,7 @@
 - Scenes: `title`, `play` (the Ticket Booth), `ledger` (the night screen: front page, ledger with rent and the trip cuota, shop), `pause`, `end`.
 - Controls: drag papers from the tray (y≈518) onto the desk; tap a paper in the tray to send it to the desk.
   Tap a field, then a second field (another paper, a rulebook rule, or the fan at the window) to question.
+  From day 5, tap a rule in the book and then the empty tray to ask for its paper.
   Tap or drag the APPROVED (110,1190) / DENIED (610,1190) stamp onto the TICKET, or, for a fan with no ticket, onto the rejection notice the printer drops once the papers are on the desk (never the ID card). Drag a paper back to the tray
   (or tap the tray) once it is stamped. Drag the Bribe Banknote onto the desk to take it.
   Rulebook: tap the book (360,1200); tabs are along its top. Pause: Esc / P / pause button / gamepad Start.
@@ -11,7 +12,7 @@
 - Debug controls (backquote or `cheat`): autopilot on|off, sim-report <day|clear>, match-day n, screen title|ledger|pause|end, end-screen trip|tv|lose,
   give faster-stamp|desk-lamp, give-money, trip-night n coins cuotas, cuotas n, tapa-force <id|off>, tapa-state, tapa-share,
   spawn-fan home|rival|vip|press|bribe [valid|flawed], kickoff-rush, infinite-citations, unlimited-time, free-needs, win-day,
-  lose-citation, end-run. `inspect` reports run + shift state (phase, fan, flaw, docs, tutorial step).
+  lose-citation, end-run, ask-paper <kind>, rule-at <rule>. `inspect` reports run + shift state (phase, fan, flaw, docs, tutorial step).
 - Inspect ids: doc-id, doc-ticket, doc-member, doc-vip, doc-press, doc-vax (pictures paper-*), fan, rulebook, book-closed,
   stamp-approve, stamp-deny, banknote, citation (picture slip), bubble (picture speech).
 

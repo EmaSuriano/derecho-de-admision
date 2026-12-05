@@ -6,7 +6,7 @@ import { playBoothMusic } from './sounds.js';
 import { briefOpen, confirmBrief } from './dayBrief.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
-import { auditFanGenders, auditFanParts, auditFanVariety, auditGreetings, fansLog } from './fans.js';
+import { auditFanGenders, auditFanParts, auditFanVariety, auditGreetings, fansLog, type DocKind } from './fans.js';
 import { varietyStats } from './fanVariety.js';
 import { addCapoDebug } from './capoDebug.js';
 import { addUpgradesDebug } from './upgradesDebug.js';
@@ -85,6 +85,14 @@ export function addDebugControls(): void
         const which = w === 'deny' ? 'deny' : 'approve';
         booth.stamp(which);
         return `stamp ${which}`;
+    } });
+    game.cheats.add({ name: 'ask-paper', does: 'Ask the fan at the window for a paper (from day 5), as a rule then the empty tray would', args: 'kind: ticket, member, vax, vip, press or id', run: k => {
+        const kind = (['ticket', 'member', 'vax', 'vip', 'press', 'id'].includes(k ?? '') ? k : 'ticket') as DocKind;
+        return `ask ${kind}: ${booth.ask(kind)}`;
+    } });
+    game.cheats.add({ name: 'rule-at', does: 'Open the rulebook at a rule\'s tab and say where its line is on screen (x,y)', args: 'rule key: basic-docs, member, vax...', run: k => {
+        const at = booth.ruleAt(k ?? '');
+        return at ? `${at.x},${at.y}` : 'rule not found';
     } });
     game.cheats.add({ name: 'last-bubble', does: 'The last speech bubble painted (text, wrap, whether it fits)', run: () => {
         const b = booth.lastBubble;

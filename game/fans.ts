@@ -367,6 +367,12 @@ export function answer(fan: Fan, a: string, b: string): { line: string; caught: 
     return { line: pick(tl(flaw ? 'bluff' : 'fine')), caught: false };
 }
 
+/** What a fan says when asked for a paper: confirm one already handed over, or say it does not apply. */
+export function askFor(fan: Fan, kind: DocKind, handed: boolean): string
+{
+    return pick(tl(fan.docs.includes(kind) && handed ? 'ask.given' : 'ask.none'));
+}
+
 /** Names and faces that should match this fan's sex: the person, the DNI, the photo, and every paper. A planted name-mismatch still keeps the same sex. */
 export function genderMismatch(fan: Fan): string | null
 {
