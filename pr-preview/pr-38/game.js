@@ -41069,23 +41069,6 @@ var PLACEHOLDER_LISTS = {
       "\xBFSiempre es tan lento esto? Tom\xE1, tom\xE1, que se me va el pulso."
     ]
   ],
-  // Conditional and late papers (PR 2). A fan rummages and hands one paper a few seconds late (Play.ts handLate).
-  "late.found": [
-    [
-      "Wait, wait, here's the other one.",
-      "Ah, it was in my back pocket. Here.",
-      "Sorry, this one too.",
-      "Hold on... it was in my jacket. Here."
-    ],
-    [
-      "Par\xE1, par\xE1, ac\xE1 est\xE1 el otro.",
-      "Ah, estaba en el bolsillo de atr\xE1s. Tom\xE1.",
-      "Perd\xF3n, este tambi\xE9n.",
-      "Esper\xE1... lo ten\xEDa en la campera. Tom\xE1."
-    ]
-  ],
-  // The player asks for a paper the fan does not hand over: the same pool for a fan who is exempt by today's rules and
-  // for a fan who should have it and has not, so only the rulebook decides (docs/design/rules-and-documents.md).
   "ask.none": [
     [
       "That one doesn't apply to me.",
@@ -41098,7 +41081,6 @@ var PLACEHOLDER_LISTS = {
       "No me corresponde, jefe."
     ]
   ],
-  // The player asks for a paper that is already on the tray or the desk.
   "ask.given": [
     [
       "I already gave it to you.",
@@ -41111,13 +41093,6 @@ var PLACEHOLDER_LISTS = {
   ]
 };
 var PLACEHOLDER_T = {
-  // Conditional papers (PR 2): the rule text in the book and the morning briefing from the day it narrows.
-  "rule.member.sections": ["Fans in the {sections} stands need a CLUB MEMBERSHIP PASS: renewal date not passed, CELESTE crest. Other stands need none.", "Los hinchas de las tribunas {sections} necesitan el CARNET DE SOCIO: cuota al d\xEDa y escudo de CELESTE. Las dem\xE1s tribunas, no."],
-  "rule.vax.age": ["Fans aged {age} or over (born on or before {born}) need a VACCINATION CARD with a dose on or after {date}. Younger fans need none.", "Los hinchas de {age} a\xF1os o m\xE1s (nacidos hasta el {born}) necesitan el CARNET DE VACUNACI\xD3N, con una dosis desde el {date}. Los m\xE1s j\xF3venes, no."],
-  "brief.late": ["Some fans will still be digging for a paper: it may turn up after a few seconds.", "Algunos hinchas se rebuscar\xE1n un papel en el bolsillo: puede aparecer a los pocos segundos."],
-  "brief.ask": ["Missing a paper? Tap the rule in the book, then the empty tray, to ask for it.", "\xBFFalta un papel? Toc\xE1 la regla en el libro y despu\xE9s la bandeja vac\xEDa para pedirlo."],
-  "brief.changed": ["Changed today", "Cambia hoy"],
-  "hint.ask": ["To ask for a paper: tap its rule in the book, then the empty tray", "Para pedir un papel: toc\xE1 su regla en el libro y despu\xE9s la bandeja vac\xEDa"],
   // The rejection notice (Papers, Please style): a fan with no ticket gets a blank slip from the booth printer once their
   // papers are on the desk, and the stamp lands on it. Title, the two captions, and the prompts about it.
   "doc.notice": ["REJECTION NOTICE", "CONSTANCIA DE RECHAZO"],
@@ -41125,7 +41100,9 @@ var PLACEHOLDER_T = {
   "notice.date": ["DATE", "FECHA"],
   "hint.noticefirst": ["No ticket: put the papers on the desk, then the notice from the printer", "Sin entrada: pon\xE9 los papeles en el escritorio y despu\xE9s la constancia de la impresora"],
   "hint.noticestamped": ["The notice is already stamped. Slide the papers back", "La constancia ya est\xE1 sellada. Devolv\xE9 los papeles"],
-  "hint.noticestampfirst": ["No ticket: stamp the notice before sliding the papers back", "Sin entrada: sell\xE1 la constancia antes de devolver los papeles"]
+  "hint.noticestampfirst": ["No ticket: stamp the notice before sliding the papers back", "Sin entrada: sell\xE1 la constancia antes de devolver los papeles"],
+  "brief.ask": ["Missing a paper? Tap the rule in the book, then the empty tray, to ask for it.", "\xBFFalta un papel? Toc\xE1 su regla en el libro y despu\xE9s la bandeja vac\xEDa para pedirlo."],
+  "hint.ask": ["To ask for a paper: tap its rule in the book, then the empty tray", "Para pedir un papel: toc\xE1 su regla en el libro y despu\xE9s la bandeja vac\xEDa"]
 };
 
 // game/i18n.ts
@@ -41640,19 +41617,13 @@ function rulesOnDay(n) {
   }
   return out;
 }
-var MEMBER_SECTORS_FROM = 4;
-var MEMBER_SECTIONS = ["NORTE", "SUR"];
-var VAX_AGE_FROM = 6;
-var VAX_AGE = 50;
-var ASK_FROM_DAY = 5;
-var LATE_RATE = [0, 0, 0.1, 0.15, 0.2, 0.25, 0.3, 0.3];
-var ageCutoff = (today, age = VAX_AGE) => today - age * 365;
 var opponentId = (d) => FIXTURES[d - 1] ?? FICTION_FIXTURES[d - 1];
 var GATES = [["A", "B", "C", "D"], ["A", "C"], ["B", "C"], ["A", "B"], ["C", "D"], ["A", "D"], ["B", "D"], ["A", "C"]];
 var ALL_GATES = ["A", "B", "C", "D"];
 var ALL_SECTIONS = ["NORTE", "SUR", "ESTE", "OESTE"];
 var FIRST_DAY = date(2026, 3, 7);
 var DAY_GAP = 4;
+var ASK_FROM_DAY = 5;
 function dayInfo(n) {
   const d = deterministicMath.max(1, deterministicMath.min(8, n));
   const spawn = REAL_CLUBS ? CAPACITY_TIERS[tierOf(clubData(homeNow.slug))].spawn : 1;
@@ -41676,8 +41647,7 @@ function dayInfo(n) {
     opponent: clubOf(opponentId(d)),
     derby: d === 8,
     derbyKind: d === 8 && REAL_CLUBS ? rivalOf(homeNow.slug).kind : null,
-    sharedGround: d === 8 && REAL_CLUBS && sharesGround(clubData(homeNow.slug), clubData(rivalOf(homeNow.slug).slug)),
-    lateRate: LATE_RATE[d - 1]
+    sharedGround: d === 8 && REAL_CLUBS && sharesGround(clubData(homeNow.slug), clubData(rivalOf(homeNow.slug).slug))
   };
 }
 function ruleText(key, day, lists) {
@@ -41690,9 +41660,7 @@ function ruleText(key, day, lists) {
     case "rival-ban":
       return t("rule.rival-ban", { opp, colors });
     case "vax":
-      return day.n >= VAX_AGE_FROM ? t("rule.vax.age", { date: formatDate(day.today - 365), age: VAX_AGE, born: formatDate(ageCutoff(day.today)) }) : t("rule.vax", { date: formatDate(day.today - 365) });
-    case "member":
-      return day.n >= MEMBER_SECTORS_FROM ? t("rule.member.sections", { sections: MEMBER_SECTIONS.join(", ") }) : t("rule.member");
+      return t("rule.vax", { date: formatDate(day.today - 365) });
     case "guest-list":
       return t("rule.guest-list", { list: lists.guests.join(", ") });
     case "press-list":
@@ -43356,23 +43324,12 @@ function makeFan(day, type, flawed, flawKind) {
   if (kind === "vip") docs.push("vip");
   else if (kind === "press") docs.push("press");
   else docs.push("ticket");
-  if (flawKind && /vax/.test(flawKind)) papers.id.birth = deterministicMath.min(papers.id.birth, ageCutoff(day.today) - rng2().int(0, 18 * 365));
-  if (flawKind && /member/.test(flawKind)) papers.ticket.section = pick(day.sections.filter((x) => MEMBER_SECTIONS.includes(x)));
-  const exempt = [];
-  if (n >= 3 && (kind === "home" || kind === "rival" || kind === "bribe")) {
-    if (n < MEMBER_SECTORS_FROM || MEMBER_SECTIONS.includes(papers.ticket.section)) docs.push("member");
-    else exempt.push("member");
-  }
-  if (n >= 4) {
-    if (n < VAX_AGE_FROM || papers.id.birth <= ageCutoff(day.today)) docs.push("vax");
-    else exempt.push("vax");
-  }
+  if (n >= 3 && (kind === "home" || kind === "rival" || kind === "bribe")) docs.push("member");
+  if (n >= 4) docs.push("vax");
   const jersey = kind === "rival" ? "away" : kind === "vip" ? "suit" : kind === "press" ? "press" : "home";
-  const fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === "bribe", hello: "", revealed: false, late: null, exempt };
-  const natural = type == null && flawed === void 0 && flawKind === void 0;
+  const fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === "bribe", hello: "", revealed: false };
   if (kind === "rival" && n >= BAN_FROM_DAY && club === day.opponent.id) {
     fan.flaw = rivalFlaw(fan, rng2().chance(day.subtle), day.sharedGround);
-    fan.late = lateFor(fan, day, natural);
     fan.hello = greeting(fan);
     return fan;
   }
@@ -43384,51 +43341,8 @@ function makeFan(day, type, flawed, flawKind) {
       fan.flaw = maker.make(fan, day, rng2().chance(day.subtle));
     }
   }
-  fan.late = lateFor(fan, day, natural);
   fan.hello = greeting(fan);
   return fan;
-}
-var lateControl = { next: null };
-var flawPaper = (f2) => {
-  for (const k of f2.flaw?.fields ?? []) {
-    const doc = k.split(":")[0];
-    if (doc !== "id" && f2.docs.includes(doc) && k.includes(":") && !k.startsWith("rule:")) return doc;
-  }
-  return null;
-};
-var LATE_FLAW_FROM = 7;
-function lateFor(f2, day, natural) {
-  const forced = lateControl.next;
-  lateControl.next = null;
-  if (forced) return forced !== "none" && f2.docs.includes(forced) && forced !== "id" ? forced : null;
-  if (!natural || day.lateRate <= 0 || !rng2().chance(day.lateRate)) return null;
-  if (day.n === 3 && f2.flaw) return null;
-  const options = f2.docs.filter((k) => k !== "id");
-  if (!options.length) return null;
-  if (day.n >= LATE_FLAW_FROM && f2.flaw) return flawPaper(f2) ?? pick(options);
-  return pick(options);
-}
-var RULE_PAPER = {
-  "basic-docs": "ticket",
-  "ticket-date": "ticket",
-  "gates": "ticket",
-  "ticket-crest": "ticket",
-  "sections": "ticket",
-  "flares": "ticket",
-  "id-expiry": "id",
-  "names": "id",
-  "photo": "id",
-  "rival-ban": "id",
-  "city-ban": "id",
-  "member": "member",
-  "vax": "vax",
-  "guest-list": "vip",
-  "press-list": "press"
-};
-function askFor(fan, kind, handed) {
-  if (!fan.docs.includes(kind)) return { line: pick(tl("ask.none")), gives: false };
-  if (!handed && fan.late === kind) return { line: pick(tl("late.found")), gives: true };
-  return { line: pick(tl("ask.given")), gives: false };
 }
 function answer(fan, a, b) {
   const flaw = fan.flaw;
@@ -43437,6 +43351,9 @@ function answer(fan, a, b) {
     if (match(a) && match(b) && !(a.startsWith("id:") && b.startsWith("id:"))) return { line: tk(`confess.${flaw.kind === "rival-hidden" ? "rival" : flaw.kind}`), caught: true };
   }
   return { line: pick(tl(flaw ? "bluff" : "fine")), caught: false };
+}
+function askFor(fan, kind, handed) {
+  return pick(tl(fan.docs.includes(kind) && handed ? "ask.given" : "ask.none"));
 }
 function genderMismatch(fan) {
   const sex = fan.sex;
@@ -43546,44 +43463,6 @@ function auditGreetings(perDay = 200) {
   Object.assign(variety, keep);
   const pc = (a, b) => b ? (100 * a / b).toFixed(1) : "0";
   return `greetings ${n.clean + n.flawed} fans: clean ${n.clean} nervous ${pc(n.cleanNervous, n.clean)}%, flawed ${n.flawed} nervous ${pc(n.flawedNervous, n.flawed)}%, tells ${n.tells}`;
-}
-function auditPapers(perDay = 300) {
-  const keep = { seen: variety.seen, log: variety.log, faces: new Set(variety.faces), names: new Set(variety.names), codes: new Set(variety.codes), bags: new Map(variety.bags), legacy: variety.legacy };
-  const rows = [], examples = [];
-  let bad = 0;
-  for (let d = 1; d <= 8; d++) {
-    const day = dayInfo(d);
-    let late = 0, lateFlawed = 0, lateOnFlaw = 0, exemptM = 0, exemptV = 0;
-    for (let i = 0; i < perDay; i++) {
-      const fan = makeFan(day);
-      const general = fan.type === "home" || fan.type === "rival" || fan.type === "bribe";
-      const wantM = general && d >= 3 && (d < MEMBER_SECTORS_FROM || MEMBER_SECTIONS.includes(fan.papers.ticket.section));
-      const wantV = d >= 4 && (d < VAX_AGE_FROM || fan.papers.id.birth <= ageCutoff(day.today));
-      const hasM = fan.docs.includes("member"), hasV = fan.docs.includes("vax");
-      const why = (w) => {
-        bad++;
-        if (examples.length < 4) examples.push(`d${d} ${w} ${fan.type} ${fan.flaw?.kind ?? "clean"} ${fan.papers.ticket.section} [${fan.docs}]`);
-      };
-      if (hasM !== wantM && !(wantM && fan.flaw?.kind === "no-member") && fan.flaw?.kind !== "section") why("member");
-      if (hasV !== wantV && !(wantV && fan.flaw?.kind === "no-vax")) why("vax");
-      if (fan.exempt.includes("member")) exemptM++;
-      if (fan.exempt.includes("vax")) exemptV++;
-      if (fan.late) {
-        late++;
-        if (!fan.docs.includes(fan.late) || fan.late === "id") why("late-doc");
-        if (fan.flaw) {
-          lateFlawed++;
-          if (flawPaper(fan) === fan.late) lateOnFlaw++;
-          if (d === 3) why("late-flawed");
-          if (d >= LATE_FLAW_FROM && flawPaper(fan) && flawPaper(fan) !== fan.late) why("late-not-flaw");
-        }
-      }
-    }
-    const pc = (a) => (100 * a / perDay).toFixed(0);
-    rows.push(`d${d} late ${pc(late)}% (flawed ${lateFlawed}, on flaw ${lateOnFlaw}) exempt member ${pc(exemptM)}% vax ${pc(exemptV)}%`);
-  }
-  Object.assign(variety, keep);
-  return `papers bad ${bad} | ${rows.join(" | ")}${examples.length ? ` | e.g. ${examples.join("; ")}` : ""}`;
 }
 
 // game/kits.ts
@@ -45205,21 +45084,14 @@ function briefLines(day, lists) {
   if (day.sharedGround) out.push({ kind: "note", text: t("radio.shared", { opp }) });
   const rules = rulesOnDay(day.n);
   const fresh2 = rules.filter((r) => r.isNew);
-  const changedKeys = day.n === MEMBER_SECTORS_FROM ? ["member"] : day.n === VAX_AGE_FROM ? ["vax"] : [];
-  const changed = rules.filter((r) => !r.isNew && changedKeys.includes(r.key));
-  const prior = rules.filter((r) => !r.isNew && !changedKeys.includes(r.key));
+  const prior = rules.filter((r) => !r.isNew);
   if (fresh2.length) {
     out.push({ kind: "head", text: `${t("brief.new")} \xB7 ${tabTitle(fresh2[0].tab)}` });
     for (const r of fresh2) out.push({ kind: "new", text: ruleText(r.key, day, lists) });
   }
   if (day.n === 3 && day.rush) out.push({ kind: "new", text: t("brief.rush") });
   if (day.n === 7 && day.faded) out.push({ kind: "new", text: t("brief.faded") });
-  if (day.n === 3 && day.lateRate > 0) out.push({ kind: "new", text: t("brief.late") });
   if (day.n === ASK_FROM_DAY) out.push({ kind: "new", text: t("brief.ask") });
-  if (changed.length) {
-    out.push({ kind: "head", text: t("brief.changed") });
-    for (const r of changed) out.push({ kind: "new", text: ruleText(r.key, day, lists) });
-  }
   if (prior.length) {
     out.push({ kind: "head", text: t("brief.active") });
     for (const r of prior) out.push({ kind: "rule", text: ruleText(r.key, day, lists) });
@@ -45525,12 +45397,28 @@ var QUEUE_BUBBLE_POS = { x: 168, y: 262 };
 var MARK_SECONDS = 2.6;
 var SLIP_SECONDS = 3.4;
 var TRAY_SLOTS = [180, 280, 380, 480, 580];
-var LATE_SECONDS = 3;
 var NOTICE_X = 280;
 var AUTO_ACCURACY = 0.8;
 var AUTO_BASE = 2.5;
 var AUTO_PER_DOC = 1.8;
 var AUTO_QUESTION = 3;
+var RULE_PAPER = {
+  "basic-docs": "ticket",
+  "ticket-date": "ticket",
+  gates: "ticket",
+  "ticket-crest": "ticket",
+  sections: "ticket",
+  flares: "ticket",
+  "id-expiry": "id",
+  names: "id",
+  photo: "id",
+  "rival-ban": "id",
+  "city-ban": "id",
+  member: "member",
+  vax: "vax",
+  "guest-list": "vip",
+  "press-list": "press"
+};
 var shift3 = null;
 var booth = {
   spawnFan: (_t, _flawed, _kind) => {
@@ -45556,7 +45444,6 @@ var booth = {
   },
   ask: (_kind) => "",
   ruleAt: (_key) => null,
-  // debug: open the book at the rule's tab, and where its line sits on screen   // debug: ask the fan at the window for this paper, as a rule + empty-tray tap would
   lastBubble: null
 };
 var TUTORIAL = () => [1, 2, 3, 4, 5, 6].map((i) => t(`tut.${i}`));
@@ -45602,9 +45489,7 @@ var Play = {
       bookTab: run.day - 1,
       tut: run.day === 1 && run.tutorial ? 0 : -1,
       held: null,
-      started: false,
-      lateLeft: 0,
-      lateSlot: 0
+      started: false
     };
     shift3 = s;
     logShiftStart(day.n);
@@ -45894,7 +45779,7 @@ var Play = {
     const printNotice = (now = false) => {
       const fan = s.fan;
       if (!fan || s.phase !== "inspect" || stampKind() !== "notice" || s.docs.some((d) => d.kind === "notice")) return;
-      if (!now && (!s.docs.length || !s.docs.every((d) => d.onDesk) || s.lateLeft > 0)) return;
+      if (!now && (!s.docs.length || !s.docs.every((d) => d.onDesk))) return;
       paintDoc("notice", fan, look());
       const sp = game.spawn({ id: "doc-notice", texture: "paper-notice", x: PRINTER_POS.x, y: PRINTER_POS.y, layer: "world", z: ++zTop, scale: TRAY_SCALE * 0.6, alpha: 0 });
       game.tween.to(sp, { x: NOTICE_X, y: TRAY_Y, scale: TRAY_SCALE, alpha: 1 }, { duration: 0.35, ease: "easeOutQuad" });
@@ -45940,21 +45825,13 @@ var Play = {
       game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay, ease: "easeOutQuad" });
       return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0, slot: x };
     };
-    const handLate = (line) => {
-      const fan = s.fan;
-      s.lateLeft = 0;
-      if (!fan?.late || s.docs.some((d) => d.kind === fan.late) || s.phase !== "inspect" && s.phase !== "stamping") return;
-      s.docs.push(dropDoc(fan.late, s.lateSlot, 0.05));
-      game.sound.play("paper");
-      say(line ?? game.rng.pick(tl("late.found")));
-    };
     const trayMark = () => ({ key: "desk", at: () => ({ ...TRAY }) });
     const canAsk = () => day.n >= ASK_FROM_DAY && s.tut < 0 && !!s.fan && s.phase === "inspect" && !s.stamp;
     const askPaper = (kind, rule) => {
       const fan = s.fan;
       if (!fan || !canAsk()) return "cannot ask";
       const handed = s.docs.some((d) => d.kind === kind);
-      const { line, gives } = askFor(fan, kind, handed);
+      const line = askFor(fan, kind, handed);
       s.selected = null;
       if (s.pairLeft < 1e8) {
         s.pair = rule ? [rule, trayMark()] : [trayMark()];
@@ -45962,9 +45839,8 @@ var Play = {
         pairCaught = false;
       }
       game.sound.play("question");
-      if (gives) handLate(line);
-      else say(line);
-      return gives ? "handed" : handed ? "given" : "none";
+      say(line);
+      return handed ? "given" : "none";
     };
     booth.ask = (kind) => askPaper(kind, null);
     const arrive = (type, flawed, kind) => {
@@ -46004,16 +45880,9 @@ var Play = {
       for (const kind2 of fan.docs) paintDoc(kind2, fan, look());
       const order2 = game.rng.shuffle([...fan.docs]);
       const places = game.rng.shuffle(TRAY_SLOTS.slice(0, fan.bribe ? 4 : 5)).slice(0, order2.length).sort((a, b) => a - b);
-      s.docs = [];
-      s.lateLeft = 0;
-      order2.forEach((kind2, i) => {
+      s.docs = order2.map((kind2, i) => {
         const x = places[i] ?? TRAY_SLOTS[i];
-        if (kind2 === fan.late) {
-          s.lateSlot = x;
-          s.lateLeft = LATE_SECONDS + game.rng.between(0, 1);
-          return;
-        }
-        s.docs.push(dropDoc(kind2, x, 0.35 + i * 0.08));
+        return dropDoc(kind2, x, 0.35 + i * 0.08);
       });
       if (s.tut < 0) {
         const confession = rollConfession(fan);
@@ -46053,7 +45922,6 @@ var Play = {
     const leave = () => {
       const docs = s.docs;
       s.docs = [];
-      s.lateLeft = 0;
       s.phase = "leaving";
       s.selected = null;
       docs.forEach((d, i) => {
@@ -46677,10 +46545,6 @@ var Play = {
             leave();
           }
         }
-      }
-      if (s.lateLeft > 0 && s.phase === "inspect") {
-        s.lateLeft -= dt;
-        if (s.lateLeft <= 0) handLate();
       }
       if (s.fan && s.phase === "inspect" && !s.stamp) printNotice();
       if (s.phase !== "closed") {
@@ -47866,19 +47730,14 @@ function addDebugControls() {
     booth.stamp(which);
     return `stamp ${which}`;
   } });
-  game.cheats.add({ name: "late-paper", does: "The next fan hands this paper a few seconds late (none: no late paper), whatever the day's rate", args: "kind: ticket, member, vax, vip, press or none", run: (k) => {
-    lateControl.next = ["ticket", "member", "vax", "vip", "press", "none"].includes(k ?? "") ? k : "ticket";
-    return `next late paper ${lateControl.next}`;
-  } });
   game.cheats.add({ name: "ask-paper", does: "Ask the fan at the window for a paper (from day 5), as a rule then the empty tray would", args: "kind: ticket, member, vax, vip, press or id", run: (k) => {
     const kind = ["ticket", "member", "vax", "vip", "press", "id"].includes(k ?? "") ? k : "ticket";
     return `ask ${kind}: ${booth.ask(kind)}`;
   } });
   game.cheats.add({ name: "rule-at", does: "Open the rulebook at a rule's tab and say where its line is on screen (x,y)", args: "rule key: basic-docs, member, vax...", run: (k) => {
-    const at = booth.ruleAt(k ?? "basic-docs");
-    return at ? `${at.x},${at.y}` : "none";
+    const at = booth.ruleAt(k ?? "");
+    return at ? `${at.x},${at.y}` : "rule not found";
   } });
-  game.cheats.add({ name: "audit-papers", does: "Make n fans a day for eight days: who carries the member and vax papers, exemptions, late papers", args: "fans per day (default 300)", run: (n) => auditPapers(Number(n) || 300) });
   game.cheats.add({ name: "last-bubble", does: "The last speech bubble painted (text, wrap, whether it fits)", run: () => {
     const b = booth.lastBubble;
     return b ? `${b.where}|${b.fits ? "fits" : "OVERFLOW"}|${b.size}px|${b.lines.length}l|${b.text}` : "none";
@@ -47965,22 +47824,7 @@ function addDebugControls() {
       stamp: shift3.stamp,
       started: shift3.started,
       briefing: briefOpen(),
-      fan: shift3.fan ? {
-        type: shift3.fan.type,
-        name: shift3.fan.name,
-        sex: shift3.fan.sex,
-        head: shift3.fan.face.head,
-        hairdo: shift3.fan.face.hairdo,
-        flaw: shift3.fan.flaw?.kind ?? null,
-        docs: shift3.fan.docs,
-        hello: shift3.fan.hello,
-        late: shift3.fan.late,
-        docList: shift3.fan.docs.join(","),
-        exempt: shift3.fan.exempt.join(","),
-        section: shift3.fan.papers.ticket.section,
-        birth: shift3.fan.papers.id.birth
-      } : null,
-      lateLeft: deterministicMath.round(shift3.lateLeft * 10) / 10,
+      fan: shift3.fan ? { type: shift3.fan.type, name: shift3.fan.name, sex: shift3.fan.sex, head: shift3.fan.face.head, hairdo: shift3.fan.face.hairdo, flaw: shift3.fan.flaw?.kind ?? null, docs: shift3.fan.docs, hello: shift3.fan.hello } : null,
       docs: shift3.docs.map((d) => ({ kind: d.kind, onDesk: d.onDesk, x: deterministicMath.round(d.sprite.x), y: deterministicMath.round(d.sprite.y) })),
       bookOpen: shift3.bookOpen,
       tutorialStep: shift3.tut,
