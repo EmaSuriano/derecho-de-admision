@@ -16,7 +16,7 @@ type Place = 'sunny' | 'dusk' | 'rain';
 
 export const DOC_SIZE: Record<DocKind, { w: number; h: number }> = {
     id: { w: 320, h: 200 }, ticket: { w: 320, h: 150 }, member: { w: 300, h: 170 },
-    vip: { w: 300, h: 170 }, press: { w: 300, h: 190 }, vax: { w: 300, h: 160 },
+    vip: { w: 300, h: 170 }, press: { w: 300, h: 190 }, vax: { w: 300, h: 160 }, notice: { w: 260, h: 150 },
 };
 
 const f = (key: string, x: number, y: number, w: number, h: number): Field => ({ key, x, y, w, h });
@@ -32,17 +32,21 @@ export const FIELDS: Record<DocKind, Field[]> = {
     press: [f('press:photo', 28, 60, 78, 82), f('press:name', 120, 52, 166, 26), f('press:outlet', 120, 82, 166, 26),
         f('press:date', 120, 112, 166, 26)],
     vax: [f('vax:name', 172, 10, 118, 22), f('vax:clinic', 22, 100, 200, 22), f('vax:date', 22, 124, 200, 22)],
+    notice: [],   // the booth's own slip: nothing on it to question
 };
-/** Where the stamp lands: on the ticket (centre, size), or on the ID card for a fan with no ticket (a VIP, press, or a fan who forgot it). Each is kept empty on the card. */
-export type StampKind = 'ticket' | 'id';
+/**
+ * Where the stamp lands: on the ticket (centre, size), or, for a fan with no ticket (a VIP, the press, or a fan who forgot it),
+ * on the rejection notice the booth printer drops once their papers are on the desk (Papers, Please style). Never on the DNI.
+ */
+export type StampKind = 'ticket' | 'notice';
 export const STAMP_SPOT: Record<StampKind, { x: number; y: number; w: number; h: number }> = {
     ticket: { x: 190, y: 106, w: 130, h: 30 },
-    id: { x: 248, y: 163, w: 112, h: 28 },
+    notice: { x: 130, y: 122, w: 150, h: 30 },
 };
 
 /** The words at the top of each kind of paper, in the current language. */
 export const docTitle = (kind: DocKind): string => tk(`doc.${kind}`);
-const PAPER: Record<DocKind, string> = { id: '#deebfa', ticket: '#fbf1db', member: '#1754da', vip: '#f6d95c', press: '#f8f6f0', vax: '#d1eed2' };
+const PAPER: Record<DocKind, string> = { id: '#deebfa', ticket: '#fbf1db', member: '#1754da', vip: '#f6d95c', press: '#f8f6f0', vax: '#d1eed2', notice: '#f4f1e8' };
 const CAP_H = 11;
 
 /** Is this colour light enough that white print on it would not read? */
@@ -115,7 +119,7 @@ export function drawBadge(ctx: Ctx, x: number, y: number, w: number, h: number, 
 
 // ------------------------------------------------------------------ the papers
 
-export type DocLook = { faded: boolean; lamp: boolean; stamp: 'approved' | 'denied' | null; stampOn: StampKind; revealed: boolean };
+export type DocLook = { faded: boolean; lamp: boolean; stamp: 'approved' | 'denied' | null; stampOn: StampKind; revealed: boolean; today?: number };   // today: the date the rejection notice prints
 
 /** The Artist's face and hair parts for a face: `head` and `hairdo` are the part ids, with the old skin/style indexes as a fallback. */
 const headOf = (face: Face): { head: string; hair: string } => ({
@@ -246,6 +250,17 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
                 drawBadge(ctx, 201, 57, 40, 48, p.member.crest, 1);
                 put(ctx, memberClub(p.member.crest).name, 221, 114, 58, 8, memberLight ? '#101018' : '#ffffff', 6, 'center');
             }
+        } else if (kind === 'notice') {   // the booth printer's slip: a dark band with the title, the fan's name and today's date, room for the stamp
+            ctx.fillStyle = '#3a3a44'; ctx.fillRect(0, 0, w, 26);
+            ctx.fillStyle = '#00000030'; for (let x = 4; x < w; x += 10) ctx.fillRect(x, h - 3, 5, 2);   // the tear-off edge
+            put(ctx, docTitle('notice'), w / 2, 18, w - 16, 13, '#ffffff', 8, 'center');
+            cap(ctx, t('notice.name'), 14, 44, '#40404a');
+            put(ctx, fan.name.toUpperCase(), 14, 62, w - 28, 14, ink, 8);
+            ctx.fillStyle = '#40505a'; ctx.fillRect(12, 66, w - 24, 1);
+            cap(ctx, t('notice.date'), 14, 82, '#40404a');
+            put(ctx, look.today != null ? formatDate(look.today) : '', 14, 100, w - 28, 14, ink, 8);
+            ctx.fillStyle = '#40505a'; ctx.fillRect(12, 104, w - 24, 1);
+            stampMark();
         } else if (kind === 'vip') {
             put(ctx, docTitle('vip'), 16, 31, 108, 13, '#f0c850', 8);
             photo(ctx, fan.face, 32, 62, 56, 62);
