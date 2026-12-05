@@ -16971,11 +16971,11 @@ function normalizePortableResource(kind, name, payload, declaredFormat, declared
     assertPortableResourceGroup(name, payload, declaredMembers);
     const source = payload;
     const members = /* @__PURE__ */ Object.create(null);
-    for (const [memberName2, member] of Object.entries(source.members)) {
-      const declaration = declaredMembers?.[memberName2];
-      members[memberName2] = normalizePortableResource(
+    for (const [memberName, member] of Object.entries(source.members)) {
+      const declaration = declaredMembers?.[memberName];
+      members[memberName] = normalizePortableResource(
         declaration?.kind ?? member.kind,
-        `${name}.${memberName2}`,
+        `${name}.${memberName}`,
         member,
         declaration?.format
       );
@@ -16993,24 +16993,24 @@ function assertPortableResourceGroup(name, payload, declaredMembers) {
   if (declaredMembers !== void 0) {
     const declaredNames = Object.keys(declaredMembers);
     const actualNames = Object.keys(members);
-    if (declaredNames.length !== actualNames.length || actualNames.some((memberName2) => !Object.hasOwn(declaredMembers, memberName2))) {
+    if (declaredNames.length !== actualNames.length || actualNames.some((memberName) => !Object.hasOwn(declaredMembers, memberName))) {
       throw new TypeError(`portable resource group "${name}" members do not match its declaration`);
     }
   }
-  for (const [memberName2, member] of Object.entries(members)) {
-    if (memberName2.length === 0) throw new TypeError(`portable resource group "${name}" has an empty member name`);
+  for (const [memberName, member] of Object.entries(members)) {
+    if (memberName.length === 0) throw new TypeError(`portable resource group "${name}" has an empty member name`);
     if (!isNonArrayObject3(member)) {
-      throw new TypeError(`portable resource group "${name}" member "${memberName2}" needs a leaf resource`);
+      throw new TypeError(`portable resource group "${name}" member "${memberName}" needs a leaf resource`);
     }
     const memberKind = member.kind;
     if (memberKind === "group") {
-      throw new TypeError(`portable resource group "${name}" member "${memberName2}" needs a leaf resource`);
+      throw new TypeError(`portable resource group "${name}" member "${memberName}" needs a leaf resource`);
     }
-    const declaration = declaredMembers?.[memberName2];
+    const declaration = declaredMembers?.[memberName];
     if (declaration !== void 0 && memberKind !== declaration.kind) {
-      throw new TypeError(`portable resource group "${name}" member "${memberName2}" has the wrong payload kind`);
+      throw new TypeError(`portable resource group "${name}" member "${memberName}" has the wrong payload kind`);
     }
-    assertPortableResource(memberKind, `${name}.${memberName2}`, member, declaration?.format);
+    assertPortableResource(memberKind, `${name}.${memberName}`, member, declaration?.format);
   }
 }
 function copyGeometryViews(views, name) {
@@ -17666,23 +17666,23 @@ function defineResourceDeclaration(resource, name, technique) {
       throw new TypeError(`technique "${technique}" group resource "${name}" needs named members`);
     }
     const owned = /* @__PURE__ */ Object.create(null);
-    for (const [memberName2, member] of Object.entries(members)) {
-      if (memberName2.length === 0) {
+    for (const [memberName, member] of Object.entries(members)) {
+      if (memberName.length === 0) {
         throw new TypeError(`technique "${technique}" group resource "${name}" has an empty member name`);
       }
       const memberKind = isNonArrayObject4(member) ? member.kind : void 0;
       if (!isNonArrayObject4(member) || member.cardinality === "many" || memberKind === "geometry" || memberKind === "group") {
-        throw new TypeError(`technique "${technique}" group resource "${name}.${memberName2}" needs one leaf payload`);
+        throw new TypeError(`technique "${technique}" group resource "${name}.${memberName}" needs one leaf payload`);
       }
       const normalized = defineResourceDeclaration(
         member,
-        `${name}.${memberName2}`,
+        `${name}.${memberName}`,
         technique
       );
       if (normalized.kind === "geometry" || normalized.kind === "group") {
-        throw new TypeError(`technique "${technique}" group resource "${name}.${memberName2}" needs one leaf payload`);
+        throw new TypeError(`technique "${technique}" group resource "${name}.${memberName}" needs one leaf payload`);
       }
-      owned[memberName2] = normalized;
+      owned[memberName] = normalized;
     }
     return Object.freeze({ kind, members: Object.freeze(owned), ...cardinality === "many" ? { cardinality } : {} });
   }
@@ -34077,7 +34077,7 @@ function ui() {
           w.hover = false;
         }
         const topModal = modals[modals.length - 1] ?? null;
-        const reachable = (w) => !w.panel.frozen && (!topModal || w.modalRoot() === topModal);
+        const reachable2 = (w) => !w.panel.frozen && (!topModal || w.modalRoot() === topModal);
         if (p) over = pressAt(p.x, p.y);
         hot2 = over;
         if (over) over.hover = true;
@@ -34111,7 +34111,7 @@ function ui() {
         reap();
         const emit = emitChange;
         const pressed = pointerPress;
-        if ((justDown || down && !wasDown2) && pressed?.shown && !pressed.disabled && pressed.panel.alive && reachable(pressed)) {
+        if ((justDown || down && !wasDown2) && pressed?.shown && !pressed.disabled && pressed.panel.alive && reachable2(pressed)) {
           pressed.pressed = true;
           if (pressed.kind === "slider") {
             pressed.drag = true;
@@ -34558,8 +34558,8 @@ function tween() {
       k.simulate.add("tween", { before: "physics-2d" }, (dt) => {
         for (const tw of live) {
           if (tw.paused || tw.done) continue;
-          const alive2 = tw.target.alive;
-          if (alive2 === false) {
+          const alive = tw.target.alive;
+          if (alive === false) {
             finish(tw);
             continue;
           }
@@ -38843,16 +38843,6 @@ var assets_default = {
       },
       {
         kind: "image",
-        key: "icon-food",
-        url: "assets/art/icon-food.png"
-      },
-      {
-        kind: "image",
-        key: "icon-heat",
-        url: "assets/art/icon-heat.png"
-      },
-      {
-        kind: "image",
         key: "icon-rent",
         url: "assets/art/icon-rent.png"
       },
@@ -38890,30 +38880,6 @@ var assets_default = {
         kind: "image",
         key: "pad-deny",
         url: "assets/art/pad-deny.png"
-      },
-      {
-        kind: "image",
-        key: "portrait-child",
-        url: "assets/art/portrait-child.png",
-        w: 150,
-        h: 170,
-        cols: 5
-      },
-      {
-        kind: "image",
-        key: "portrait-parent",
-        url: "assets/art/portrait-parent.png",
-        w: 150,
-        h: 170,
-        cols: 5
-      },
-      {
-        kind: "image",
-        key: "portrait-partner",
-        url: "assets/art/portrait-partner.png",
-        w: 150,
-        h: 170,
-        cols: 5
       },
       {
         kind: "image",
@@ -41286,10 +41252,7 @@ var T2 = {
   "banner.shift": ["THE SHIFT IS ON!", "\xA1A LABURAR!"],
   "radio.rush": ["RADIO: KICKOFF RUSH! The crowd is surging at the gates!", "RADIO: \xA1Avalancha! \xA1La hinchada se viene encima de las puertas!"],
   "radio.closed": ["RADIO: The gates are closed! Kickoff!", "RADIO: \xA1Se cierran las puertas! \xA1Arranca el partido!"],
-  "radio.welcome": [
-    "RADIO: Gates open! {pay} coins a fan, +1 per paper past two. Earn rent, food and heat tonight.",
-    "RADIO: \xA1Abren las puertas! {pay} monedas por hincha, +1 por papel extra. Hoy hay que juntar para el alquiler."
-  ],
+  "radio.welcome": ["RADIO: Gates are open! {pay} coins a fan, +1 for each paper after the second. Tonight it's all about rent and the trip.", "RADIO: \xA1Se abren las puertas! {pay} monedas por hincha y +1 por cada papel despu\xE9s del segundo. Esta noche hay que juntar para el alquiler y el viaje."],
   "radio.newtab": ["RADIO: New rule tab today: {tab}. Check the rulebook!", "RADIO: Pesta\xF1a nueva hoy: {tab}. \xA1Mir\xE1 el reglamento!"],
   "radio.fixture": ["RADIO: Today at {stadium}: CELESTE vs {opp}. Their fans are barred!", "RADIO: Hoy en {stadium}: CELESTE vs {opp}. \xA1Su hinchada no entra!"],
   "radio.fixtureOpen": ["RADIO: Today at {stadium}: CELESTE vs {opp}. Their fans may come in, away sector.", "RADIO: Hoy en {stadium}: CELESTE vs {opp}. Su hinchada puede entrar, sector visitante."],
@@ -41321,58 +41284,77 @@ var T2 = {
   "ledger.savings": ["SAVINGS", "AHORROS"],
   "ledger.tonight": ["TONIGHT", "ESTA NOCHE"],
   "ledger.left": ["LEFT AFTER BILLS: {n}", "TE QUEDA: {n}"],
+  "ledger.piggy": ["Piggy bank", "Alcanc\xEDa"],
   "need.rent": ["RENT", "ALQUILER"],
-  "need.food": ["FOOD", "COMIDA"],
-  "need.heat": ["HEAT", "ESTUFA"],
-  "ledger.medicine": ["MEDICINE  {n}", "REMEDIOS  {n}"],
-  "ledger.nomed": ["MEDICINE (NO ONE IS SICK)", "REMEDIOS (NADIE EST\xC1 ENFERMO)"],
   "ledger.evict3": ["NO RENT = EVICTION. THE RUN ENDS TONIGHT.", "SIN ALQUILER = DESALOJO. SE TERMINA LA PARTIDA."],
-  "ledger.evict2": ["Rent missed twice in a row: everyone suffers. A third night is eviction.", "Dos noches sin alquiler: sufren todos. A la tercera, te desalojan."],
+  "ledger.evict2": ["Two nights without paying rent. Miss a third and you're out.", "Van dos noches sin pagar el alquiler. A la tercera, te rajan."],
   "ledger.evict1": ["Rent missed tonight: the landlord will be back.", "Sin alquiler esta noche: el due\xF1o va a volver."],
-  "ledger.family": ["THE FAMILY", "LA FAMILIA"],
   "ledger.upgrades": ["BOOTH UPGRADES", "MEJORAS DEL PUESTO"],
   "up.faster-stamp": ["Faster Stamp", "Sello r\xE1pido"],
   "up.desk-lamp": ["Desk Lamp", "L\xE1mpara"],
   "ledger.continue": ["Continue", "Seguir"],
   "ledger.finish": ["Finish the season", "Terminar la temporada"],
-  // the family
-  "who.partner": ["Partner", "Tu pareja"],
-  "who.parent": ["Mother", "Mam\xE1"],
-  "who.child": ["Son", "El nene"],
-  "state.healthy": ["HEALTHY", "BIEN"],
-  "state.hungry": ["HUNGRY", "CON HAMBRE"],
-  "state.cold": ["COLD", "CON FR\xCDO"],
-  "state.sick": ["SICK", "MUY MAL"],
-  "state.lost": ["LOST", "SE FUE"],
-  "note.healthy.child": ['Son: "Can we watch the final?"', 'El nene: "\xBFVamos a ver la final?"'],
-  "note.healthy": ["{who} is well.", "{who} est\xE1 bien."],
-  "note.hungry.child": ["Son is hungry again.", "El nene tiene hambre otra vez."],
-  "note.hungry": ["{who} skipped dinner.", "{who} se salte\xF3 la cena."],
-  "note.cold.parent": ["Mother shivers by the stove.", "Mam\xE1 tirita al lado de la estufa."],
-  "note.cold": ["{who} is cold.", "{who} tiene fr\xEDo."],
-  "note.sick": ["{who} is sick. Needs medicine.", "{who} est\xE1 mal. Necesita remedios."],
-  "note.lost": ["{who} is lost.", "{who} se fue."],
-  "night.gone": ["{who} is gone. The house is quieter now.", "{who} ya no est\xE1. La casa qued\xF3 en silencio."],
-  "night.needmed": ["{who} needs medicine to get better.", "{who} necesita remedios para mejorar."],
   "night.evict": ["Three nights without rent. The landlord changed the locks.", "Tres noches sin alquiler. El due\xF1o te cambi\xF3 la cerradura."],
-  "night.final": ["Final warning: pay rent tomorrow or lose the house. Everyone feels it.", "\xDAltima advertencia: pag\xE1 el alquiler ma\xF1ana o perd\xE9s la casa. Lo sienten todos."],
+  "night.final": ["Last warning: pay rent tomorrow or you lose the place.", "\xDAltimo aviso: ma\xF1ana pag\xE1s el alquiler o te qued\xE1s en la calle."],
   "night.knock": ["The landlord knocked twice tonight.", "El due\xF1o golpe\xF3 la puerta dos veces esta noche."],
   // the end screen newspaper
-  "end.paper": ["LA GACETA DEL BARRA", "LA GACETA DE LA BARRA"],
   "end.edition": ["MATCH DAY {n} EDITION \xB7 ESTADIO CELESTE", "EDICI\xD3N DE LA FECHA {n} \xB7 ESTADIO CELESTE"],
-  "end.head.win": ["BOOTH CLERK SURVIVES THE SEASON", "EL BOLETERO AGUANT\xD3 TODA LA TEMPORADA"],
   "end.head.dismissed": ["BOOTH CLERK DISMISSED", "DESPIDEN AL BOLETERO"],
-  "end.head.evicted": ["FAMILY EVICTED FROM THEIR HOME", "DESALOJAN A UNA FAMILIA DE SU CASA"],
-  "end.head.family": ["A FAMILY LOST TO THE SEASON", "UNA FAMILIA QUED\xD3 DESHECHA"],
-  "end.sub.win": ["Eight match days, and the gate held.", "Ocho fechas, y la puerta aguant\xF3."],
+  "end.head.evicted": ["TICKET BOOTH GUY OUT ON THE STREET", "AL DE LA BOLETER\xCDA LO DEJARON EN LA CALLE"],
   "end.sub.dismissed": ["Too many citations at the gate.", "Demasiadas actas en la puerta."],
   "end.sub.evicted": ["Three nights without rent. The landlord changed the locks.", "Tres noches sin alquiler. El due\xF1o cambi\xF3 la cerradura."],
-  "end.sub.family": ["No one was left at home.", "No qued\xF3 nadie en casa."],
   "end.savings": ["SAVINGS: {n}", "AHORROS: {n}"],
   "end.citations": ["CITATIONS: {n}", "ACTAS: {n}"],
   "end.days": ["DAYS WORKED: {n}", "FECHAS TRABAJADAS: {n}"],
-  "end.score": ["SCORE (MONEY SAVED): {n}", "PUNTAJE (PLATA AHORRADA): {n}"],
   "end.again": ["Play again", "Jugar de nuevo"],
+  // ---- the Libertadores trip and the nightly front page (final-run-design.md v2).
+  // Copy by Hooligan (final-run-lines.json). Tokens, when present: {club} the followed club,
+  // {rival} today's opponent, {n} cuotas paid after tonight (or the paid night on cuota.paidOn),
+  // {total} 5, {cost} the cuota amount, {left} skips remaining, {pay} coins per fan.
+  "end.head.trip": ["I WAS THERE", "ESTUVE AH\xCD"],
+  "end.sub.trip": ["Five installments, eight matches, one trip. When {club} played the final, you were in the stands.", "Cinco cuotas, ocho fechas, un viaje. Cuando {club} jug\xF3 la final, vos estabas en la tribuna."],
+  "end.head.tv": ["WATCHED IT ON TV", "LA VI POR LA TELE"],
+  "end.sub.tv": ["You paid {n} of {total}. You watched the final on a neighbour's TV, with the signal cutting out.", "Pagaste {n} de {total}. La final la viste en la tele de un vecino, con la se\xF1al cort\xE1ndose."],
+  "end.cuotas": ["Installments paid: {n}/{total}", "Cuotas pagadas: {n}/{total}"],
+  "cuota.title": ["Road to the final: {cost} per installment", "Viaje a la final: cuotas de {cost}"],
+  "cuota.paidOn": ["PAID NIGHT {n}", "PAGADA NOCHE {n}"],
+  "cuota.tonight": ["TONIGHT", "HOY"],
+  "cuota.status.on-track": ["On track: {n}/{total} paid, {left} skips left.", "Vas bien: {n}/{total} pagadas, te quedan {left} para saltear."],
+  "cuota.status.last-chance": ["{n}/{total} paid and no skips left. Miss one more and the trip's gone.", "{n}/{total} pagadas y no te queda ninguna para saltear. Si fall\xE1s otra, chau viaje."],
+  "cuota.status.all-paid": ["{total}/{total} paid! Start warming up that voice.", "\xA1{total}/{total} pagadas, viaje pago! And\xE1 preparando la garganta."],
+  "cuota.status.lost": ["Only {n}/{total} paid, and you can't reach all five anymore. You'll be watching the final on TV.", "Llev\xE1s {n}/{total} y ya no lleg\xE1s a las cinco. La final la vas a ver por la tele."],
+  "tapa.masthead": ["EL TABL\xD3N", "EL TABL\xD3N"],
+  "tapa.tagline": ["The voice of the stands", "La voz de la tribuna"],
+  "tapa.edition": ["Match day {n}, late edition", "Fecha {n}, edici\xF3n nocturna"],
+  "tapa.footer": ["Installments: {n}/{total}. No flares allowed, says the ticket booth guy.", "Cuotas: {n}/{total}. Prohibido entrar con bengalas, lo dice el de la boleter\xEDa."],
+  "tapa.share": ["Share front page", "Compartir tapa"],
+  "tapa.shared": ["Front page shared!", "\xA1Tapa compartida!"],
+  "tapa.downloaded": ["Front page saved", "Tapa descargada"],
+  "tapa.rent.warning": ["FINAL NOTICE: THE LANDLORD IS CHANGING THE LOCKS", "\xDALTIMO AVISO: EL DUE\xD1O YA EST\xC1 CAMBIANDO LA CERRADURA"],
+  "tapa.kicker.barra": ["ULTRAS", "LA BARRA"],
+  "tapa.kicker.gate": ["AT THE GATE", "EN LA PUERTA"],
+  "tapa.kicker.trip": ["ROAD TO THE FINAL", "RUMBO A LA FINAL"],
+  "tapa.kicker.quiet": ["LOCAL NEWS", "ACTUALIDAD"],
+  "tapa.capo-caught.1": ["ONE OF EL TURCO'S BOYS NABBED, AND THE TICKET BOOTH GUY IS IN THE FRAME", "AGARRARON A UN PIBE DEL TURCO Y EL DE LA BOLETER\xCDA QUED\xD3 PEGADO"],
+  "tapa.capo-caught.2": ["SCANDAL AT THE WINDOW: BARRA MAN SLIPS IN RIGHT UNDER THE COPS' NOSES", "ESC\xC1NDALO EN LA VENTANILLA: SE COL\xD3 UNO DE LA BARRA EN LA CARA DE LA POLIC\xCDA"],
+  "tapa.flare-job.1": ["STANDS ABLAZE: NOBODY KNOWS HOW THE FLARES GOT IN", "LA TRIBUNA SE PRENDI\xD3 FUEGO: NADIE SABE C\xD3MO ENTRARON LAS BENGALAS"],
+  "tapa.flare-job.2": ["SMOKE OVER THE STANDS, AND ONE QUESTION: WHO LET THEM IN?", "HUMO EN LA TRIBUNA Y UNA SOLA PREGUNTA: \xBFQUI\xC9N LAS DEJ\xD3 PASAR?"],
+  "tapa.capo-denied.1": ["TICKET BOOTH GUY SHUTS THE DOOR ON THE BARRA", "EL DE LA BOLETER\xCDA LE CERR\xD3 LA PUERTA A LA BARRA"],
+  "tapa.capo-denied.2": ["BRAVE OR CRAZY? HE TOLD EL TURCO NO", "\xBFVALIENTE O SUICIDA? LE DIJO QUE NO AL TURCO"],
+  "tapa.one-got-through.1": ["ONE SLIPPED THROUGH AND NOBODY NOTICED (WELL, ALMOST NOBODY)", "SE COL\xD3 UNO Y NADIE SE DIO CUENTA (BUENO, CASI NADIE)"],
+  "tapa.one-got-through.2": ["GATECRASHER IN THE STANDS: ALL EYES ON THE TICKET BOOTH", "COLADO EN LA TRIBUNA: LA BOLETER\xCDA, EN LA MIRA"],
+  "tapa.perfect-shift.1": ["NOT EVEN A FLY GOT PAST: FLAWLESS SHIFT AT THE BOOTH", "NO PAS\xD3 NI UN MOSQUITO: TURNO PERFECTO EN LA BOLETER\xCDA"],
+  "tapa.perfect-shift.2": ["TICKET BOOTH GUY NAMED MAN OF THE MATCH", "EL DE LA BOLETER\xCDA, LA FIGURA DE LA FECHA"],
+  "tapa.messy-shift.1": ["CHAOS AT THE WINDOW: ANYONE AND EVERYONE GOT IN", "CAOS EN LA VENTANILLA: ENTR\xD3 CUALQUIERA"],
+  "tapa.messy-shift.2": ["WHO'S RUNNING THE BOOTH? MEMBERS DEMAND ANSWERS", "\xBFQUI\xC9N ATIENDE LA BOLETER\xCDA?, PREGUNTAN LOS SOCIOS"],
+  "tapa.cuota-first.1": ["FIRST INSTALLMENT PAID: THE DREAM OF THE FINAL IS ON", "PRIMERA CUOTA PAGA: ARRANCA EL SUE\xD1O DE LA FINAL"],
+  "tapa.cuota-first.2": ["SAVINGS UNDERWAY: ONE INSTALLMENT IN THE PIGGY BANK", "ARRANC\xD3 EL AHORRO: YA HAY UNA CUOTA EN LA ALCANC\xCDA"],
+  "tapa.cuota-all.1": ["PAID IN FULL! TICKET BOOTH GUY IS GOING TO THE FINAL", "\xA1EST\xC1 TODO PAGO! EL DE LA BOLETER\xCDA SE VA A LA FINAL"],
+  "tapa.cuota-all.2": ["FIVE FOR FIVE: HE'S GOT A SEAT ON THE BUS", "CINCO DE CINCO: YA TIENE LUGAR EN EL MICRO"],
+  "tapa.cuota-behind.1": ["BEHIND ON INSTALLMENTS, AND THE TRIP HANGS BY A THREAD", "SE ATRAS\xD3 CON LAS CUOTAS Y EL VIAJE PENDE DE UN HILO"],
+  "tapa.cuota-behind.2": ["ONE MORE MISS AND HE'S OUT OF THE FINAL", "UNA M\xC1S Y SE QUEDA SIN FINAL"],
+  "tapa.quiet-night.1": ["QUIET NIGHT AT THE BOOTH: NOTHING BUT MATE", "NOCHE TRANQUILA EN LA BOLETER\xCDA: SOLO HUBO MATE"],
+  "tapa.quiet-night.2": ["ALL QUIET AT THE GATE, APART FROM THE COLD", "SIN NOVEDAD EN LA PUERTA, SALVO EL FR\xCDO"],
   "confess.expired-id": ["Expired? I never look at that date...", "\xBFVencido? Nunca me fijo en esa fecha..."],
   "confess.ticket-date": ["Wrong match? My cousin sold me this one...", "\xBFOtro partido? Me la vendi\xF3 un primo..."],
   "confess.name": ["Okay... it's my brother's. He's at work.", "Bueno... es de mi hermano. Est\xE1 laburando."],
@@ -41775,6 +41757,52 @@ function setForcedChant(name) {
   return `chant ${chantIdOf(found)}`;
 }
 
+// game/trip.ts
+var CUOTA_COST = 70;
+var CUOTAS = 5;
+var TRIP_NIGHTS = 8;
+var WARN_FROM_NIGHT = 5;
+var nightsLeft = (night) => deterministicMath.max(0, TRIP_NIGHTS - night + 1);
+var reachable = (paid, night) => paid >= CUOTAS || paid + nightsLeft(night) >= CUOTAS;
+var cuotaOpen = (paid, night) => night >= 1 && night <= TRIP_NIGHTS && paid < CUOTAS && reachable(paid, night);
+var skipsLeft = (paidAfter, night) => paidAfter + (TRIP_NIGHTS - night) - CUOTAS;
+function cuotaStatus(paid, night) {
+  if (paid >= CUOTAS) return "all-paid";
+  if (!reachable(paid, night)) return "lost";
+  if (paid + nightsLeft(night) === CUOTAS) return "last-chance";
+  return "on-track";
+}
+var warnsLost = (paid, night) => night >= WARN_FROM_NIGHT && cuotaStatus(paid, night) === "lost";
+var tripOutcome = (paid) => paid >= CUOTAS ? "trip" : "tv";
+var HEADLINES = [
+  "capo-caught",
+  "flare-job",
+  "capo-denied",
+  "one-got-through",
+  "perfect-shift",
+  "messy-shift",
+  "cuota-first",
+  "cuota-all",
+  "cuota-behind",
+  "quiet-night"
+];
+var HEADLINE_VARIANTS = 2;
+var RECORD_MIN_DENIALS = 3;
+function pickHeadline(f2) {
+  if (f2.caught > 0) return "capo-caught";
+  if (f2.night >= 8 && f2.requested > 0) return "flare-job";
+  if (f2.requested > 0 && f2.denied > 0 && f2.letThrough === 0) return "capo-denied";
+  if (f2.admittedFlawed > 0) return "one-got-through";
+  if (f2.fans > 0 && f2.wrong === 0 && f2.citations === 0 || f2.correctDenials >= RECORD_MIN_DENIALS && f2.correctDenials > f2.bestDenialsBefore) return "perfect-shift";
+  if (f2.citations > 0 || f2.dock > 0 || f2.docked >= f2.dismissAt - 1) return "messy-shift";
+  const after = f2.cuotasBefore + (f2.payingTonight ? 1 : 0);
+  if (f2.payingTonight && after === 1) return "cuota-first";
+  if (f2.payingTonight && after >= CUOTAS) return "cuota-all";
+  if (!f2.payingTonight && after < CUOTAS && f2.night >= 2 && skipsLeft(after, f2.night) <= 1) return "cuota-behind";
+  return "quiet-night";
+}
+var kickerOf = (id2) => id2 === "capo-caught" || id2 === "flare-job" || id2 === "capo-denied" ? "barra" : id2 === "one-got-through" || id2 === "perfect-shift" || id2 === "messy-shift" ? "gate" : id2 === "quiet-night" ? "quiet" : "trip";
+
 // game/fanParts.ts
 var FACE_PARTS = [
   { id: "1", sex: "M", skinIdx: 0, facialHair: false },
@@ -42035,7 +42063,6 @@ var CAPO_LINES = {
   "consequence.soplo": [["One of the muchachos whispers in your ear: \u201CThe one in the red jacket's got a forged ticket.\u201D Then he melts back into the line, like nothing happened."], ["Un muchacho te tira un soplo al o\xEDdo: \xABEl de la campera roja trae la entrada trucha.\xBB Y se pierde en la fila, como si nada."]],
   "consequence.proteccion": [["A folded scrap arrives: \u201CIf the cops come near you, mention you're a friend of the house. This one's on us.\u201D"], ["Te llega un papelito doblado: \xABSi la cana se te acerca, mencion\xE1 que sos amigo de la casa. Esta va por nosotros.\xBB"]],
   "consequence.sobre": [["Under the shutter, an envelope with no name. Inside, ten coins and a napkin: \u201CChorip\xE1n for the family. El Turco.\u201D"], ["Debajo de la persiana, un sobre sin nombre. Adentro, diez monedas y una servilleta: \xABChorip\xE1n para la familia. El Turco.\xBB"]],
-  "consequence.olla-popular": [["They left an olla popular at your door, still warm. A note: \u201CLet the family eat. The terrace doesn't forget the ones who play along.\u201D"], ["En la puerta de tu casa dejaron una olla tapada, todav\xEDa caliente. Un recado: \xABQue coma la familia. La popular no olvida a los piolas.\xBB"]],
   "consequence.multa": [["A club fine: \u201CIrregularities in access control.\u201D Ten coins lighter, and a signature that won't meet your eye."], ["Acta del club: \xABIrregularidades en el control de accesos.\xBB Diez monedas menos, y una firma que no te mira a los ojos."]],
   "consequence.inspeccion": [["Internal notice: inspection tomorrow. A supervisor at the window, no warnings. Every mistake is a citation, and if one of the muchachos slips through, they'll catch you easier."], ["Aviso interno: ma\xF1ana hay inspecci\xF3n. Un supervisor en la ventanilla, sin advertencias. Cada error es acta, y si se te escapa un muchacho, te pescan m\xE1s f\xE1cil."]],
   "consequence.sin-paga": [["The club docks the start of your shift: \u201CThe first five admissions will not be paid, pending observations.\u201D Welcome to the real job."], ["El club te descuenta el inicio del turno: \xABLos primeros cinco ingresos no se pagan, a cuenta de observaciones.\xBB Bienvenido al laburo de verdad."]],
@@ -42065,7 +42092,6 @@ var CAPO_TITLES = {
   "consequence.soplo": ["A tip-off", "Soplo"],
   "consequence.proteccion": ["Cover", "Protecci\xF3n"],
   "consequence.sobre": ["An envelope", "Sobre"],
-  "consequence.olla-popular": ["Olla popular", "Olla popular"],
   "consequence.multa": ["A fine", "Multa"],
   "consequence.inspeccion": ["Inspection", "Inspecci\xF3n"],
   "consequence.sin-paga": ["No pay", "Sin paga"],
@@ -42128,8 +42154,9 @@ var BANDS = [
     meter: "respeto",
     when: (r) => r >= 7,
     chance: (r) => (r - 6) * 0.2,
-    table: [["soplo", 35], ["proteccion", 25], ["sobre", 25], ["olla-popular", 15]]
+    table: [["soplo", 40], ["proteccion", 30], ["sobre", 30]]
   },
+  // Olla popular cut (final-run-design.md v2, Ema 5 Dec)
   {
     id: "club-police",
     meter: "confianza",
@@ -42157,8 +42184,6 @@ var EFFECTS = {
   filaForged: 1,
   // and this many extra forged fans
   sobre: 10,
-  ollaStrain: -1,
-  // on the most strained family member
   multa: -10,
   inspectionWarnings: 0,
   // an Inspection day has no free warnings
@@ -42196,7 +42221,7 @@ var UPGRADE_TEXT = {
   "estampita-gauchito": {
     name: ["Gauchito Gil prayer card", "Estampita del Gauchito Gil"],
     description: ["A prayer card of Gauchito Gil, the folk saint of the roadside. Once a night he cancels the worst consequence that lands. He covers you, you keep working.", "Una estampita del Gauchito. Una vez por noche te cancela la peor consecuencia que te toque. \xC9l cubre, vos labur\xE1s."],
-    detail: ["What it does: once per night, it cancels the worst bad consequence you draw (threat, fine, smashed window...).\nDoesn't cover: getting caught at the window, your own mistakes, or rent and family. Respect and trust still move.\nCosts 30 \xB7 From night 4 \xB7 Permanent.", "Qu\xE9 hace: una vez por noche anula la peor consecuencia mala que te toque (amenaza, multa, vidrio roto...).\nNo te salva de: que te agarren en la ventanilla, tus propios errores, ni el alquiler o la familia. El respeto y la confianza se mueven igual.\nCuesta 30 \xB7 Desde la noche 4 \xB7 Es para siempre."],
+    detail: ["What it does: once per night, it cancels the worst bad consequence you draw (threat, fine, smashed window...).\nDoesn't cover: getting caught at the window, your own mistakes, or rent and the trip cuotas. Respect and trust still move.\nCosts 30 \xB7 From night 4 \xB7 Permanent.", "Qu\xE9 hace: una vez por noche anula la peor consecuencia mala que te toque (amenaza, multa, vidrio roto...).\nNo te salva de: que te agarren en la ventanilla, tus propios errores, ni el alquiler ni las cuotas del viaje. El respeto y la confianza se mueven igual.\nCuesta 30 \xB7 Desde la noche 4 \xB7 Es para siempre."],
     barks: [["Gauchito, I'll light you a candle if you cover my hide. We've got a deal, saint.", "Thirty coins for a prayer card, but if it saves my skin even once, it's already paid for. Amen, pal."], ["Gauchito, yo te prendo una velita si me cubr\xEDs el pellejo. Trato hecho, santo.", "Treinta mangos la estampita, pero si me salva el cuero una sola vez, ya est\xE1 paga. Am\xE9n, che."]]
   },
   "foto-mattioli": {
@@ -42649,11 +42674,6 @@ function apply(p, day) {
     case "sobre":
       card.coins = EFFECTS.sobre;
       break;
-    case "olla-popular": {
-      const worst = alive().sort((a, b) => run.family[b].strain - run.family[a].strain)[0];
-      if (worst) run.family[worst].strain = deterministicMath.max(0, run.family[worst].strain + EFFECTS.ollaStrain);
-      break;
-    }
     case "multa":
       card.coins = EFFECTS.multa;
       break;
@@ -42880,22 +42900,15 @@ var CITATION_DOCK = 5;
 var PAY_PER_EXTRA_DOC = 1;
 var BRIBE_PAY = 15;
 var RENT_COST = 25;
-var MEDICINE_COST = 10;
 var EVICT_AFTER = 3;
-var FOOD_COST_EACH = 5;
-var HEAT_COST = [0, 8, 8, 8, 12, 12, 12, 16, 16];
 var UPGRADE_COST = Object.fromEntries(UPGRADES.map((u) => [u.id, u.cost]));
-var SICK_AT = 3;
-var LOST_AT = 5;
-var MEMBERS = ["partner", "parent", "child"];
-var memberName = (m) => t(`who.${m}`);
-var FAMILY_STATES = ["healthy", "hungry", "cold", "sick", "lost"];
-var newToday = () => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, correctDenials: 0, confessedDenials: 0, fans: 0, missed: [], banked: false });
+var newToday = () => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, correctDenials: 0, confessedDenials: 0, fans: 0, missed: [], banked: false, admittedFlawed: 0 });
 var fresh = () => ({
   day: 1,
   savings: START_SAVINGS,
   upgrades: [],
-  family: { partner: { strain: 0, need: "hungry" }, parent: { strain: 0, need: "hungry" }, child: { strain: 0, need: "hungry" } },
+  cuotas: 0,
+  cuotaNights: [],
   rentMissed: 0,
   totalCitations: 0,
   docked: 0,
@@ -42954,7 +42967,7 @@ var VIP_SEX = {
   "Pilar Rey": "F"
 };
 var VIP_NAMES = Object.keys(VIP_SEX);
-var OUTLETS = ["OLE DIARIO", "TYC RADIO", "LA PELOTA", "GOL TV", "RADIO CANCHA", "EL GRAFICO"];
+var OUTLETS = ["EL TABL\xD3N", "TYC RADIO", "LA PELOTA", "GOL TV", "RADIO CANCHA", "EL GRAFICO"];
 function startDay(n) {
   run.day = n;
   run.today = newToday();
@@ -42968,53 +42981,24 @@ function startDay(n) {
   run.chantOrder = [...getChantOrder()];
 }
 var has = (u) => run.upgrades.includes(u);
-function familyState(m) {
-  const k = run.family[m];
-  if (k.strain >= LOST_AT) return "lost";
-  if (k.strain >= SICK_AT) return "sick";
-  if (k.strain >= 1) return k.need;
-  return "healthy";
-}
-function setFamilyState(m, s) {
-  const k = run.family[m];
-  k.strain = s === "healthy" ? 0 : s === "sick" ? SICK_AT : s === "lost" ? LOST_AT : 1;
-  if (s === "hungry" || s === "cold") k.need = s;
-}
-var alive = () => MEMBERS.filter((m) => familyState(m) !== "lost");
 function costs() {
-  if (run.freeNeeds) return { rent: 0, food: 0, heat: 0 };
-  return { rent: REAL_CLUBS ? CAPACITY_TIERS[tierOf(clubData(homeNow.slug))].rent : RENT_COST, food: FOOD_COST_EACH * deterministicMath.max(1, alive().length), heat: HEAT_COST[run.day] ?? 12 };
+  if (run.freeNeeds) return { rent: 0 };
+  return { rent: REAL_CLUBS ? CAPACITY_TIERS[tierOf(clubData(homeNow.slug))].rent : RENT_COST };
 }
 var denyBonusTotal = () => run.today.correctDenials * DENY_BONUS - run.today.confessedDenials * (DENY_BONUS - CONFESS_DENY_BONUS);
 var net = () => deterministicMath.max(0, run.today.pay + run.today.bribes + denyBonusTotal() - run.today.dock);
 function applyNight(paid) {
   const c = costs();
-  run.savings = deterministicMath.max(0, run.savings - (paid.rent ? c.rent : 0) - (paid.food ? c.food : 0) - (paid.heat ? c.heat : 0) - (paid.med ? MEDICINE_COST : 0));
+  const cuota = paid.cuota && cuotaOpen(run.cuotas, run.day) && run.savings - (paid.rent ? c.rent : 0) >= CUOTA_COST;
+  run.savings = deterministicMath.max(0, run.savings - (paid.rent ? c.rent : 0) - (cuota ? CUOTA_COST : 0));
+  if (cuota) {
+    run.cuotas++;
+    run.cuotaNights.push(run.day);
+  }
   const notes = [];
   if (run.freeNeeds) {
-    for (const m of alive()) run.family[m].strain = 0;
     run.rentMissed = 0;
     return notes;
-  }
-  const full = paid.rent && paid.food && paid.heat;
-  const rentHurts = !paid.rent && run.rentMissed >= 1;
-  for (const m of alive()) {
-    const k = run.family[m];
-    const sick = k.strain >= SICK_AT;
-    let add = 0;
-    if (!paid.food) {
-      add += m === "child" ? 2 : 1;
-      k.need = "hungry";
-    }
-    if (!paid.heat) {
-      add += m === "parent" ? 2 : 1;
-      if (paid.food || m === "parent") k.need = "cold";
-    }
-    if (rentHurts) add += 1;
-    if (add > 0) k.strain = deterministicMath.min(LOST_AT, k.strain + add);
-    else if (full) k.strain = deterministicMath.max(sick && !paid.med ? SICK_AT : 0, k.strain - 1);
-    if (k.strain >= LOST_AT) notes.push(t("night.gone", { who: memberName(m) }));
-    else if (sick && full && !paid.med && k.strain === SICK_AT) notes.push(t("night.needmed", { who: memberName(m) }));
   }
   run.rentMissed = paid.rent ? 0 : run.rentMissed + 1;
   if (!paid.rent) {
@@ -43023,15 +43007,6 @@ function applyNight(paid) {
     else notes.push(t("night.knock"));
   }
   return notes;
-}
-function familyNote(m) {
-  const s = familyState(m);
-  const who = memberName(m);
-  if (s === "healthy") return m === "child" ? t("note.healthy.child") : t("note.healthy", { who });
-  if (s === "hungry") return m === "child" ? t("note.hungry.child") : t("note.hungry", { who });
-  if (s === "cold") return m === "parent" ? t("note.cold.parent") : t("note.cold", { who });
-  if (s === "sick") return t("note.sick", { who });
-  return t("note.lost", { who });
 }
 
 // game/fans.ts
@@ -44260,12 +44235,6 @@ var ART_SIZES = {
   "warn": [30, 28],
   "clock": [30, 30],
   "icon-rent": [48, 48],
-  "icon-food": [48, 48],
-  "icon-heat": [48, 48],
-  "icon-medicine": [48, 48],
-  "portrait-partner": [150, 170, 5],
-  "portrait-parent": [150, 170, 5],
-  "portrait-child": [150, 170, 5],
   "arrow": [48, 48],
   "pad-cursor": [36, 36],
   "title-art": [720, 1280],
@@ -44523,57 +44492,6 @@ function paintArt() {
     rect2(ctx, 26, 22, 20, 5, "#e8c040");
     rect2(ctx, 38, 26, 4, 8, "#e8c040");
   });
-  paint2("icon-food", (ctx) => {
-    ctx.fillStyle = "#d8984a";
-    ctx.beginPath();
-    ctx.ellipse(24, 26, 20, 13, 0, 0, deterministicMath.PI * 2);
-    ctx.fill();
-    for (const x of [14, 24, 34]) rect2(ctx, x, 18, 3, 10, "#a06020");
-  });
-  paint2("icon-heat", (ctx) => {
-    for (const x of [6, 18, 30]) rect2(ctx, x, 22, 10, 22, "#b0b0b8");
-    ctx.fillStyle = "#ff8a20";
-    ctx.beginPath();
-    ctx.moveTo(24, 2);
-    ctx.quadraticCurveTo(40, 16, 24, 22);
-    ctx.quadraticCurveTo(10, 16, 24, 2);
-    ctx.fill();
-  });
-  paint2("icon-medicine", (ctx) => {
-    rect2(ctx, 14, 8, 20, 8, "#e8e8e8");
-    rect2(ctx, 10, 16, 28, 26, "#f0f0f0");
-    rect2(ctx, 20, 22, 8, 16, "#d02828");
-    rect2(ctx, 16, 26, 16, 8, "#d02828");
-  });
-  const faces = { partner: { skin: 1, hair: 4, style: 1, mustache: false, glasses: false }, parent: { skin: 0, hair: 3, style: 0, mustache: false, glasses: true }, child: { skin: 1, hair: 1, style: 2, mustache: false, glasses: false } };
-  for (const [m, face] of Object.entries(faces)) {
-    paint2(`portrait-${m}`, (ctx, i) => {
-      const s = FAMILY_STATES[i];
-      const bg = s === "healthy" ? "#a8d8a0" : s === "hungry" ? "#e8c890" : s === "cold" ? "#a0c0e8" : s === "sick" ? "#b8c890" : "#505050";
-      rect2(ctx, 0, 0, 150, 170, "#3a2a1a");
-      rect2(ctx, 6, 6, 138, 158, bg);
-      rect2(ctx, 30, 120, 90, 44, s === "lost" ? "#303030" : "#7a5a8a");
-      drawFace(ctx, face, 75, 78, m === "child" ? 5 : 6);
-      if (s === "cold") {
-        rect2(ctx, 22, 112, 106, 16, "#e0e0f0");
-      }
-      if (s === "sick") {
-        rect2(ctx, 40, 50, 70, 4, "#6a8a40");
-      }
-      if (s === "lost") {
-        ctx.fillStyle = "#00000090";
-        ctx.fillRect(6, 6, 138, 158);
-        ctx.strokeStyle = "#d0d0d0";
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(60, 20);
-        ctx.lineTo(90, 20);
-        ctx.moveTo(75, 10);
-        ctx.lineTo(75, 60);
-        ctx.stroke();
-      }
-    });
-  }
   paint2("arrow", (ctx) => {
     ctx.fillStyle = "#ffd34d";
     ctx.strokeStyle = "#1a1a1a";
@@ -46013,6 +45931,7 @@ var Play = {
         }
       } else {
         run.today.wrong++;
+        if (s.stamp === "approved" && fan.flaw) run.today.admittedFlawed++;
         citation(fan.flaw ? t("slip.missed", { rule: ruleShort(fan.flaw.rule) }) : t("slip.wrongDeny"), hasConfessed(fan));
       }
       refreshHud();
@@ -46743,7 +46662,7 @@ function addCapoDebug() {
     if (r !== void 0) capo.respeto = Number(r);
     if (c !== void 0) capo.confianza = Number(c);
     run.day = 8;
-    run.outcome = "win";
+    run.outcome = run.cuotas >= 5 ? "trip" : "tv";
     game.scenes.go("end");
     return `epilogue ${epilogueOf()}`;
   } });
@@ -47074,6 +46993,517 @@ function addPerkDebug() {
   } });
 }
 
+// game/frontPage.ts
+var TAPA_W = 600;
+var TAPA_H = 300;
+var SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+function wrapLines(ctx, text2, maxW) {
+  const out = [];
+  let line = "";
+  for (const w of text2.split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${w}` : w;
+    if (line && ctx.measureText(next).width > maxW) {
+      out.push(line);
+      line = w;
+    } else line = next;
+  }
+  if (line) out.push(line);
+  return out;
+}
+var headlineText = (p) => t(`tapa.${p.id}.${p.variant + 1}`, { club: homeName(), rival: p.rival, n: p.cuotasAfter, total: CUOTAS });
+function drawTapa(ctx, p) {
+  const W2 = TAPA_W, H2 = TAPA_H;
+  const club = clubData(homeNow.slug);
+  const ink = "#15120e", paper = "#f4ecd6";
+  ctx.save();
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, W2, H2);
+  ctx.fillStyle = club.a;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(W2, 0);
+  ctx.lineTo(W2, 62);
+  ctx.lineTo(0, 74);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = club.b;
+  ctx.beginPath();
+  ctx.moveTo(0, 74);
+  ctx.lineTo(W2, 62);
+  ctx.lineTo(W2, 68);
+  ctx.lineTo(0, 80);
+  ctx.closePath();
+  ctx.fill();
+  const mast = t("tapa.masthead");
+  let px = 52;
+  ctx.font = `italic 900 ${px}px ${SANS}`;
+  while (px > 24 && ctx.measureText(mast).width > 390) {
+    px -= 2;
+    ctx.font = `italic 900 ${px}px ${SANS}`;
+  }
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = ink;
+  ctx.lineJoin = "round";
+  ctx.strokeText(mast, 18, 52);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(mast, 18, 52);
+  ctx.textAlign = "right";
+  ctx.font = `bold 13px ${SANS}`;
+  ctx.fillStyle = "#ffffff";
+  ctx.lineWidth = 3;
+  ctx.strokeText(t("tapa.tagline"), W2 - 16, 26);
+  ctx.fillText(t("tapa.tagline"), W2 - 16, 26);
+  ctx.font = `bold 12px ${SANS}`;
+  const ed = t("tapa.edition", { n: p.night });
+  ctx.strokeText(ed, W2 - 16, 46);
+  ctx.fillText(ed, W2 - 16, 46);
+  ctx.textAlign = "left";
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 86, W2, 22);
+  ctx.fillStyle = paper;
+  ctx.font = `bold 12px ${SANS}`;
+  const dl = `${p.date.toUpperCase()} \xB7 ${stadiumName()}`;
+  ctx.fillText(dl.length > 70 ? dl.slice(0, 70) : dl, 12, 101);
+  const kicker = t(`tapa.kicker.${kickerOf(p.id)}`).toUpperCase();
+  ctx.font = `900 14px ${SANS}`;
+  const kw = ctx.measureText(kicker).width + 16;
+  ctx.fillStyle = "#c8102e";
+  ctx.fillRect(16, 118, kw, 22);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(kicker, 24, 134);
+  const head = headlineText(p).toUpperCase();
+  const maxW = W2 - 32, top = 148, bottom = p.rentWarning ? 246 : 266;
+  let size = 46, lines = [];
+  for (; size >= 20; size -= 2) {
+    ctx.font = `900 ${size}px ${SANS}`;
+    lines = wrapLines(ctx, head, maxW);
+    if (lines.length * size * 1.02 <= bottom - top && lines.every((l) => ctx.measureText(l).width <= maxW)) break;
+  }
+  ctx.fillStyle = ink;
+  lines.forEach((l, i) => ctx.fillText(l, 16, top + size * 0.86 + i * size * 1.02));
+  if (p.rentWarning) {
+    ctx.fillStyle = "#c8102e";
+    ctx.fillRect(0, 252, W2, 26);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `900 14px ${SANS}`;
+    ctx.fillText(t("tapa.rent.warning").toUpperCase(), 12, 270);
+  }
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(12, 282);
+  ctx.lineTo(W2 - 12, 282);
+  ctx.stroke();
+  ctx.fillStyle = ink;
+  ctx.font = `bold 12px ${SANS}`;
+  ctx.fillText(t("tapa.footer", { n: p.cuotasAfter, total: CUOTAS }).toUpperCase(), 12, 296);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, W2 - 4, H2 - 4);
+  ctx.restore();
+}
+function paintTapa(p) {
+  game.paint("tapa", TAPA_W, TAPA_H, (ctx) => drawTapa(ctx, p));
+  return "tapa";
+}
+var tapaFileName = (p) => `tapa-fecha-${p.night}-${homeNow.slug}.png`;
+async function tapaBlob(p, scale2 = 2) {
+  const doc = globalThis.document;
+  if (!doc) return null;
+  const c = doc.createElement("canvas");
+  c.width = TAPA_W * scale2;
+  c.height = TAPA_H * scale2;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  ctx.scale(scale2, scale2);
+  drawTapa(ctx, p);
+  return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
+}
+var tapaShare = { last: null, busy: false };
+async function shareTapa(p, ready) {
+  if (tapaShare.busy) return "cancelled";
+  tapaShare.busy = true;
+  try {
+    const blob = ready ?? await tapaBlob(p);
+    if (!blob) return tapaShare.last = "failed";
+    const name = tapaFileName(p);
+    const nav = globalThis.navigator;
+    const FileCtor = globalThis.File;
+    if (nav?.share && nav.canShare && FileCtor) {
+      const file = new FileCtor([blob], name, { type: "image/png" });
+      if (nav.canShare({ files: [file] })) {
+        try {
+          await nav.share({ files: [file], title: t("tapa.masthead"), text: headlineText(p) });
+          return tapaShare.last = "shared";
+        } catch (e) {
+          if (e.name === "AbortError") return tapaShare.last = "cancelled";
+        }
+      }
+    }
+    const doc = globalThis.document;
+    if (!doc) return tapaShare.last = "failed";
+    const url = URL.createObjectURL(blob);
+    const a = doc.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.style.display = "none";
+    doc.body.appendChild(a);
+    a.click();
+    a.remove();
+    game.after(10, () => URL.revokeObjectURL(url));
+    return tapaShare.last = "downloaded";
+  } finally {
+    tapaShare.busy = false;
+  }
+}
+
+// game/scenes/Ledger.ts
+var TALLY_STEP = 0.06;
+var NIGHT_LAYOUT = {
+  tapa: 168,
+  share: 478,
+  tally: 540,
+  tonight: 712,
+  rent: 752,
+  cuota: 800,
+  cuotaSlots: 846,
+  cuotaStatus: 884,
+  piggy: 926,
+  notes: 960,
+  evict: 1026,
+  shop: 1046
+};
+var SLOT_W = 84;
+var SLOT_H = 36;
+var SLOT_GAP = 8;
+var tapaDebug = { force: null, last: null };
+var Ledger = {
+  name: "ledger",
+  enter() {
+    const W2 = game.screen.width;
+    const day = dayInfo(run.day);
+    game.background.color("#120c08");
+    game.spawn({ id: "ledger-paper", texture: "ledger-paper", x: W2 / 2, y: 640, layer: "back" });
+    const ink = "#2a2018";
+    const t2 = (s, x, y, size = 20, color2 = ink, align4 = "left") => game.text(s, x, y, { size, font: "mono-bold", color: color2, align: align4 });
+    t2(t("ledger.title", { n: day.n, name: day.name.toUpperCase() }), W2 / 2, 121, fitSize(t("ledger.title", { n: day.n, name: day.name.toUpperCase() }), 600, 24, 14), "#f4ecd2", "center");
+    if (REAL_CLUBS) t2(stadiumLine(), W2 / 2, 144, fitSize(stadiumLine(), 560, 13, 9), "#d8e8c8", "center");
+    const today = run.today;
+    const c = costs();
+    if (!today.banked) {
+      today.banked = true;
+      run.savings += net();
+      run.log.push({ day: run.day, fans: today.fans, correct: today.correct, wrong: today.wrong, correctDenials: today.correctDenials, income: net(), cost: c.rent, strikes: run.docked });
+      if (run.log.length > 400) run.log.shift();
+    }
+    const night = capoNight(run.day);
+    logNight(run.day);
+    const L7 = NIGHT_LAYOUT, R = 22, y0 = L7.tally;
+    t2(t("ledger.pay"), 110, y0, 18);
+    const payText = t2("0", 620, y0, 18, "#7a5a00", "right");
+    t2(t("ledger.bribes"), 110, y0 + R, 18);
+    t2(`+${today.bribes}`, 620, y0 + R, 18, "#2a6a2a", "right");
+    t2(t("ledger.denials", { n: today.correctDenials }), 110, y0 + R * 2, 18);
+    t2(`+${denyBonusTotal()}`, 620, y0 + R * 2, 18, "#2a6a2a", "right");
+    t2(t("ledger.citations", { n: today.citations }), 110, y0 + R * 3, 18);
+    t2(`-${today.dock}`, 620, y0 + R * 3, 18, "#a02020", "right");
+    t2(t("ledger.strikes", { max: DISMISS_LIMIT }), 110, y0 + R * 4, 18, run.docked >= DISMISS_LIMIT - 1 ? "#a02020" : ink);
+    t2(`${run.docked}/${DISMISS_LIMIT}`, 620, y0 + R * 4, 18, run.docked >= DISMISS_LIMIT - 1 ? "#a02020" : ink, "right");
+    t2(t("ledger.handled", { n: today.fans, ok: today.correct }), 110, y0 + R * 5 - 2, 14, "#5a4a38");
+    t2(t("ledger.savings"), 110, y0 + R * 6 + 4, 20);
+    const saveText = t2(String(run.savings), 620, y0 + R * 6 + 4, 20, ink, "right");
+    let shown = 0;
+    let gone = false;
+    const tally = game.every(TALLY_STEP, () => {
+      if (gone) return;
+      if (shown >= today.pay) {
+        tally.cancel();
+        return;
+      }
+      shown = deterministicMath.min(today.pay, shown + 1);
+      payText.text = String(shown);
+      if (shown % 2 === 0) game.sound.play("coin");
+    });
+    playTheme(MUSIC_LEVEL.ledger);
+    const paid = { rent: true, cuota: false };
+    const cuotaCan = cuotaOpen(run.cuotas, run.day);
+    const spend = () => (paid.rent ? c.rent : 0) + (paid.cuota ? CUOTA_COST : 0);
+    if (c.rent > run.savings) paid.rent = false;
+    paid.cuota = cuotaCan && run.savings - spend() >= CUOTA_COST;
+    t2(t("ledger.tonight"), 110, L7.tonight, 20);
+    const evictText = t2("", 110, L7.evict, 15, "#a02020");
+    game.spawn({ id: "icon-rent", texture: "icon-rent", x: 128, y: L7.rent, layer: "world" });
+    t2(`${t("need.rent")}  ${c.rent}`, 168, L7.rent);
+    const rentToggle = game.ui.toggle({ anchor: "top-left", x: 520, y: L7.rent - 20, w: 96, h: 40, value: paid.rent ? 1 : 0, onChange: (v) => {
+      const want = v >= 0.5;
+      if (want && run.savings - spend() < c.rent) {
+        rentToggle.ui.value = 0;
+        game.sound.play("buzz");
+        return;
+      }
+      paid.rent = want;
+      game.sound.play("select");
+      refresh();
+    } });
+    const cuotaTitle = t("cuota.title", { cost: CUOTA_COST });
+    t2(cuotaTitle, 110, L7.cuota, fitSize(cuotaTitle, 400, 18, 12));
+    const cuotaToggle = game.ui.toggle({ anchor: "top-left", x: 520, y: L7.cuota - 20, w: 96, h: 40, value: paid.cuota ? 1 : 0, disabled: !cuotaCan, onChange: (v) => {
+      const want = v >= 0.5;
+      if (want && (!cuotaCan || run.savings - spend() < CUOTA_COST)) {
+        cuotaToggle.ui.value = 0;
+        game.sound.play("buzz");
+        return;
+      }
+      paid.cuota = want;
+      game.sound.play(want ? "coin" : "select");
+      refresh();
+    } });
+    const paintSlots = () => {
+      game.paint("cuota-slots", CUOTAS * (SLOT_W + SLOT_GAP), SLOT_H + 4, (ctx) => {
+        for (let i = 0; i < CUOTAS; i++) {
+          const x = i * (SLOT_W + SLOT_GAP) + 2, y = 2;
+          const night2 = run.cuotaNights[i];
+          const tonight = i === run.cuotas && paid.cuota;
+          ctx.fillStyle = night2 ? "#2f6a3a" : tonight ? "#e8a23a" : "#00000010";
+          ctx.fillRect(x, y, SLOT_W, SLOT_H);
+          ctx.strokeStyle = night2 ? "#1d4426" : tonight ? "#8a4a00" : "#5a4a3880";
+          ctx.lineWidth = 2;
+          if (!night2 && !tonight) ctx.setLineDash([5, 4]);
+          ctx.strokeRect(x, y, SLOT_W, SLOT_H);
+          ctx.setLineDash([]);
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = night2 ? "#f4ecd2" : tonight ? "#2a1a08" : "#8a7a68";
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x + 2, y + 1, SLOT_W - 4, SLOT_H - 2);
+          ctx.clip();
+          const label = night2 ? t("cuota.paidOn", { n: night2 }) : tonight ? t("cuota.tonight") : String(i + 1);
+          const words2 = label.split(/\s+/).filter(Boolean);
+          const cx = x + SLOT_W / 2, maxW = SLOT_W - 8;
+          const fit = (s, size, yy) => {
+            let z = size;
+            ctx.font = `bold ${z}px monospace`;
+            while (z > 8 && ctx.measureText(s).width > maxW) {
+              z--;
+              ctx.font = `bold ${z}px monospace`;
+            }
+            ctx.fillText(s, cx, yy);
+          };
+          if (night2 && words2.length > 1) {
+            fit(words2[0], 11, y + 13);
+            fit(words2.slice(1).join(" "), 11, y + 26);
+          } else fit(label, 15, y + SLOT_H / 2 + 1);
+          ctx.restore();
+        }
+      });
+    };
+    paintSlots();
+    game.spawn({ id: "cuota-slots", texture: "cuota-slots", x: 110 + CUOTAS * (SLOT_W + SLOT_GAP) / 2, y: L7.cuotaSlots, layer: "world" });
+    const statusText = t2("", 110, L7.cuotaStatus, 15, "#5a4a38");
+    game.spawn({ id: "icon-piggy", texture: game.ui.icon("piggy-bank"), x: 128, y: L7.piggy, width: 34, height: 34, layer: "world", tint: "#b0607a" });
+    t2(t("ledger.piggy"), 168, L7.piggy, 22);
+    const piggyText = t2("", 620, L7.piggy, 22, ink, "right");
+    const bestBefore = run.log.filter((l) => l.day < run.day).reduce((m, l) => deterministicMath.max(m, l.correctDenials ?? 0), 0);
+    const facts = () => ({
+      night: run.day,
+      requested: night?.requested ?? 0,
+      letThrough: night?.letThrough ?? 0,
+      denied: night?.denied ?? 0,
+      caught: night?.caught ?? 0,
+      admittedFlawed: today.admittedFlawed ?? 0,
+      fans: today.fans,
+      wrong: today.wrong,
+      citations: today.citations,
+      dock: today.dock,
+      correctDenials: today.correctDenials,
+      bestDenialsBefore: bestBefore,
+      docked: run.docked,
+      dismissAt: DISMISS_LIMIT,
+      cuotasBefore: run.cuotas,
+      payingTonight: paid.cuota
+    });
+    const tapaNow = () => ({
+      id: tapaDebug.force ?? pickHeadline(facts()),
+      variant: deterministicMath.abs(run.day + capo.seed) % HEADLINE_VARIANTS,
+      night: run.day,
+      date: formatHudDate(day.today),
+      rival: day.opponent.name,
+      cuotasAfter: run.cuotas + (paid.cuota ? 1 : 0),
+      rentWarning: run.rentMissed >= EVICT_AFTER - 1
+    });
+    let tapa = tapaNow();
+    paintTapa(tapa);
+    game.spawn({ id: "tapa", texture: "tapa", x: W2 / 2, y: L7.tapa + TAPA_H / 2, layer: "world", z: 1, width: TAPA_W, height: TAPA_H });
+    let ready = null, readyFor = "";
+    const prepare = () => {
+      const key = JSON.stringify(tapa);
+      if (key === readyFor) return;
+      readyFor = key;
+      ready = null;
+      void tapaBlob(tapa).then((b) => {
+        if (readyFor === key) ready = b;
+      });
+    };
+    const shareMsg = t2("", 110, L7.share + 24, 14, "#2a6a2a");
+    game.ui.button({ anchor: "top-left", x: 440, y: L7.share, w: 220, h: 48, text: t("tapa.share"), icon: "share", onClick: () => {
+      if (gone || tapaShare.busy) return;
+      void shareTapa(tapa, ready).then((r) => {
+        if (gone) return;
+        shareMsg.text = r === "shared" ? t("tapa.shared") : r === "downloaded" ? t("tapa.downloaded") : "";
+        game.after(2.5, () => {
+          if (!gone) shareMsg.text = "";
+        });
+      });
+    } });
+    const refresh = () => {
+      saveText.text = String(run.savings);
+      piggyText.text = String(run.savings - spend());
+      const streak = paid.rent ? 0 : run.rentMissed + 1;
+      evictText.text = streak >= EVICT_AFTER ? t("ledger.evict3") : streak === 2 ? t("ledger.evict2") : streak === 1 ? t("ledger.evict1") : "";
+      evictText.scale = fitSize(evictText.text, 560, 15, 10) / 15;
+      const st = cuotaStatus(run.cuotas, run.day);
+      const shownSt = st === "lost" && !warnsLost(run.cuotas, run.day) ? "on-track" : st;
+      statusText.text = t(`cuota.status.${shownSt}`, { n: run.cuotas + (paid.cuota ? 1 : 0), total: CUOTAS, left: skipsLeft(run.cuotas + (paid.cuota ? 1 : 0), run.day) });
+      statusText.color = shownSt === "lost" ? "#a02020" : shownSt === "last-chance" ? "#9a5a00" : shownSt === "all-paid" ? "#2a6a2a" : "#5a4a38";
+      statusText.scale = fitSize(statusText.text, 560, 15, 10) / 15;
+      paintSlots();
+      const next = tapaNow();
+      if (JSON.stringify(next) !== JSON.stringify(tapa)) {
+        tapa = next;
+        paintTapa(tapa);
+      }
+      tapaDebug.last = tapa;
+      prepare();
+    };
+    const capoLines = [];
+    if (night && (night.stamp || night.cards.length)) {
+      const parts = night.cards.map((c6) => c6.saved ? `${c6.title} (${t("shop.ledger.cancelled")})` : `${c6.title}${c6.extra && /^\d/.test(c6.extra) ? ` ${c6.extra}` : ""}${c6.coins ? ` ${c6.coins > 0 ? "+" : ""}${c6.coins}` : ""}`);
+      capoLines.push(`${t("capo.ledger")}: ${parts.length ? parts.join(" \xB7 ") : t("capo.ledger.none")}`);
+    }
+    if (night?.stamp) game.spawn({ id: "capo-stamp", texture: paintClubStamp(night.stamp, t(`capo.stamp.${night.stamp}`)), x: 455, y: L7.tally + 84, layer: "world", z: 2, scale: 0.8 });
+    const savedCard2 = night?.cards.find((c6) => c6.saved);
+    const lineTexts = [...capoLines, ...run.lastNotes].slice(0, 3).map((n, i) => t2(n, 110, L7.notes + i * 21, fitSize(n, 540, 15, 10), i < capoLines.length ? "#2a3a6a" : "#8a2a1a"));
+    let saveFx = false;
+    if (savedCard2 && capoLines.length) {
+      const line = lineTexts[0], full = capoLines[0], part = `${savedCard2.title} (${t("shop.ledger.cancelled")})`;
+      const charW = line.width / deterministicMath.max(1, full.length), from = deterministicMath.max(0, full.indexOf(part));
+      const stamp = game.spawn({ id: "up-save-stamp", texture: paintSaveStamp(gauchitoStamp().toUpperCase()), x: 500, y: L7.notes + 40, layer: "world", z: 3, scale: 0.9, visible: false });
+      saveFx = !run.autopilot;
+      if (saveFx) ledgerSaveFx(
+        { x: 110 + (from + part.length / 2) * charW, y: line.y },
+        110 + (from + part.length) * charW,
+        () => {
+          line.alpha = 0.45;
+        },
+        () => {
+          stamp.visible = true;
+          stamp.scale = 1.4;
+          game.tween.to(stamp, { scale: 0.9 }, { duration: 0.18, ease: "easeOutQuad" });
+        }
+      );
+      else stamp.visible = true;
+    }
+    shopBridge.ctx = null;
+    resetShop();
+    if (shopOpen()) {
+      const shopCtx = { funds: () => run.savings - spend(), pay: (c6) => {
+        run.savings -= c6;
+      }, changed: refresh };
+      shopBridge.ctx = shopCtx;
+      game.ui.button({ anchor: "top-left", x: 50, y: L7.shop, w: 620, h: 60, text: t("shop.open"), style: "warn", icon: "shop", onClick: () => {
+        if (!gone) openShop(shopCtx);
+      } });
+    }
+    refresh();
+    if (night && (night.note || night.cards.length) && !run.autopilot) {
+      const paras = [
+        ...night.note ? [`${t("capo.from")} ${night.note}`] : [],
+        ...night.cards.flatMap((c6) => c6.saved ? [{ text: `${c6.title.toUpperCase()}: ${c6.text}`, color: "#8c8c8c" }, { text: `\u2605 ${gauchitoLine()}`, color: "#e8c25a" }] : [`${c6.title.toUpperCase()}${c6.coins ? ` (${c6.coins > 0 ? "+" : ""}${c6.coins})` : ""}: ${c6.text}${c6.extra && !/^\d/.test(c6.extra) ? ` ${t("capo.removed", { what: c6.extra })}` : ""}`])
+      ];
+      game.after(saveFx ? SAVE_FX.noteAt : 0.4, () => {
+        if (!gone) showNote({ title: t("capo.title.night"), paras, button: t("capo.ok") });
+      });
+    }
+    const go = () => {
+      if (gone) return;
+      gone = true;
+      shopBridge.ctx = null;
+      run.lastNotes = applyNight(paid);
+      if (run.docked >= DISMISS_LIMIT && !run.infiniteCitations) {
+        run.outcome = "dismissed";
+        game.scenes.go("end");
+        return;
+      }
+      if (run.rentMissed >= EVICT_AFTER) {
+        run.outcome = "evicted";
+        game.scenes.go("end");
+        return;
+      }
+      if (run.day >= DAYS) {
+        run.outcome = tripOutcome(run.cuotas);
+        game.scenes.go("end");
+        return;
+      }
+      startDay(run.day + 1);
+      game.scenes.go("play");
+    };
+    game.ui.button({ anchor: "bottom", y: -50, h: 96, text: run.day >= DAYS ? t("ledger.finish") : t("ledger.continue"), style: "good", icon: "play", onClick: go });
+    if (run.autopilot) game.after(0.3, go);
+  }
+};
+
+// game/tripDebug.ts
+var onLedger = () => game.scenes.current === "ledger";
+var clampN2 = (v, lo, hi, d) => {
+  const n = Number(v);
+  return Number.isFinite(n) && v !== void 0 ? deterministicMath.max(lo, deterministicMath.min(hi, deterministicMath.floor(n))) : d;
+};
+function setCuotas(n, night) {
+  const nights = Array.from({ length: deterministicMath.max(0, night - 1) }, (_, i) => i + 1);
+  const paid = deterministicMath.min(n, nights.length);
+  run.cuotas = paid;
+  run.cuotaNights = nights.slice(0, paid);
+}
+function addTripDebug() {
+  game.cheats.add({ name: "trip-night", does: "Open the night screen of night n with these coins and cuotas already paid (the day is not banked again)", args: "n (1-8), coins (default 120), cuotas paid (default 0), rent nights missed (default 0)", run: (n, coins, paid, missed) => {
+    run.day = clampN2(n, 1, 8, 1);
+    run.savings = clampN2(coins, 0, 99999, 120);
+    setCuotas(clampN2(paid, 0, CUOTAS, 0), run.day);
+    run.rentMissed = clampN2(missed, 0, 2, 0);
+    run.today.banked = true;
+    game.scenes.go("ledger");
+    return `night ${run.day}: ${run.savings} coins, cuotas ${run.cuotas}/${CUOTAS} (${cuotaStatus(run.cuotas, run.day)}), rent missed ${run.rentMissed}`;
+  } });
+  game.cheats.add({ name: "cuotas", does: "Set how many trip cuotas are paid (on earlier nights) and redraw the night screen", args: "n (0-5)", run: (n) => {
+    setCuotas(clampN2(n, 0, CUOTAS, 0), deterministicMath.max(run.day, CUOTAS + 1));
+    if (onLedger()) game.scenes.go("ledger");
+    return `cuotas ${run.cuotas}/${CUOTAS}, reachable on night ${run.day}: ${reachable(run.cuotas, run.day)}`;
+  } });
+  game.cheats.add({ name: "tapa-force", does: "Force tonight's front-page headline (off: the priority list decides)", args: `id: ${HEADLINES.join(", ")} or off`, run: (id2) => {
+    tapaDebug.force = HEADLINES.includes(id2 ?? "") ? id2 : null;
+    if (onLedger()) game.scenes.go("ledger");
+    return `headline ${tapaDebug.force ?? "by priority"}`;
+  } });
+  game.cheats.add({ name: "tapa-state", does: "Tonight's front page: headline id, variant, text and the last share result (JSON)", run: () => JSON.stringify({
+    tapa: tapaDebug.last,
+    text: tapaDebug.last ? headlineText(tapaDebug.last) : null,
+    forced: tapaDebug.force,
+    share: tapaShare.last,
+    cuotas: run.cuotas,
+    cuotaNights: run.cuotaNights,
+    status: cuotaStatus(run.cuotas, run.day),
+    open: cuotaOpen(run.cuotas, run.day),
+    ending: tripOutcome(run.cuotas)
+  }) });
+  game.cheats.add({ name: "tapa-share", does: "Press Compartir tapa (share sheet where supported, otherwise a PNG download)", run: () => {
+    if (!tapaDebug.last) return "open the night screen first";
+    void shareTapa(tapaDebug.last);
+    return "sharing";
+  } });
+}
+
 // game/debug.ts
 var SAVED_PER_DAY = 14;
 var inPlay3 = () => game.scenes.stack.includes("play");
@@ -47112,10 +47542,14 @@ function addDebugControls() {
     } else game.scenes.go(n === "ledger" ? "ledger" : n === "play" ? "play" : n === "teams" ? "teams" : "title");
     return `screen ${n}`;
   } });
-  game.cheats.add({ name: "end-screen", does: "Open the End Screen as a win or a loss", args: "result: win, lose (or evict)", run: (r) => {
-    if (r === "win") {
+  game.cheats.add({ name: "end-screen", does: "Open the End Screen: the trip (Estuve ah\xED), the TV (La vi por la tele), or a loss", args: "result: trip (or win), tv, lose (or evict)", run: (r) => {
+    if (r === "win" || r === "trip") {
       run.day = 8;
-      run.outcome = "win";
+      run.cuotas = 5;
+      run.outcome = "trip";
+    } else if (r === "tv") {
+      run.day = 8;
+      run.outcome = "tv";
     } else if (r === "evict") run.outcome = "evicted";
     else run.outcome = "dismissed";
     game.scenes.go("end");
@@ -47138,13 +47572,6 @@ function addDebugControls() {
   game.cheats.add({ name: "give-money", does: "Add spare wages to the savings", run: () => {
     run.savings += 100;
     return `savings ${run.savings}`;
-  } });
-  game.cheats.add({ name: "set-family", does: "Put a family member in a state", args: "member state", run: (m, st) => {
-    const member = MEMBERS.includes(m) ? m : "partner";
-    const state = FAMILY_STATES.includes(st) ? st : "healthy";
-    setFamilyState(member, state);
-    if (game.scenes.current === "ledger") game.scenes.go("ledger");
-    return `${member} ${state}`;
   } });
   game.cheats.add({ name: "spawn-fan", does: "Send that kind of fan to the window next", args: "type: home, rival, vip, press or bribe; valid, flawed, or a flaw kind (optional)", run: (t2, flag) => {
     const type = ["home", "rival", "vip", "press", "bribe"].includes(t2 ?? "") ? t2 : "home";
@@ -47199,7 +47626,7 @@ function addDebugControls() {
   game.cheats.add({ name: "unlimited-time", does: "The shift clock stops", run: () => {
     run.unlimitedTime = !run.unlimitedTime;
   }, on: () => run.unlimitedTime });
-  game.cheats.add({ name: "free-needs", does: "Rent, food and heat cost nothing; the family stays healthy", run: () => {
+  game.cheats.add({ name: "free-needs", does: "Rent costs nothing (the trip cuotas still do)", run: () => {
     run.freeNeeds = !run.freeNeeds;
   }, on: () => run.freeNeeds });
   game.cheats.add({ name: "win-day", does: "Win the current match day through the game's own path", run: () => {
@@ -47240,6 +47667,7 @@ function addDebugControls() {
   } });
   addCapoDebug();
   addUpgradesDebug();
+  addTripDebug();
   game.inspect.state(() => ({
     capo: { respeto: capo.respeto, confianza: capo.confianza, plan: capo.today.plan, pending: capo.pending, protection: capo.protection },
     day: run.day,
@@ -47248,7 +47676,8 @@ function addDebugControls() {
     docked: run.docked,
     totalCitations: run.totalCitations,
     today: run.today,
-    family: run.family,
+    cuotas: run.cuotas,
+    cuotaNights: run.cuotaNights,
     rentMissed: run.rentMissed,
     log: run.log.slice(-8),
     outcome: run.outcome,
@@ -47554,200 +47983,6 @@ var Title = {
   }
 };
 
-// game/scenes/Ledger.ts
-var TALLY_STEP = 0.06;
-function ledgerRows() {
-  return [{ need: "rent", y: 392 }, { need: "food", y: 456 }, { need: "heat", y: 520 }];
-}
-var Ledger = {
-  name: "ledger",
-  enter() {
-    const W2 = game.screen.width;
-    const day = dayInfo(run.day);
-    game.background.color("#120c08");
-    game.spawn({ id: "ledger-paper", texture: "ledger-paper", x: W2 / 2, y: 640, layer: "back" });
-    const ink = "#2a2018";
-    const t2 = (s, x, y, size = 20, color2 = ink, align4 = "left") => game.text(s, x, y, { size, font: "mono-bold", color: color2, align: align4 });
-    t2(t("ledger.title", { n: day.n, name: day.name.toUpperCase() }), W2 / 2, 121, fitSize(t("ledger.title", { n: day.n, name: day.name.toUpperCase() }), 600, 24, 14), "#f4ecd2", "center");
-    if (REAL_CLUBS) t2(stadiumLine(), W2 / 2, 144, fitSize(stadiumLine(), 560, 13, 9), "#d8e8c8", "center");
-    const today = run.today;
-    const c = costs();
-    if (!today.banked) {
-      today.banked = true;
-      run.savings += net();
-      run.log.push({ day: run.day, fans: today.fans, correct: today.correct, wrong: today.wrong, correctDenials: today.correctDenials, income: net(), cost: c.rent + FOOD_COST_EACH * MEMBERS.length + c.heat, strikes: run.docked });
-      if (run.log.length > 400) run.log.shift();
-    }
-    const night = capoNight(run.day);
-    logNight(run.day);
-    t2(t("ledger.pay"), 110, 178);
-    const payText = t2("0", 620, 178, 20, "#7a5a00", "right");
-    t2(t("ledger.bribes"), 110, 202);
-    t2(`+${today.bribes}`, 620, 202, 20, "#2a6a2a", "right");
-    t2(t("ledger.denials", { n: today.correctDenials }), 110, 226);
-    t2(`+${denyBonusTotal()}`, 620, 226, 20, "#2a6a2a", "right");
-    t2(t("ledger.citations", { n: today.citations }), 110, 250);
-    t2(`-${today.dock}`, 620, 250, 20, "#a02020", "right");
-    t2(t("ledger.strikes", { max: DISMISS_LIMIT }), 110, 274, 20, run.docked >= DISMISS_LIMIT - 1 ? "#a02020" : ink);
-    t2(`${run.docked}/${DISMISS_LIMIT}`, 620, 274, 20, run.docked >= DISMISS_LIMIT - 1 ? "#a02020" : ink, "right");
-    t2(t("ledger.handled", { n: today.fans, ok: today.correct }), 110, 298, 16, "#5a4a38");
-    t2(t("ledger.savings"), 110, 328, 22);
-    const saveText = t2(String(run.savings), 620, 328, 22, ink, "right");
-    let shown = 0;
-    let gone = false;
-    const tally = game.every(TALLY_STEP, () => {
-      if (gone) return;
-      if (shown >= today.pay) {
-        tally.cancel();
-        return;
-      }
-      shown = deterministicMath.min(today.pay, shown + 1);
-      payText.text = String(shown);
-      if (shown % 2 === 0) game.sound.play("coin");
-    });
-    playTheme(MUSIC_LEVEL.ledger);
-    const paid = { rent: true, food: true, heat: true, med: false };
-    const sickCount = alive().filter((m) => familyState(m) === "sick").length;
-    const spend = () => (paid.rent ? c.rent : 0) + (paid.food ? c.food : 0) + (paid.heat ? c.heat : 0) + (paid.med ? MEDICINE_COST : 0);
-    let left = run.savings;
-    for (const k of ["rent", "food", "heat"]) {
-      if (c[k] > left) paid[k] = false;
-      else left -= c[k];
-    }
-    t2(t("ledger.tonight"), 110, 360, 22);
-    const afterText = t2("", 620, 360, 20, ink, "right");
-    const evictText = t2("", 110, 962, 15, "#a02020");
-    const refresh = () => {
-      afterText.text = t("ledger.left", { n: run.savings - spend() });
-      saveText.text = String(run.savings);
-      const streak = paid.rent ? 0 : run.rentMissed + 1;
-      evictText.text = streak >= EVICT_AFTER ? t("ledger.evict3") : streak === 2 ? t("ledger.evict2") : streak === 1 ? t("ledger.evict1") : "";
-      evictText.scale = fitSize(evictText.text, 560, 15, 10) / 15;
-    };
-    for (const row of ledgerRows()) {
-      const k = row.need, y = row.y;
-      game.spawn({ id: `icon-${k}`, texture: `icon-${k}`, x: 128, y, layer: "world" });
-      t2(`${t(`need.${k}`)}  ${c[k]}`, 168, y);
-      const tg = game.ui.toggle({ anchor: "top-left", x: 520, y: y - 20, w: 96, h: 40, value: paid[k] ? 1 : 0, onChange: (v) => {
-        const want = v >= 0.5;
-        if (want && run.savings - spend() < c[k]) {
-          tg.ui.value = 0;
-          game.sound.play("buzz");
-          return;
-        }
-        paid[k] = want;
-        game.sound.play("select");
-        refresh();
-      } });
-    }
-    t2(sickCount ? t("ledger.medicine", { n: MEDICINE_COST }) : t("ledger.nomed"), 168, 584, sickCount ? 20 : 16, sickCount ? ink : "#8a7a68");
-    game.spawn({ id: "icon-medicine", texture: "icon-medicine", x: 128, y: 584, layer: "world" });
-    const mg = game.ui.toggle({ anchor: "top-left", x: 520, y: 564, w: 96, h: 40, value: 0, disabled: sickCount === 0, onChange: (v) => {
-      const want = v >= 0.5;
-      if (want && run.savings - spend() < MEDICINE_COST) {
-        mg.ui.value = 0;
-        game.sound.play("buzz");
-        return;
-      }
-      paid.med = want;
-      game.sound.play("select");
-      refresh();
-    } });
-    t2(t("ledger.family"), 110, 646, 22);
-    MEMBERS.forEach((m, i) => {
-      const x = 150 + i * 200;
-      const p = game.spawn({ id: `portrait-${m}`, texture: `portrait-${m}`, x, y: 754, layer: "world" });
-      p.setFrame(FAMILY_STATES.indexOf(familyState(m)));
-      const words2 = familyNote(m).split(" ");
-      const mid = deterministicMath.ceil(words2.length / 2);
-      const l1 = words2.slice(0, mid).join(" "), l2 = words2.slice(mid).join(" ");
-      const sz = deterministicMath.min(fitSize(l1, 190, 14, 10), fitSize(l2, 190, 14, 10));
-      t2(l1, x, 859, sz, ink, "center");
-      t2(l2, x, 879, sz, ink, "center");
-    });
-    const capoLines = [];
-    if (night && (night.stamp || night.cards.length)) {
-      const parts = night.cards.map((c6) => c6.saved ? `${c6.title} (${t("shop.ledger.cancelled")})` : `${c6.title}${c6.extra && /^\d/.test(c6.extra) ? ` ${c6.extra}` : ""}${c6.coins ? ` ${c6.coins > 0 ? "+" : ""}${c6.coins}` : ""}`);
-      capoLines.push(`${t("capo.ledger")}: ${parts.length ? parts.join(" \xB7 ") : t("capo.ledger.none")}`);
-    }
-    if (night?.stamp) game.spawn({ id: "capo-stamp", texture: paintClubStamp(night.stamp, t(`capo.stamp.${night.stamp}`)), x: 455, y: 304, layer: "world", z: 2, scale: 0.8 });
-    const savedCard2 = night?.cards.find((c6) => c6.saved);
-    const lineTexts = [...capoLines, ...run.lastNotes].slice(0, 3).map((n, i) => t2(n, 110, 903 + i * 21, fitSize(n, 540, 15, 10), i < capoLines.length ? "#2a3a6a" : "#8a2a1a"));
-    let saveFx = false;
-    if (savedCard2 && capoLines.length) {
-      const line = lineTexts[0], full = capoLines[0], part = `${savedCard2.title} (${t("shop.ledger.cancelled")})`;
-      const charW = line.width / deterministicMath.max(1, full.length), from = deterministicMath.max(0, full.indexOf(part));
-      const stamp = game.spawn({ id: "up-save-stamp", texture: paintSaveStamp(gauchitoStamp().toUpperCase()), x: 500, y: 944, layer: "world", z: 3, scale: 0.9, visible: false });
-      saveFx = !run.autopilot;
-      if (saveFx) ledgerSaveFx(
-        { x: 110 + (from + part.length / 2) * charW, y: line.y },
-        110 + (from + part.length) * charW,
-        () => {
-          line.alpha = 0.45;
-        },
-        () => {
-          stamp.visible = true;
-          stamp.scale = 1.4;
-          game.tween.to(stamp, { scale: 0.9 }, { duration: 0.18, ease: "easeOutQuad" });
-        }
-      );
-      else stamp.visible = true;
-    }
-    shopBridge.ctx = null;
-    resetShop();
-    if (shopOpen()) {
-      t2(t("ledger.upgrades"), 110, 995, 22);
-      const shopCtx = { funds: () => run.savings - spend(), pay: (c6) => {
-        run.savings -= c6;
-      }, changed: refresh };
-      shopBridge.ctx = shopCtx;
-      game.ui.button({ anchor: "top-left", x: 50, y: 1020, w: 620, h: 60, text: t("shop.open"), style: "warn", icon: "shop", onClick: () => {
-        if (!gone) openShop(shopCtx);
-      } });
-    }
-    refresh();
-    if (night && (night.note || night.cards.length) && !run.autopilot) {
-      const paras = [
-        ...night.note ? [`${t("capo.from")} ${night.note}`] : [],
-        ...night.cards.flatMap((c6) => c6.saved ? [{ text: `${c6.title.toUpperCase()}: ${c6.text}`, color: "#8c8c8c" }, { text: `\u2605 ${gauchitoLine()}`, color: "#e8c25a" }] : [`${c6.title.toUpperCase()}${c6.coins ? ` (${c6.coins > 0 ? "+" : ""}${c6.coins})` : ""}: ${c6.text}${c6.extra && !/^\d/.test(c6.extra) ? ` ${t("capo.removed", { what: c6.extra })}` : ""}`])
-      ];
-      game.after(saveFx ? SAVE_FX.noteAt : 0.4, () => {
-        if (!gone) showNote({ title: t("capo.title.night"), paras, button: t("capo.ok") });
-      });
-    }
-    const go = () => {
-      if (gone) return;
-      gone = true;
-      shopBridge.ctx = null;
-      run.lastNotes = applyNight(paid);
-      if (run.docked >= DISMISS_LIMIT && !run.infiniteCitations) {
-        run.outcome = "dismissed";
-        game.scenes.go("end");
-        return;
-      }
-      if (run.rentMissed >= EVICT_AFTER) {
-        run.outcome = "evicted";
-        game.scenes.go("end");
-        return;
-      }
-      if (alive().length === 0) {
-        run.outcome = "family";
-        game.scenes.go("end");
-        return;
-      }
-      if (run.day >= DAYS) {
-        run.outcome = "win";
-        game.scenes.go("end");
-        return;
-      }
-      startDay(run.day + 1);
-      game.scenes.go("play");
-    };
-    game.ui.button({ anchor: "bottom", y: -50, h: 96, text: run.day >= DAYS ? t("ledger.finish") : t("ledger.continue"), style: "good", icon: "play", onClick: go });
-    if (run.autopilot) game.after(0.3, go);
-  }
-};
-
 // game/scenes/End.ts
 var End = {
   name: "end",
@@ -47756,21 +47991,22 @@ var End = {
     game.background.color("#1a1410");
     playTheme(MUSIC_LEVEL.end);
     game.spawn({ id: "newspaper", texture: "newspaper", x: W2 / 2, y: 560, layer: "back" });
-    const won = run.outcome === "win";
-    const kind = won ? "win" : run.outcome === "dismissed" ? "dismissed" : run.outcome === "evicted" ? "evicted" : "family";
-    const head = t(`end.head.${kind}`), sub = t(`end.sub.${kind}`);
+    const kind = run.outcome === "trip" ? "trip" : run.outcome === "tv" ? "tv" : run.outcome === "evicted" ? "evicted" : "dismissed";
+    const vars = { club: homeName(), n: run.cuotas, total: CUOTAS };
+    const head = t(`end.head.${kind}`, vars), sub = t(`end.sub.${kind}`, vars);
     const ink = "#1c1812";
-    const mast = t("end.paper");
+    const mast = t("tapa.masthead");
     game.text(mast, W2 / 2, 128, { size: fitSize(mast, 560, 46, 20), font: "serif-bold", color: ink });
-    const edition = t("end.edition", { n: run.day });
+    const edition = t("end.edition", { n: deterministicMath.min(run.day, 8) });
     game.text(edition, W2 / 2, 168, { size: fitSize(edition, 560, 15, 10), font: "mono-bold", color: "#4a4030" });
     const words2 = head.split(" ");
     const half = deterministicMath.ceil(words2.length / 2);
     const l1 = words2.slice(0, half).join(" "), l2 = words2.slice(half).join(" ");
-    const hs = deterministicMath.min(40, deterministicMath.floor(600 / (deterministicMath.max(l1.length, l2.length) * 0.5)));
-    game.text(l1, W2 / 2, 334, { size: hs, font: "serif-bold", color: ink });
-    game.text(l2, W2 / 2, 380, { size: hs, font: "serif-bold", color: ink });
-    game.text(sub, W2 / 2, 422, { size: deterministicMath.min(run.outcome === "evicted" ? 17 : 20, deterministicMath.floor(600 / (sub.length * 0.5))), font: "serif", color: "#3a3226" });
+    const hs = deterministicMath.min(44, deterministicMath.floor(600 / (deterministicMath.max(l1.length, l2.length) * 0.5)));
+    game.text(l1, W2 / 2, 334, { size: hs, font: "serif-bold", color: kind === "trip" ? "#1a5a2a" : ink });
+    game.text(l2, W2 / 2, 380, { size: hs, font: "serif-bold", color: kind === "trip" ? "#1a5a2a" : ink });
+    const subLines = wrapProp(sub, 600);
+    subLines.slice(0, 2).forEach((l, i) => game.text(l, W2 / 2, (subLines.length > 1 ? 412 : 422) + i * 22, { size: deterministicMath.min(18, deterministicMath.floor(600 / (l.length * 0.5))), font: "serif", color: "#3a3226" }));
     const sheet = game.graphics({ id: "sheet", layer: "back" });
     sheet.handle.z = 1;
     sheet.draw((ctx) => {
@@ -47782,25 +48018,24 @@ var End = {
       ctx.lineWidth = 3;
       ctx.strokeRect(40, 442, 640, 436);
     });
-    game.text(t("end.savings", { n: run.savings }), 70, 480, { size: 24, font: "mono-bold", color: ink, align: "left" });
-    game.text(t("end.citations", { n: run.totalCitations }), 70, 516, { size: 24, font: "mono-bold", color: ink, align: "left" });
-    game.text(t("end.days", { n: run.outcome === "win" ? 8 : run.day }), 70, 552, { size: 24, font: "mono-bold", color: ink, align: "left" });
-    MEMBERS.forEach((m, i) => {
-      game.spawn({ id: `portrait-${m}`, texture: `portrait-${m}`, frame: 0, x: 150 + i * 210, y: 680, layer: "world", scale: 0.8 }).setFrame(["healthy", "hungry", "cold", "sick", "lost"].indexOf(familyState(m)));
-      const cap2 = `${memberName(m)}: ${t(`state.${familyState(m)}`)}`;
-      game.text(cap2, 150 + i * 210, 770, { size: fitSize(cap2, 196, 16, 10), font: "mono-bold", color: ink });
-    });
-    const score = t("end.score", { n: won ? run.savings : 0 });
-    game.text(score, W2 / 2, 836, { size: fitSize(score, 600, 24, 12), font: "mono-bold", color: won ? "#1a6a2a" : "#8a1a1a" });
+    const stat = (s, y, color2 = ink) => {
+      game.text(s, 70, y, { size: fitSize(s, 580, 24, 14), font: "mono-bold", color: color2, align: "left" });
+    };
+    stat(t("end.cuotas", { n: run.cuotas, total: CUOTAS }), 486, run.cuotas >= CUOTAS ? "#1a6a2a" : "#8a1a1a");
+    stat(t("end.savings", { n: run.savings }), 524);
+    stat(t("end.citations", { n: run.totalCitations }), 562);
+    stat(t("end.days", { n: run.outcome === "trip" || run.outcome === "tv" ? 8 : run.day }), 600);
+    if (run.day >= CAPO_FROM_DAY) {
+      const id2 = epilogueOf();
+      const title = capoTitle(`epilogue.${id2}`).toUpperCase();
+      game.text(t("capo.title.epilogue", { title }), 70, 664, { size: fitSize(t("capo.title.epilogue", { title }), 580, 20, 12), font: "mono-bold", color: "#2a3a6a", align: "left" });
+      wrapProp(capoLine(`epilogue.${id2}`, 0), 560).slice(0, 7).forEach((l, i) => game.text(l, 70, 698 + i * 24, { size: 17, font: "serif", color: "#3a3226", align: "left" }));
+    }
     const again = () => {
       resetRun(false);
       game.scenes.go("play");
     };
     game.ui.button({ anchor: "center", y: 520, h: 96, text: t("end.again"), style: "good", icon: "restart", onClick: again });
-    if (run.day >= CAPO_FROM_DAY && !run.autopilot) {
-      const id2 = epilogueOf();
-      game.after(0.6, () => showNote({ title: t("capo.title.epilogue", { title: capoTitle(`epilogue.${id2}`).toUpperCase() }), paras: [capoLine(`epilogue.${id2}`, 0)], button: t("capo.ok") }));
-    }
     if (run.autopilot) game.after(0.3, again);
     game.step("end", () => {
       if (game.input.keyPressed("Space") || game.input.keyPressed("Enter")) again();
