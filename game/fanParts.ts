@@ -22,6 +22,18 @@ export const FACE_PARTS: readonly FacePart[] = [
     { id: 'm2', sex: 'M', skinIdx: 2, facialHair: false },
     { id: 'm3', sex: 'M', skinIdx: 0, facialHair: true },
     { id: 'm4', sex: 'M', skinIdx: 0, facialHair: false },
+    { id: 'm5', sex: 'M', skinIdx: 1, facialHair: false },
+    { id: 'm6', sex: 'M', skinIdx: 0, facialHair: true },
+    { id: 'm7', sex: 'M', skinIdx: 1, facialHair: true },
+    { id: 'm8', sex: 'M', skinIdx: 2, facialHair: true },
+    { id: 'm9', sex: 'M', skinIdx: 1, facialHair: false },
+    { id: 'm10', sex: 'M', skinIdx: 1, facialHair: true },
+    { id: 'm11', sex: 'M', skinIdx: 3, facialHair: true },
+    { id: 'm12', sex: 'M', skinIdx: 0, facialHair: false },
+    { id: 'f9', sex: 'F', skinIdx: 1, facialHair: false },
+    { id: 'f10', sex: 'F', skinIdx: 1, facialHair: false },
+    { id: 'f11', sex: 'F', skinIdx: 2, facialHair: false },
+    { id: 'f12', sex: 'F', skinIdx: 0, facialHair: false },
 ];
 
 /** Hair: `fan-hair-<id>.png`. styleIdx is the old Face.style (0 short, 1 long, 2 curls, 3 bald) for the stand-in painter. */
@@ -42,6 +54,10 @@ export const HAIR_PARTS: readonly HairPart[] = [
     { id: 'm2', sex: 'M', styleIdx: 0, bald: false, cap: false, long: false },
     { id: 'm3', sex: 'any', styleIdx: 0, bald: false, cap: true, long: false },
     { id: 'm4', sex: 'M', styleIdx: 0, bald: false, cap: false, long: false },
+    { id: 'm5', sex: 'any', styleIdx: 2, bald: false, cap: false, long: false },
+    { id: 'm6', sex: 'M', styleIdx: 0, bald: false, cap: false, long: false },
+    { id: 'm7', sex: 'any', styleIdx: 0, bald: false, cap: true, long: false },
+    { id: 'm8', sex: 'M', styleIdx: 0, bald: false, cap: false, long: false },
 ];
 
 const ok = (p: { sex: PartSex }, sex: Sex): boolean => p.sex === sex || p.sex === 'any';
