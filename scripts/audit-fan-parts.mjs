@@ -18,8 +18,8 @@ let seed = 0xC0FFEE ^ count;
 const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 0x100000000; };
 
 const fFaces = facesFor('F'), mFaces = facesFor('M'), fHairs = hairsFor('F'), mHairs = hairsFor('M');
-if (fFaces.length !== 9 || fHairs.length !== 12 || mFaces.length !== 7 || mHairs.length !== 8) {
-    console.error(`unexpected pool sizes F ${fFaces.length}x${fHairs.length}, M ${mFaces.length}x${mHairs.length} (want 9x12 and 7x8)`);
+if (fFaces.length !== 13 || fHairs.length !== 14 || mFaces.length !== 15 || mHairs.length !== 12) {
+    console.error(`unexpected pool sizes F ${fFaces.length}x${fHairs.length}, M ${mFaces.length}x${mHairs.length} (want 13x14 and 15x12)`);
     process.exit(2);
 }
 if (fFaces.some((p) => p.facialHair) || fHairs.some((p) => p.bald) || fFaces.some((p) => forbiddenHeads.has(p.id)) || fHairs.some((p) => p.id === '3')) {

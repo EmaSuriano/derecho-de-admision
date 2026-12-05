@@ -869,6 +869,86 @@
         "w": 102,
         "h": 120,
         "cols": 6
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m5",
+        "url": "assets/art/fan/fan-face-m5.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m6",
+        "url": "assets/art/fan/fan-face-m6.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m7",
+        "url": "assets/art/fan/fan-face-m7.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m8",
+        "url": "assets/art/fan/fan-face-m8.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m9",
+        "url": "assets/art/fan/fan-face-m9.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m10",
+        "url": "assets/art/fan/fan-face-m10.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m11",
+        "url": "assets/art/fan/fan-face-m11.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-m12",
+        "url": "assets/art/fan/fan-face-m12.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f9",
+        "url": "assets/art/fan/fan-face-f9.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f10",
+        "url": "assets/art/fan/fan-face-f10.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f11",
+        "url": "assets/art/fan/fan-face-f11.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-face-f12",
+        "url": "assets/art/fan/fan-face-f12.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-m5",
+        "url": "assets/art/fan/fan-hair-m5.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-m6",
+        "url": "assets/art/fan/fan-hair-m6.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-m7",
+        "url": "assets/art/fan/fan-hair-m7.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-fan-hair-m8",
+        "url": "assets/art/fan/fan-hair-m8.png"
       }
     ]
   }

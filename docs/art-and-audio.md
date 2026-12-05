@@ -44,8 +44,8 @@ Stamp spots (`STAMP_SPOT`): the DNI's empty corner for every fan (difficulty ram
 Composite parts in `game/assets/art/fan/` (and the matching `art-sets/*/art/fan/`):
 
 - Bodies: `fan-body-home.png`, `fan-body-rival.png`, `fan-body-vip.png`, `fan-body-press.png`
-- Faces: `fan-face-m1`–`m4`, `fan-face-f1`–`f8`, plus older `fan-face-1`–`4`
-- Hair: `fan-hair-m1`–`m4`, `fan-hair-f1`–`f8`, plus older `fan-hair-1`–`4`
+- Faces: `fan-face-m1`–`m12`, `fan-face-f1`–`f12`, plus older `fan-face-1`–`4`
+- Hair: `fan-hair-m1`–`m8`, `fan-hair-f1`–`f8`, plus older `fan-hair-1`–`4`
 - `parts.json` describes canvas, draw order and part rules (`game/fanParts.ts`, `scripts/audit-fan-parts.mjs`)
 
 Shirt patterns are **code**, not extra PNGs: `game/kits.ts` (`solid`, `stripes`, `sash`, `band`, `vee`, `halves`). About one home fan in five wears a plain shirt in the club colour so the queue does not look cloned.
