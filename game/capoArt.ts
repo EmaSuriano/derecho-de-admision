@@ -4,7 +4,7 @@
 // ART HOOK: when the Artist delivers `tell-<id>` overlays (300x320, same frame as the fan body) and `qtell-<id>` (60x110,
 // one per queue frame), drawTell() blits them instead of drawing (see blit below), with no other change.
 import { game } from './engine.js';
-import { blit } from './artsrc.js';
+import { blit, blitRecolored } from './artsrc.js';
 import { clubOf } from './days.js';
 import { fanExtras, type Ctx } from './papers.js';
 import { muchachoOf } from './capo.js';
@@ -31,7 +31,9 @@ function drawTell(ctx: Ctx, fan: Fan): void
     const m = muchachoOf(fan);
     if (!m) return;
     ctx.imageSmoothingEnabled = false;
-    if (blit(ctx, `tell-${m.id}`, 0, 0, 300, 320)) { if (m.flare) flare(ctx, 204, 128); return; }   // the Artist's overlay, when it exists
+    // the Artist's overlay, when it exists (El Tano's scarf is drawn in the club's colour: its red marker pixels are recoloured)
+    const drawn = m.id === 'el-tano' ? blitRecolored(ctx, 'tell-el-tano', 0, 0, clubOf('home').a) : blit(ctx, `tell-${m.id}`, 0, 0, 300, 320);
+    if (drawn) { if (m.flare && !blit(ctx, 'tell-flare', 0, 0, 300, 320)) flare(ctx, 204, 128); return; }
     const home = clubOf('home');
     switch (m.id) {
         case 'el-tano': {   // a barra scarf in the club's colours, a tight double knot at his left shoulder (our right)
@@ -92,12 +94,12 @@ export function queueTell(id: MuchachoId, frame: number, derby: boolean): string
     const home = clubOf('home');
     game.paint(key, 60, 110, ctx => {
         ctx.imageSmoothingEnabled = false;
-        if (blit(ctx, `qtell-${id}`, 0, 0, 60, 110)) { /* the Artist's version */ }
+        if (id === 'el-tano' ? blitRecolored(ctx, `qtell-el-tano-${frame % 4}`, 0, 0, home.a) : blit(ctx, `qtell-${id}-${frame % 4}`, 0, 0, 60, 110)) { /* the Artist's version */ }
         else if (id === 'el-tano') { rect(ctx, home.b, hd.x - 9, hd.neck - 3, 18, 5); rect(ctx, home.b, hd.x + 5, hd.neck, 4, 12); rect(ctx, home.a, hd.x + 1, hd.neck, 4, 10); }
         else if (id === 'chueco') { rect(ctx, '#26262a', hd.x - 8, hd.top - 1, 16, 6); rect(ctx, '#3a3a40', hd.x - 13, hd.top + 3, 7, 3); }
         else if (id === 'la-pulga') { rect(ctx, '#f1c9a5', hd.x - 5, hd.neck - 5, 10, 6); rect(ctx, '#1c2a6a', hd.x - 3, hd.neck - 4, 6, 4); }
         else { rect(ctx, '#f4f0e0', hd.x + 10, hd.neck + 12, 10, 7); rect(ctx, '#c8b890', hd.x + 10, hd.neck + 12, 10, 2); }
-        if (derby) { rect(ctx, '#1a1010', hd.x + 11, hd.neck - 11, 7, 23); rect(ctx, '#e02020', hd.x + 12, hd.neck - 10, 5, 21); rect(ctx, '#ffd040', hd.x + 10, hd.neck - 17, 9, 7); rect(ctx, '#ff7a20', hd.x + 7, hd.neck - 22, 4, 4); rect(ctx, '#ffe080', hd.x + 17, hd.neck - 24, 3, 3); }
+        if (derby && !blit(ctx, `qflare-${frame % 4}`, 0, 0, 60, 110)) { rect(ctx, '#1a1010', hd.x + 11, hd.neck - 11, 7, 23); rect(ctx, '#e02020', hd.x + 12, hd.neck - 10, 5, 21); rect(ctx, '#ffd040', hd.x + 10, hd.neck - 17, 9, 7); rect(ctx, '#ff7a20', hd.x + 7, hd.neck - 22, 4, 4); rect(ctx, '#ffe080', hd.x + 17, hd.neck - 24, 3, 3); }
     });
     return key;
 }

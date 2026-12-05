@@ -15,6 +15,8 @@ export const SOURCES = [
     'fan/fan-face-1', 'fan/fan-face-2', 'fan/fan-face-3', 'fan/fan-face-4',
     'fan/fan-hair-1', 'fan/fan-hair-2', 'fan/fan-hair-3', 'fan/fan-hair-4',
     ...NEW_PART_SOURCES,
+    // the muchachos' and El Turco's tell overlays (capoArt.ts)
+    'fan/qflare-0', 'fan/qflare-1', 'fan/qflare-2', 'fan/qflare-3', 'fan/qtell-chueco-0', 'fan/qtell-chueco-1', 'fan/qtell-chueco-2', 'fan/qtell-chueco-3', 'fan/qtell-el-tano-0', 'fan/qtell-el-tano-1', 'fan/qtell-el-tano-2', 'fan/qtell-el-tano-3', 'fan/qtell-gordo-mario-0', 'fan/qtell-gordo-mario-1', 'fan/qtell-gordo-mario-2', 'fan/qtell-gordo-mario-3', 'fan/qtell-la-pulga-0', 'fan/qtell-la-pulga-1', 'fan/qtell-la-pulga-2', 'fan/qtell-la-pulga-3', 'fan/tell-chueco', 'fan/tell-el-tano', 'fan/tell-flare', 'fan/tell-gordo-mario', 'fan/tell-la-pulga', 'fan/tell-turco',
     // the stadium through the window, again as a source: the booth repaints it with the home club's crest on the stand and its name on a banner
     'view-sunny', 'view-dusk', 'view-rain', 'queue-fan',
     // the real club crests (assets.json lists them only when REAL_CLUBS is on, see art-sets/switch.mjs): every club in clubs.ts

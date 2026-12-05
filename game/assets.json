@@ -915,6 +915,136 @@
         "kind": "binary",
         "key": "src-fan-hair-m8",
         "url": "assets/art/fan/fan-hair-m8.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qflare-0",
+        "url": "assets/art/fan/qflare-0.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qflare-1",
+        "url": "assets/art/fan/qflare-1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qflare-2",
+        "url": "assets/art/fan/qflare-2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qflare-3",
+        "url": "assets/art/fan/qflare-3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-chueco-0",
+        "url": "assets/art/fan/qtell-chueco-0.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-chueco-1",
+        "url": "assets/art/fan/qtell-chueco-1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-chueco-2",
+        "url": "assets/art/fan/qtell-chueco-2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-chueco-3",
+        "url": "assets/art/fan/qtell-chueco-3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-el-tano-0",
+        "url": "assets/art/fan/qtell-el-tano-0.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-el-tano-1",
+        "url": "assets/art/fan/qtell-el-tano-1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-el-tano-2",
+        "url": "assets/art/fan/qtell-el-tano-2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-el-tano-3",
+        "url": "assets/art/fan/qtell-el-tano-3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-gordo-mario-0",
+        "url": "assets/art/fan/qtell-gordo-mario-0.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-gordo-mario-1",
+        "url": "assets/art/fan/qtell-gordo-mario-1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-gordo-mario-2",
+        "url": "assets/art/fan/qtell-gordo-mario-2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-gordo-mario-3",
+        "url": "assets/art/fan/qtell-gordo-mario-3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-la-pulga-0",
+        "url": "assets/art/fan/qtell-la-pulga-0.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-la-pulga-1",
+        "url": "assets/art/fan/qtell-la-pulga-1.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-la-pulga-2",
+        "url": "assets/art/fan/qtell-la-pulga-2.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-qtell-la-pulga-3",
+        "url": "assets/art/fan/qtell-la-pulga-3.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-tell-chueco",
+        "url": "assets/art/fan/tell-chueco.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-tell-el-tano",
+        "url": "assets/art/fan/tell-el-tano.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-tell-flare",
+        "url": "assets/art/fan/tell-flare.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-tell-gordo-mario",
+        "url": "assets/art/fan/tell-gordo-mario.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-tell-la-pulga",
+        "url": "assets/art/fan/tell-la-pulga.png"
+      },
+      {
+        "kind": "binary",
+        "key": "src-tell-turco",
+        "url": "assets/art/fan/tell-turco.png"
       }
     ]
   }
