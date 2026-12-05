@@ -4,6 +4,7 @@ import { BAN_FROM_DAY, CLUBS, dayInfo, formatHudDate, ruleShort, ruleText, tabTi
 import { fitSize, radioTerrace, t, terraceLine, tl, type TerraceKind } from '../i18n.js';
 import { MUSIC_LEVEL, playBoothMusic, endBoothMusic, setMusicLevel } from '../sounds.js';
 import { answer, makeFan, type DocKind, type Fan } from '../fans.js';
+import { commitShown } from '../fanVariety.js';
 import { paintQueue, paintView, BOOK_SIZE, BUBBLE_SIZE, QUEUE_BUBBLE_SIZE, DOC_SIZE, FIELDS, FAN_SIZE, STAMP_SPOT, type DocLook, type StampKind, TAB_H, TAB_W, layoutRules, paintBook, paintBubble,
     paintDoc, paintFan, paintSlip, wrap, type Rect } from '../papers.js';
 import { BRIBE_PAY, CITATION_DOCK, DISMISS_LIMIT, FREE_WARNINGS, PAY_PER_EXTRA_DOC, PAY_PER_FAN, RUSH_BONUS, has, net, run, type FanType } from '../run.js';
@@ -362,6 +363,7 @@ export const Play = {
             // El capo: a muchacho (or a fan a consequence planted) takes this place in the line, unless a debug control or the tutorial chose the fan
             const planted = s.tut < 0 && (capo.forceNext || (!type && !run.nextFan && wantFlawed === undefined && wantKind === undefined)) ? capoFan(day) : null;
             const fan = planted ?? makeFan(day, type ?? run.nextFan, wantFlawed, wantKind);
+            commitShown(fan);   // remembered by the smart random (fanVariety.ts): no repeat of this face or name for a while
             capo.today.arrivals++;   // El Turco's muchachos take numbered places in the line
             run.nextFan = null;
             pairCaught = false;
