@@ -83,3 +83,28 @@ export function showNotes(specs: NoteSpec[], done?: () => void): void
     if (!first) { done?.(); return; }
     showNote({ ...first, onClose: () => { first.onClose?.(); showNotes(rest, done); } });
 }
+
+/** A choice on paper (the deny reason picker): a title, one button per option, and the booth waits while it is up. Returns the close function. */
+export function showChoice(spec: { title: string; options: { text: string; onPick: () => void }[]; onClose?: () => void }): () => void
+{
+    const W = game.screen.width, H = game.screen.height;
+    open++;
+    const dim = game.ui.panel({ anchor: 'center', w: W, h: H, safeArea: false, style: { fill: '#000000b0', radius: 0, border: 0, bevel: 0, gloss: 0, shadow: 0 } });
+    const rowH = Math.max(40, Math.min(56, Math.floor((H - 200 - TITLE_H - PAD * 2) / Math.max(1, spec.options.length)) - 6));
+    const h = Math.min(H - 80, TITLE_H + PAD * 2 + spec.options.length * (rowH + 6) + 8);
+    const win = game.ui.window({ anchor: 'center', w: W_NOTE, h, title: spec.title, titleHeight: TITLE_H, layout: { padding: PAD, gap: 6, align: 'stretch' } });
+    let closed = false;
+    const close = (): void => {
+        if (closed) return;
+        closed = true; open = Math.max(0, open - 1);
+        closers.splice(closers.indexOf(close), 1);
+        win.kill(); dim.kill();
+        spec.onClose?.();
+    };
+    closers.push(close);
+    for (const o of spec.options) game.ui.button({ parent: win, h: rowH, text: o.text, style: 'flat', onClick: () => { game.sound.play('paper'); close(); o.onPick(); } });
+    win.ui.relayout();
+    game.ui.modal(win);
+    game.sound.play('paper');
+    return close;
+}

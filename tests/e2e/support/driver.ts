@@ -275,7 +275,7 @@ export class Driver {
     return s.shift!;
   }
   /** The real player path for one fan: papers onto the desk, the stamp pad, then slide them back to the tray. */
-  async stampByHand(which: 'approve' | 'deny'): Promise<void> {
+  async stampByHand(which: 'approve' | 'deny', reason = 'auto'): Promise<void> {
     for (const d of await this.docs()) if (!d.onDesk) await this.tap(d.x, d.y);   // a tap on a paper on the tray slides it onto the desk
     // a fan with no ticket: the printer drops the rejection notice once the papers are on the desk; it goes on the desk too
     await this.advance(0.6);
@@ -283,6 +283,8 @@ export class Driver {
     // the stamp pads sit at the bottom corners of the desk (game/desk/layout.ts STAMP_POS)
     await this.tap(which === 'approve' ? 110 : 610, 1182);
     await this.until(`${which} stamp lands`, st => st.shift?.stamp === (which === 'approve' ? 'approved' : 'denied'), { within: 5, step: 0.1 });
+    // from day 6 a deny opens the reason picker: name the fan's real reason (the reason spec taps the picker itself)
+    if (which === 'deny' && (await this.state()).day >= 6) await this.cheat(`reason ${reason}`);
     await this.tapTray();   // tap the tray (game/desk/layout.ts TRAY, desk E): the papers slide back and the fan is judged
   }
   /** Tap an empty place on the pass tray (papers land on random tray places, so a fixed point may hold a paper). */

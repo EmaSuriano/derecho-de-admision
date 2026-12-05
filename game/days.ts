@@ -134,13 +134,40 @@ export type DayInfo = {
     derby: boolean;      // the finale: the longest rush
     derbyKind: 'clasico' | 'caliente' | null;   // what the derby is called on the fixture card (day 8 only)
     sharedGround: boolean;   // day 8 only: the rival plays at your ground too, so their fans' tickets look home-valid
+    lateRate: number;    // chance a fan hands one paper a few seconds late, after rummaging (fans.ts makeFan)
+    decoyRate: number;   // chance a clean fan carries an edge-valid paper (expires today, dose on the cut-off...): fans.ts DECOYS
+    faintRate: number;   // chance one date field on a fan's papers is printed faint, clean or flawed alike (from day 6)
 };
+
+// ---------------------------------------------------------------- conditional papers (difficulty ramp, 5 Dec 2026)
+/** From this day the membership pass is asked only of fans in these sections; ESTE and OESTE need none. */
+export const MEMBER_SECTORS_FROM = 4;
+export const MEMBER_SECTIONS = ['NORTE', 'SUR'];
+/** From this day the vaccination card is asked only of fans aged VAX_AGE or more (read the DNI birth date). */
+export const VAX_AGE_FROM = 6;
+export const VAX_AGE = 50;
+/** From this day a deny needs a reason: the rule the fan broke, picked from today's rules (Ema, 5 Dec 2026). */
+export const REASON_FROM_DAY = 6;
+/** From this day the player can ask a fan for a paper: a rule in the book, then the empty pass tray. */
+export const ASK_FROM_DAY = 5;
+/** The day's late-paper rate: none on days 1-2, then a little more each day (docs/design/rules-and-documents.md). */
+const LATE_RATE = [0, 0, 0.10, 0.15, 0.20, 0.25, 0.30, 0.30];
+/** The first day with edge-valid clean fans; from it the rulebook says accents and an expiry date of today are fine. */
+export const DECOYS_FROM = 3;
+/** Edge-valid clean fans by day (difficulty ramp): a blind deny loses coins. */
+const DECOY_RATE = [0, 0, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35];
+/** One faint date field by day, from day 6: the same share for clean and flawed fans, so faint ink is no tell. */
+const FAINT_RATE = [0, 0, 0, 0, 0, 0.25, 0.30, 0.35];
+/** The birth date (day number) on or before which a fan is VAX_AGE or older on `today`. */
+export const ageCutoff = (today: number, age = VAX_AGE): number => today - age * 365;
 
 const opponentId = (d: number): string => (FIXTURES[d - 1] ?? FICTION_FIXTURES[d - 1]);
 
 const GATES = [['A', 'B', 'C', 'D'], ['A', 'C'], ['B', 'C'], ['A', 'B'], ['C', 'D'], ['A', 'D'], ['B', 'D'], ['A', 'C']];
 
 export const ALL_GATES = ['A', 'B', 'C', 'D'];
+/** The gates open on day n (1-8). */
+export const gatesOn = (n: number): string[] => GATES[Math.max(1, Math.min(8, n)) - 1];
 export const ALL_SECTIONS = ['NORTE', 'SUR', 'ESTE', 'OESTE'];
 export const FIRST_DAY = date(2026, 3, 7);
 export const DAY_GAP = 4;
@@ -168,6 +195,9 @@ export function dayInfo(n: number): DayInfo
         derby: d === 8,
         derbyKind: d === 8 && REAL_CLUBS ? rivalOf(homeNow.slug).kind : null,
         sharedGround: d === 8 && REAL_CLUBS && sharesGround(clubData(homeNow.slug), clubData(rivalOf(homeNow.slug).slug)),
+        lateRate: LATE_RATE[d - 1],
+        decoyRate: DECOY_RATE[d - 1],
+        faintRate: FAINT_RATE[d - 1],
     };
 }
 
@@ -182,9 +212,15 @@ export function ruleText(key: RuleKey, day: DayInfo, lists: DayLists): string
         case 'ticket-date': return t('rule.ticket-date', { date: formatDate(day.today) });
         case 'gates': return t('rule.gates', { gates: day.gates.join(', ') });
         case 'rival-ban': return t('rule.rival-ban', { opp, colors });
-        case 'vax': return t('rule.vax', { date: formatDate(day.today - 365) });
+        case 'vax': return day.n >= VAX_AGE_FROM
+            ? t('rule.vax.age', { date: formatDate(day.today - 365), age: VAX_AGE, born: formatDate(ageCutoff(day.today)) })
+            : t('rule.vax', { date: formatDate(day.today - 365) });
+        case 'member': return day.n >= MEMBER_SECTORS_FROM ? t('rule.member.sections', { sections: MEMBER_SECTIONS.join(', ') }) : t('rule.member');
         case 'guest-list': return t('rule.guest-list', { list: lists.guests.join(', ') });
         case 'press-list': return t('rule.press-list', { list: lists.press.join(', ') });
+        // from day 3 some clean fans sit right on the line (fans.ts DECOYS): the book spells the edge out
+        case 'names': return day.n >= DECOYS_FROM ? `${tk('rule.names')} ${t('rule.names.accents')}` : tk('rule.names');
+        case 'id-expiry': return day.n >= DECOYS_FROM ? `${tk('rule.id-expiry')} ${t('rule.id-expiry.today')}` : tk('rule.id-expiry');
         default: return tk(`rule.${key}`);
     }
 }
