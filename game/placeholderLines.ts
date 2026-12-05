@@ -45,8 +45,59 @@ export const PLACEHOLDER_LISTS = {
             '¿Siempre es tan lento esto? Tomá, tomá.',
         ],
     ],
+    // Conditional and late papers (PR 2). A fan rummages and hands one paper a few seconds late (Play.ts handLate).
+    'late.found': [
+        [
+            'Wait, wait, here is the other one.',
+            'Ah, it was in my back pocket. Here.',
+            'Sorry, this one too.',
+            'Hold on... found it. Here.',
+        ],
+        [
+            'Pará, pará, acá está el otro.',
+            'Ah, estaba en el bolsillo de atrás. Tomá.',
+            'Perdón, este también.',
+            'Esperá... acá está. Tomá.',
+        ],
+    ],
+    // The player asks for a paper the fan does not hand over: the same pool for a fan who is exempt by today's rules and
+    // for a fan who should have it and has not, so only the rulebook decides (docs/design/rules-and-documents.md).
+    'ask.none': [
+        [
+            'That one is not for me.',
+            'I don\'t need that one, do I?',
+            'Not for me, boss.',
+        ],
+        [
+            'No me corresponde.',
+            'Ese no me corresponde, ¿no?',
+            'No me corresponde, jefe.',
+        ],
+    ],
+    // The player asks for a paper that is already on the tray or the desk.
+    'ask.given': [
+        [
+            'I already gave it to you.',
+            'It is right there, boss.',
+        ],
+        [
+            'Ya te lo di.',
+            'Está ahí, jefe.',
+        ],
+    ],
 } as const satisfies Record<string, readonly [readonly string[], readonly string[]]>;
 
 /** Placeholder single lines (spread into `T` in i18n.ts). */
 export const PLACEHOLDER_T = {
+    // Conditional papers (PR 2): the rule text in the book and the morning briefing from the day it narrows.
+    'rule.member.sections': ['Fans in the {sections} stands need a CLUB MEMBERSHIP PASS: renewal date not passed, CELESTE crest. Other stands need none.',
+        'Los hinchas de las tribunas {sections} necesitan el CARNET DE SOCIO: cuota al día y escudo de CELESTE. Las demás tribunas no.'],
+    'rule.vax.age': ['Fans aged {age} or more (born on or before {born}) need a VACCINATION CARD with a dose on or after {date}. Younger fans need none.',
+        'Los hinchas de {age} años o más (nacidos hasta el {born}) necesitan el CARNET DE VACUNACIÓN con una dosis desde el {date}. Los más jóvenes no.'],
+    'brief.late': ['Some fans find a paper late in their pockets: it may still turn up after a few seconds.',
+        'Algunos hinchas encuentran un papel tarde en el bolsillo: puede aparecer a los pocos segundos.'],
+    'brief.ask': ['Missing a paper? Tap the rule in the book, then the empty pass tray, to ask for it.',
+        '¿Falta un papel? Tocá la regla en el libro y después la bandeja vacía para pedirlo.'],
+    'brief.changed': ['Changed today', 'Cambia hoy'],
+    'hint.ask': ['To ask for a paper: tap its rule in the book, then the empty tray', 'Para pedir un papel: tocá su regla en el libro y después la bandeja vacía'],
 } as const satisfies Record<string, readonly [string, string]>;

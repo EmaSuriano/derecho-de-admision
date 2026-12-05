@@ -52,3 +52,93 @@ test.describe('hiding the tells', () => {
     expect(s2.today).toMatchObject({ correct: 2, wrong: 0, correctDenials: 1 });
   });
 });
+
+test.describe('conditional and late papers, asking for a paper', () => {
+  test('member pass only for NORTE/SUR from day 4, vax card only from age 50 from day 6, late papers by day', async ({ game }) => {
+    const out = await game.cheat('audit-papers 300');
+    console.log(out);
+    expect(out).toMatch(/^papers bad 0 /);
+    const day = (n: number) => new RegExp(`d${n} late (\\d+)% \\(flawed (\\d+), on flaw (\\d+)\\) exempt member (\\d+)% vax (\\d+)%`).exec(out)!.slice(1).map(Number);
+    const [late1, , , m1, v1] = day(1), [late2] = day(2);
+    expect([late1, late2, m1, v1]).toEqual([0, 0, 0, 0]);
+    const [late3, flawed3, , m3, v3] = day(3);
+    expect(late3).toBeGreaterThan(4); expect(late3).toBeLessThan(18);
+    expect(flawed3, 'day 3 late papers come from clean fans only').toBe(0);
+    expect([m3, v3]).toEqual([0, 0]);
+    const [, , , m4, v4] = day(4);
+    expect(m4, 'about half the general fans sit in ESTE/OESTE').toBeGreaterThan(20);
+    expect(v4).toBe(0);
+    const [, , , , v6] = day(6);
+    expect(v6, 'most fans are under 50').toBeGreaterThan(40);
+    const [late7] = day(7);
+    expect(late7).toBeGreaterThan(18);   // and from day 7 a flawed fan's late paper is the flawed one (counted in bad)
+  });
+
+  test('a late paper turns up on its own after a few seconds', async ({ game }) => {
+    await game.startDay('boca', 4);
+    await game.cheat('late-paper ticket');
+    const s = await game.fanAtWindow('home', 'valid');
+    const fan = (await game.state()).shift!.fan as unknown as { docList: string; late: string };
+    expect(fan.late).toBe('ticket');
+    expect((await game.docs()).map(d => d.kind)).not.toContain('ticket');
+    expect((await game.docs()).length).toBe(fan.docList.split(',').length - 1);
+    await game.advance(4.2);   // three seconds of rummaging, and up to one more
+    expect((await game.docs()).map(d => d.kind)).toContain('ticket');
+    expect(s.phase).toBe('inspect');
+    await game.stampByHand('approve');
+    const after = await game.untilFanGone();
+    expect(after.today).toMatchObject({ correct: 1, wrong: 0 });
+  });
+
+  test('from day 5 a rule then the empty tray asks for the paper: a late one comes at once', async ({ game }) => {
+    await game.startDay('boca', 5);
+    await game.cheat('late-paper ticket');
+    await game.fanAtWindow('home', 'valid');
+    for (const d of await game.docs()) if (!d.onDesk) await game.tap(d.x, d.y);   // every paper onto the desk: the tray is empty
+    const at = (await game.cheat('rule-at basic-docs')).split(',').map(Number);
+    expect(at.length).toBe(2);
+    await game.tap(at[0], at[1]);   // the rule in the book
+    expect((await game.shift() as any).selected).toBe('rule:basic-docs');
+    await game.tap(160, 612);       // the empty pass tray, left of the open book
+    await game.advance(0.4);
+    const sh = await game.shift() as any;
+    expect((await game.docs()).map(d => d.kind)).toContain('ticket');
+    expect(sh.lateLeft).toBe(0);
+    expect(sh.selected).toBeNull();
+  });
+
+  test('"no me corresponde" for an exempt fan and for a fan missing a required paper alike', async ({ game }) => {
+    await game.startDay('boca', 6);
+    // a young fan: today's rule does not ask them for the vaccination card
+    let exempt = false;
+    for (let i = 0; i < 12 && !exempt; i++) {
+      await game.cheat('late-paper none');
+      await game.fanAtWindow('home', 'valid');
+      const fan = (await game.state()).shift!.fan as any;
+      if (String(fan.exempt).includes('vax')) {
+        exempt = true;
+        expect(await game.cheat('ask-paper vax')).toBe('ask vax: none');
+        const line = await game.cheat('last-bubble');
+        expect(line).toMatch(/\|fits\|/);
+      }
+      await game.stampByHand('approve');
+      await game.untilFanGone();
+    }
+    expect(exempt, 'met a fan under 50 in 12 tries').toBe(true);
+    // a fan 50 or older who should carry it and does not
+    await game.cheat('late-paper none');
+    await game.fanAtWindow('home', 'no-vax');
+    expect(await game.cheat('ask-paper vax')).toBe('ask vax: none');
+    expect(await game.cheat('ask-paper id')).toBe('ask id: given');
+    await game.stampByHand('deny');
+    const s = await game.untilFanGone();
+    expect(s.today.wrong).toBe(0);
+  });
+
+  test('before day 5 the empty tray does not ask', async ({ game }) => {
+    await game.startDay('boca', 4);
+    await game.cheat('late-paper ticket');
+    await game.fanAtWindow('home', 'valid');
+    expect(await game.cheat('ask-paper ticket')).toBe('ask ticket: cannot ask');
+  });
+});
