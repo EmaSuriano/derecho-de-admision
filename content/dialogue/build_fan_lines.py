@@ -490,18 +490,18 @@ hello_rival = [
 ]
 
 hello_vip = [
-    L("Me esperan. No me hagas esperar.",
-      "They're expecting me. Don't keep me waiting."),
-    L("Me invitó el presidente en persona.",
-      "The president invited me personally."),
-    L("Soy palco, flaco, no me mezcles con la cola de la popular.",
-      "I'm boxed seats, pal. Don't lump me in with the terrace queue."),
-    L("Tengo el pase de oro, mirá el nombre y abrime, dale.",
-      "I've got the gold pass. Look at the name and open up, c'mon."),
-    L("El cóctel empieza ahora, si me atrasás me vas a quedar mal con todo el palco.",
-      "The reception's starting now. If you hold me up, you'll look bad in front of the whole box."),
-    L("Buenas, acá el pase, no hace falta entrada, como ya sabés.",
-      "Afternoon, here's the pass. No ticket needed, as you already know."),
+    L("Hace treinta años que vengo a esta tribuna, jefe. Acá tenés.",
+      "Thirty years in this stand, boss. Here you go."),
+    L("Me traía mi viejo cuando era pibe. Después seguí viniendo yo.",
+      "My old man used to bring me when I was a kid. I just never stopped coming."),
+    L("Buenas. Esta popular me vio crecer, no te voy a entretener.",
+      "Afternoon. This terrace watched me grow up. I won't keep you."),
+    L("Che, qué épocas. Yo ya estaba acá cuando la tribuna era de madera.",
+      "Those were the days, eh? I was already here when this stand was still made of wood."),
+    L("Soy de los que vienen igual, llueva o haga un frío de locos. Tomá.",
+      "I'm one of those who show up rain or freezing cold. Here."),
+    L("Buenas, jefe. Toda una vida en esta popular. Dale, que quiero entrar a cantar.",
+      "Afternoon, boss. I've been in this stand all my life. C'mon, I want to get in and sing."),
 ]
 
 hello_press = [

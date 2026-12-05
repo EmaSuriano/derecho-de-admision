@@ -67,7 +67,7 @@ const T = {
     'day.3': ['Away Ban Begins', 'Arranca la veda visitante'],
     'day.4': ['Cup Quarterfinal', 'Cuartos de final de Copa'],
     'day.5': ['Rival Club Night', 'Noche de club rival'],
-    'day.6': ['VIP Showcase', 'Noche de palcos VIP'],
+    'day.6': ['Press Night', 'Noche de prensa'],
     'day.7': ['Semifinal Clash', 'Semifinal'],
     'day.8': ['The Derby Final', 'El clásico final'],
     // clubs' colours (in the rules and on the fixture card)
@@ -290,7 +290,7 @@ const T = {
     'confess.member-old': ['I meant to renew. Money is tight.', 'Lo iba a renovar. Está todo muy caro.'],
     'confess.member-crest': ['A member is a member, no?', '¿Un socio es un socio, no?'],
     'confess.no-member': ["Membership? I've been coming for years!", '¿Carnet de socio? ¡Hace años que vengo!'],
-    'confess.unlisted': ['Not on the list? Do you know who I am?', '¿No estoy en la lista? ¿Sabés quién soy yo?'],
+    'confess.unlisted': ['Not on the list? I\'ve been a member since I could walk...', '¿No estoy en la lista? Si soy socio desde que tengo uso de razón...'],
     'confess.press-outlet': ['We are a small outlet. Very independent.', 'Somos un medio chico. Muy independiente.'],
     'confess.press-date': ['An old credential... it worked last time.', 'Una credencial vieja... la otra vez me sirvió.'],
     'confess.city': ['Forged? It cost me a lot of money!', '¿Trucho? ¡Me salió un montón de plata!'],

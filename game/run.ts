@@ -50,6 +50,8 @@ export type Run = {
     docked: number;
     today: Today;
     lists: DayLists;
+    vitalicio: { name: string; number: string }[];   // the run's Vitalicio list (lifetime members and their numbers): it only grows
+    vitalicioDay: number;       // the last day the list was grown for
     club: string;               // the club the player supports (clubs.ts slug); it is the home club at the gate
     fixtures: string[];         // the club ids of the eight home fixtures (days 1-7 draw, day 8 the derby)
     tutorial: boolean;          // this day starts with the guided first shift
@@ -78,7 +80,9 @@ const fresh = (): Run => ({
     totalCitations: 0,
     docked: 0,
     today: newToday(),
-    lists: { guests: [], press: [] },
+    lists: { guests: [], vitalicio: [], press: [] },
+    vitalicio: [],
+    vitalicioDay: 0,
     club: homeNow.slug,
     fixtures: [],
     tutorial: false,
@@ -124,21 +128,49 @@ export function resetRun(tutorial: boolean, club?: string): void
     startDay(1);
 }
 
+/** The club's lifetime members (socios vitalicios): the names a Vitalicio card can carry. More than the list ever holds, so an unlisted card can use a real-looking name. */
 export const VIP_SEX: Record<string, 'M' | 'F'> = {
     'Ruben Castillo': 'M', 'Ines Bianchi': 'F', 'Carlos Ferro': 'M', 'Delfina Ortiz': 'F', 'Mauro Paz': 'M',
     'Elena Vidal': 'F', 'Tomas Quiroga': 'M', 'Lara Montes': 'F', 'Victor Sanz': 'M', 'Pilar Rey': 'F',
+    'Hugo Benitez': 'M', 'Norma Acosta': 'F', 'Raul Gimenez': 'M', 'Silvia Rojas': 'F', 'Oscar Medina': 'M',
+    'Beatriz Sosa': 'F', 'Alberto Luna': 'M', 'Graciela Ponce': 'F',
 };
 export const VIP_NAMES = Object.keys(VIP_SEX);
 export const OUTLETS = ['EL TABLÓN', 'TYC RADIO', 'LA PELOTA', 'GOL TV', 'RADIO CANCHA', 'EL GRAFICO'];
+
+// ---------------------------------------------------------------- the Vitalicio list (Ema, 5 Dec 2026)
+/** The first day Vitalicio cards come to the window (the VITALICIO tab), with VITALICIO_START names on the list. */
+export const VITALICIO_FROM = 5;
+export const VITALICIO_START = 4;
+/** A lifetime member's number, as the list and the card print it. */
+export const vitalicioNumber = (): string => String(game.rng.int(1000, 9999));
+/**
+ * The run's Vitalicio list, grown up to day n: VITALICIO_START names on its first day, then 1-2 more each match day.
+ * It is the run's, not the day's: a name stays on it. Days skipped by a debug jump are grown in turn, so day 7 always has 6-8 names.
+ */
+export function growVitalicio(n: number): void
+{
+    while (run.vitalicioDay < n) {
+        const d = ++run.vitalicioDay;
+        if (d < VITALICIO_FROM) continue;
+        const add = d === VITALICIO_FROM ? VITALICIO_START : game.rng.int(1, 2);
+        const free = game.rng.shuffle(VIP_NAMES.filter(name => !run.vitalicio.some(v => v.name === name)));
+        for (const name of free.slice(0, add)) {
+            let number = vitalicioNumber();
+            while (run.vitalicio.some(v => v.number === number)) number = vitalicioNumber();
+            run.vitalicio.push({ name, number });
+        }
+    }
+}
 
 /** The morning of match day n: the tally starts at nothing and the day's lists are drawn up. */
 export function startDay(n: number): void
 {
     run.day = n;
     run.today = newToday();
-    const guests = game.rng.shuffle([...VIP_NAMES]).slice(0, 5);
+    growVitalicio(n);
     const press = game.rng.shuffle([...OUTLETS]).slice(0, 3);
-    run.lists = { guests, press };
+    run.lists = { guests: run.vitalicio.map(v => v.name), vitalicio: run.vitalicio.map(v => ({ ...v })), press };
     void dayInfo(n);
     capoStartDay(n);   // El Turco's request for the day, and what last night's consequences set up
     if (run.chantOrder.length) setChantOrder(run.chantOrder);

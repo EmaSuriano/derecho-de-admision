@@ -1,8 +1,8 @@
 // The fans at the window and their papers: each fan's papers are all valid, or carry one planted flaw.
 import { game } from './engine.js';
-import { ALL_GATES, ALL_SECTIONS, BAN_FROM_DAY, CLUBS, dayInfo, type DayInfo, type RuleKey } from './days.js';
+import { ALL_GATES, ALL_SECTIONS, BAN_FROM_DAY, CLUBS, MEMBER_SECTIONS, MEMBER_SECTORS_FROM, VAX_AGE_FROM, ageCutoff, dayInfo, type DayInfo, type RuleKey } from './days.js';
 import { tk, tl, type ListKey } from './i18n.js';
-import { run, OUTLETS, VIP_NAMES, VIP_SEX, type FanType } from './run.js';
+import { run, OUTLETS, VIP_NAMES, VIP_SEX, vitalicioNumber, type FanType } from './run.js';
 import { facesFor, hairsFor, partsOk } from './fanParts.js';
 import { FAN_LISTS } from './fanLines.js';
 import { MAX_SEX_STREAK, bagDraw, commitShown, faceKeyOf, nextSex, recent, resetVariety, uniqueCode, variety, varietyStats } from './fanVariety.js';
@@ -17,7 +17,7 @@ export type Papers = {
     id: { name: string; sex: Sex; birth: number; city: string; expiry: number; badge: string; photo: Face; faint: boolean };
     ticket: { name: string; date: number; gate: string; section: string; code: string; crest: string; club: string; away: boolean };   // crest: the club whose crest is printed (home unless forged); club: the side the holder supports; away: an away-sector ticket
     member: { name: string; number: string; renewal: number; crest: string };
-    vip: { name: string; tier: string; host: string };
+    vip: { name: string; number: string; typo: boolean };   // the Vitalicio card: the home club's membership pass, VITALICIO (LIFETIME) where the renewal date goes; typo: VITALISIO (LIFETIEM)
     press: { name: string; outlet: string; date: number; photo: Face };
     vax: { name: string; clinic: string; date: number };
 };
@@ -42,6 +42,8 @@ export type Fan = {
     bribe: boolean;
     hello: string;
     revealed: boolean;
+    late: DocKind | null;   // a paper the fan hands a few seconds after the rest (still in `docs`); null: all at once
+    exempt: DocKind[];      // papers today's conditional rules do not ask of this fan (member outside NORTE/SUR, vax under 50)
 };
 
 export const SKINS = ['#f1c9a5', '#d9a47a', '#b07850', '#7a5236'];
@@ -54,7 +56,8 @@ const LAST = ['Gomez', 'Fernandez', 'Rodriguez', 'Lopez', 'Diaz', 'Martinez', 'P
     'Torres', 'Ruiz', 'Benitez', 'Acosta', 'Medina', 'Herrera', 'Suarez', 'Aguirre', 'Molina', 'Ponce'];
 const CITIES = ['BUENOS AIRES', 'ROSARIO', 'LA PLATA', 'MENDOZA', 'SALTA', 'TUCUMAN', 'MAR DEL PLATA', 'CORDOBA'];
 const CLINICS = ['CLINICA SAN JOSE', 'HOSPITAL ITALIANO', 'SANATORIO GUEMES', 'POLICLINICO SUR'];
-const TIERS = ['GOLD', 'PLATINUM', 'PALCO'];
+/** From this day a fake Vitalicio card may carry a listed name with the wrong number, or the word misspelt. */
+export const VITALICIO_FAKES_FROM = 7;
 
 /** What a fan says when caught is filed under `confess.<flaw kind>` in i18n; hellos, chamuyos, fine and bluff are lists there too. */
 
@@ -248,11 +251,25 @@ const FLAWS: FlawMaker[] = [
         f.docs = f.docs.filter(k => k !== 'member');
         return { kind: 'no-member', rule: 'member', fields: ['rule:member', 'id:*'], hidden: false };
     } },
+    // Fake Vitalicio cards: early on the name is not on the list; from day 7 a listed name with the wrong number, or the word misspelt
     { kind: 'unlisted', from: 5, fits: f => f.type === 'vip', make: f => {
         const pool = VIP_NAMES.filter(n => !run.lists.guests.includes(n) && sexOfName(n) === f.sex);
         const name = pick(pool.length ? pool : VIP_NAMES.filter(n => sexOfName(n) === f.sex));
         renameAll(f, name);
+        f.papers.vip.number = vitalicioNumber();
         return { kind: 'unlisted', rule: 'guest-list', fields: ['vip:name', 'rule:guest-list'], hidden: false };
+    } },
+    { kind: 'vip-number', from: VITALICIO_FAKES_FROM, fits: f => f.type === 'vip', make: (f, _d, s) => {
+        const real = f.papers.vip.number;
+        let n = real;
+        // subtle: one digit off, or two neighbours swapped; otherwise another number altogether
+        while (n === real) n = s ? (rng().chance(0.5) ? oneDigitOff(real) : swapPair(real)) : vitalicioNumber();
+        f.papers.vip.number = n;
+        return { kind: 'vip-number', rule: 'guest-list', fields: ['vip:number', 'rule:guest-list'], hidden: false };
+    } },
+    { kind: 'vip-word', from: VITALICIO_FAKES_FROM, fits: f => f.type === 'vip', make: f => {
+        f.papers.vip.typo = true;
+        return { kind: 'vip-word', rule: 'guest-list', fields: ['vip:expiry', 'rule:guest-list'], hidden: false };
     } },
     { kind: 'press-outlet', from: 6, fits: f => f.type === 'press', make: f => {
         f.papers.press.outlet = pick(OUTLETS.filter(o => !run.lists.press.includes(o)));
@@ -271,6 +288,8 @@ const FLAWS: FlawMaker[] = [
         return { kind: 'section', rule: 'sections', fields: ['ticket:section', 'rule:sections'], hidden: false };
     } },
 ];
+/** Every plantable flaw kind (a debug control can ask for any of them). */
+export const FLAW_KINDS: readonly string[] = FLAWS.map(m => m.kind);
 
 /**
  * An away fan of today's opponent on a ban day: their club's jersey, or its badge hidden on the ID. On a shared ground (the derby at the
@@ -296,6 +315,21 @@ function renameAll(f: Fan, name: string): void
 }
 
 const code = (): string => Array.from({ length: 10 }, () => String(rng().int(0, 9))).join('');
+/** A number with one digit changed (never to a leading zero). */
+function oneDigitOff(n: string): string
+{
+    const i = rng().int(0, n.length - 1);
+    const digits = [...'0123456789'].filter(c => c !== n[i] && !(i === 0 && c === '0'));
+    return n.slice(0, i) + pick(digits) + n.slice(i + 1);
+}
+/** A number with two neighbouring, different digits swapped (the same number when no pair differs). */
+function swapPair(n: string): string
+{
+    const pairs = [...Array(n.length - 1).keys()].filter(i => n[i] !== n[i + 1] && !(i === 0 && n[1] === '0'));
+    if (!pairs.length) return oneDigitOff(n);
+    const i = pick(pairs);
+    return n.slice(0, i) + n[i + 1] + n[i] + n.slice(i + 2);
+}
 
 /** A fan for the window on this day: their kind (or a chosen one), their papers, and maybe one planted flaw. */
 export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, flawKind?: string): Fan
@@ -310,7 +344,7 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
     const club = kind !== 'rival' ? 'home' : day.derby || n < BAN_FROM_DAY ? day.opponent.id : rng().chance(0.7) ? day.opponent.id : pick(others).id;
     let name: string;
     let sex: Sex;
-    if (kind === 'vip') {
+    if (kind === 'vip') {   // a lifetime member (socio vitalicio) on today's Vitalicio list
         const guests = run.lists.guests.length ? run.lists.guests : [...VIP_NAMES];
         name = pick(guests);
         sex = sexOfName(name) ?? 'M';
@@ -318,28 +352,38 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
         sex = nextSex();
         name = freshName(sex);
     }
-    const face = freshFace(sex, kind === 'vip');   // VIPs always wear glasses, baked in before the repeat check
-    if (kind === 'vip') face.glasses = true;
+    const face = freshFace(sex);
     const okCities = CITIES.filter(c => n < 7 || c !== 'CORDOBA');
     const papers: Papers = {
         id: { name, sex, birth: day.today - rng().int(18 * 365, 70 * 365), city: pick(okCities), expiry: day.today + rng().int(30, 3000),
             badge: club, photo: { ...face }, faint: false },
         ticket: { name, date: day.today, gate: pick(day.gates), section: pick(day.sections), code: uniqueCode(code), crest: 'home', club, away: kind === 'rival' },
         member: { name, number: uniqueCode(() => `CEL-${rng().int(10000, 99999)}`), renewal: day.today + rng().int(20, 400), crest: club },   // the club this pass belongs to (home, or an away fan's own club)
-        vip: { name, tier: pick(TIERS), host: 'J. Riquelme' },
+        vip: { name, number: run.lists.vitalicio.find(v => v.name === name)?.number ?? vitalicioNumber(), typo: false },
         press: { name, outlet: pick(run.lists.press.length ? run.lists.press : OUTLETS), date: day.today, photo: { ...face } },
         vax: { name, clinic: pick(CLINICS), date: day.today - rng().int(10, 330) },
     };
     const docs: DocKind[] = ['id'];
-    if (kind === 'vip') docs.push('vip');
-    else if (kind === 'press') docs.push('press');
+    if (kind === 'press') docs.push('press');
     else docs.push('ticket');
-    if (n >= 3 && (kind === 'home' || kind === 'rival' || kind === 'bribe')) docs.push('member');
-    if (n >= 4) docs.push('vax');
-    const jersey: Jersey = kind === 'rival' ? 'away' : kind === 'vip' ? 'suit' : kind === 'press' ? 'press' : 'home';
-    const fan: Fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === 'bribe', hello: '', revealed: false };
+    if (kind === 'vip') docs.push('vip');   // a Vitalicio card comes with a ticket and the ID like anyone's, and counts as the membership pass
+    // a debug control or El capo asking for a paper flaw: the fan is one today's rules ask that paper of
+    if (flawKind && /vax/.test(flawKind)) papers.id.birth = Math.min(papers.id.birth, ageCutoff(day.today) - rng().int(0, 18 * 365));
+    if (flawKind && /member/.test(flawKind)) papers.ticket.section = pick(day.sections.filter(x => MEMBER_SECTIONS.includes(x)));
+    const exempt: DocKind[] = [];
+    // Conditional papers: from day 4 the membership pass only for the NORTE and SUR stands, from day 6 the vaccination card only from age 50.
+    if (n >= 3 && (kind === 'home' || kind === 'rival' || kind === 'bribe')) {
+        if (n < MEMBER_SECTORS_FROM || MEMBER_SECTIONS.includes(papers.ticket.section)) docs.push('member'); else exempt.push('member');
+    }
+    if (n >= 4) {
+        if (n < VAX_AGE_FROM || papers.id.birth <= ageCutoff(day.today)) docs.push('vax'); else exempt.push('vax');
+    }
+    const jersey: Jersey = kind === 'rival' ? 'away' : kind === 'press' ? 'press' : 'home';   // a lifetime member wears the home shirt like any fan
+    const fan: Fan = { type: kind, name, sex, face, jersey, club, papers, docs, flaw: null, bribe: kind === 'bribe', hello: '', revealed: false, late: null, exempt };
+    const natural = type == null && flawed === undefined && flawKind === undefined;   // a fan from the line, not one a debug control or the tutorial chose
     if (kind === 'rival' && n >= BAN_FROM_DAY && club === day.opponent.id) {
         fan.flaw = rivalFlaw(fan, rng().chance(day.subtle), day.sharedGround);
+        fan.late = lateFor(fan, day, natural);
         fan.hello = greeting(fan);
         return fan;
     }
@@ -352,8 +396,56 @@ export function makeFan(day: DayInfo, type?: FanType | null, flawed?: boolean, f
             fan.flaw = maker.make(fan, day, rng().chance(day.subtle));
         }
     }
+    fan.late = lateFor(fan, day, natural);
     fan.hello = greeting(fan);
     return fan;
+}
+
+// ---------------------------------------------------------------- late papers and asking for a paper
+/** Debug: the next fan's late paper ('none' for none), whatever the day's rate. Read once, by the next makeFan. */
+export const lateControl: { next: DocKind | 'none' | null } = { next: null };
+/** Which paper a flaw sits on (its first paper field), or null for a missing paper, the face or an ID field. */
+const flawPaper = (f: Fan): DocKind | null => {
+    for (const k of f.flaw?.fields ?? []) {
+        const doc = k.split(':')[0] as DocKind;
+        if (doc !== 'id' && f.docs.includes(doc) && k.includes(':') && !k.startsWith('rule:')) return doc;
+    }
+    return null;
+};
+/** From this day a flawed fan's late paper is the one that carries the flaw (Pope: newly given papers may carry errors). */
+export const LATE_FLAW_FROM = 7;
+/**
+ * The paper this fan hands late, if any: day 3 clean fans only (the first ones), days 4-6 any fan and any paper but the ID,
+ * from day 7 a flawed fan's late paper is the flawed one, so its arrival clears nothing.
+ */
+function lateFor(f: Fan, day: DayInfo, natural: boolean): DocKind | null
+{
+    const forced = lateControl.next;
+    lateControl.next = null;
+    if (forced) return forced !== 'none' && f.docs.includes(forced) && forced !== 'id' ? forced : null;
+    if (!natural || day.lateRate <= 0 || !rng().chance(day.lateRate)) return null;
+    if (day.n === 3 && f.flaw) return null;
+    const options = f.docs.filter(k => k !== 'id');
+    if (!options.length) return null;
+    if (day.n >= LATE_FLAW_FROM && f.flaw) return flawPaper(f) ?? pick(options);
+    return pick(options);
+}
+
+/** The paper each rule is about, for asking a fan for it (a rule in the book, then the empty tray). */
+export const RULE_PAPER: Record<RuleKey, DocKind> = {
+    'basic-docs': 'ticket', 'ticket-date': 'ticket', 'gates': 'ticket', 'ticket-crest': 'ticket', 'sections': 'ticket', 'flares': 'ticket',
+    'id-expiry': 'id', 'names': 'id', 'photo': 'id', 'rival-ban': 'id', 'city-ban': 'id',
+    'member': 'member', 'vax': 'vax', 'guest-list': 'vip', 'press-list': 'press',
+};
+/**
+ * The fan's answer when asked for a paper: hand it over now (a late paper still in the pocket), say it is already on the
+ * tray, or "no me corresponde". That last line is the same for a fan today's rules exempt and for a fan who should have it.
+ */
+export function askFor(fan: Fan, kind: DocKind, handed: boolean): { line: string; gives: boolean }
+{
+    if (!fan.docs.includes(kind)) return { line: pick(tl('ask.none')), gives: false };
+    if (!handed && fan.late === kind) return { line: pick(tl('late.found')), gives: true };
+    return { line: pick(tl('ask.given')), gives: false };
 }
 
 /** What the fan says when two fields are questioned, and whether it caught their flaw. */
@@ -506,4 +598,42 @@ export function auditGreetings(perDay = 200): string
     Object.assign(variety, keep);
     const pc = (a: number, b: number): string => (b ? (100 * a / b).toFixed(1) : '0');
     return `greetings ${n.clean + n.flawed} fans: clean ${n.clean} nervous ${pc(n.cleanNervous, n.clean)}%, flawed ${n.flawed} nervous ${pc(n.flawedNervous, n.flawed)}%, tells ${n.tells}`;
+}
+
+/**
+ * Make `perDay` fans a day over the eight days and check the conditional papers: a general fan carries the membership
+ * pass only when today's rule asks it (NORTE/SUR from day 4), the vaccination card only when asked (50+ from day 6),
+ * unless a planted no-X flaw dropped it. Also the late-paper share, and late papers on flawed fans (none on day 3;
+ * from day 7 the late paper is the flawed one when the flaw sits on a paper). `bad` counts rule breaks; it should be 0.
+ */
+export function auditPapers(perDay = 300): string
+{
+    const keep = { seen: variety.seen, log: variety.log, faces: new Set(variety.faces), names: new Set(variety.names), codes: new Set(variety.codes), bags: new Map(variety.bags), legacy: variety.legacy };
+    const rows: string[] = [], examples: string[] = [];
+    let bad = 0;
+    for (let d = 1; d <= 8; d++) {
+        const day = dayInfo(d);
+        let late = 0, lateFlawed = 0, lateOnFlaw = 0, exemptM = 0, exemptV = 0;
+        for (let i = 0; i < perDay; i++) {
+            const fan = makeFan(day);
+            const general = fan.type === 'home' || fan.type === 'rival' || fan.type === 'bribe';
+            const wantM = general && d >= 3 && (d < MEMBER_SECTORS_FROM || MEMBER_SECTIONS.includes(fan.papers.ticket.section));
+            const wantV = d >= 4 && (d < VAX_AGE_FROM || fan.papers.id.birth <= ageCutoff(day.today));
+            const hasM = fan.docs.includes('member'), hasV = fan.docs.includes('vax');
+            const why = (w: string): void => { bad++; if (examples.length < 4) examples.push(`d${d} ${w} ${fan.type} ${fan.flaw?.kind ?? 'clean'} ${fan.papers.ticket.section} [${fan.docs}]`); };
+            if (hasM !== wantM && !(wantM && fan.flaw?.kind === 'no-member') && fan.flaw?.kind !== 'section') why('member');
+            if (hasV !== wantV && !(wantV && fan.flaw?.kind === 'no-vax')) why('vax');
+            if (fan.exempt.includes('member')) exemptM++;
+            if (fan.exempt.includes('vax')) exemptV++;
+            if (fan.late) {
+                late++;
+                if (!fan.docs.includes(fan.late) || fan.late === 'id') why('late-doc');
+                if (fan.flaw) { lateFlawed++; if (flawPaper(fan) === fan.late) lateOnFlaw++; if (d === 3) why('late-flawed'); if (d >= LATE_FLAW_FROM && flawPaper(fan) && flawPaper(fan) !== fan.late) why('late-not-flaw'); }
+            }
+        }
+        const pc = (a: number): string => (100 * a / perDay).toFixed(0);
+        rows.push(`d${d} late ${pc(late)}% (flawed ${lateFlawed}, on flaw ${lateOnFlaw}) exempt member ${pc(exemptM)}% vax ${pc(exemptV)}%`);
+    }
+    Object.assign(variety, keep);
+    return `papers bad ${bad} | ${rows.join(' | ')}${examples.length ? ` | e.g. ${examples.join('; ')}` : ''}`;
 }

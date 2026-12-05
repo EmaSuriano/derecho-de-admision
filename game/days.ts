@@ -97,7 +97,7 @@ export const TABS: Tab[] = [
     { title: 'GATES', color: '#7fc8f0', rules: ['gates', 'ticket-crest'] },
     { title: 'DERBY', color: '#e05a5a', rules: ['rival-ban', 'member'] },
     { title: 'HEALTH', color: '#7ed07e', rules: ['vax'] },
-    { title: 'VIP', color: '#f0c040', rules: ['guest-list'] },
+    { title: 'VITALICIO', color: '#f0c040', rules: ['guest-list'] },   // the Vitalicio list (was the VIP guest list); the rule key stays 'guest-list'
     { title: 'PRESS', color: '#6a96ec', rules: ['press-list'] },
     { title: 'FORGERY', color: '#c890ec', rules: ['city-ban'] },
     { title: 'FINAL', color: '#f09a48', rules: ['sections', 'flares'] },   // flares: El Turco's derby job (capo.ts)
@@ -134,7 +134,22 @@ export type DayInfo = {
     derby: boolean;      // the finale: the longest rush
     derbyKind: 'clasico' | 'caliente' | null;   // what the derby is called on the fixture card (day 8 only)
     sharedGround: boolean;   // day 8 only: the rival plays at your ground too, so their fans' tickets look home-valid
+    lateRate: number;    // chance a fan hands one paper a few seconds late, after rummaging (fans.ts makeFan)
 };
+
+// ---------------------------------------------------------------- conditional papers (difficulty ramp, 5 Dec 2026)
+/** From this day the membership pass is asked only of fans in these sections; ESTE and OESTE need none. */
+export const MEMBER_SECTORS_FROM = 4;
+export const MEMBER_SECTIONS = ['NORTE', 'SUR'];
+/** From this day the vaccination card is asked only of fans aged VAX_AGE or more (read the DNI birth date). */
+export const VAX_AGE_FROM = 6;
+export const VAX_AGE = 50;
+/** From this day the player can ask a fan for a paper: a rule in the book, then the empty pass tray. */
+export const ASK_FROM_DAY = 5;
+/** The day's late-paper rate: none on days 1-2, then a little more each day (docs/design/rules-and-documents.md). */
+const LATE_RATE = [0, 0, 0.10, 0.15, 0.20, 0.25, 0.30, 0.30];
+/** The birth date (day number) on or before which a fan is VAX_AGE or older on `today`. */
+export const ageCutoff = (today: number, age = VAX_AGE): number => today - age * 365;
 
 const opponentId = (d: number): string => (FIXTURES[d - 1] ?? FICTION_FIXTURES[d - 1]);
 
@@ -168,11 +183,12 @@ export function dayInfo(n: number): DayInfo
         derby: d === 8,
         derbyKind: d === 8 && REAL_CLUBS ? rivalOf(homeNow.slug).kind : null,
         sharedGround: d === 8 && REAL_CLUBS && sharesGround(clubData(homeNow.slug), clubData(rivalOf(homeNow.slug).slug)),
+        lateRate: LATE_RATE[d - 1],
     };
 }
 
-/** The day's own lists: who is on the guest list, which outlets the press may come from. */
-export type DayLists = { guests: string[]; press: string[] };
+/** The day's own lists: the Vitalicio list (names, and names with member numbers), which outlets the press may come from. */
+export type DayLists = { guests: string[]; vitalicio: { name: string; number: string }[]; press: string[] };
 
 /** The words a rule shows in the rulebook on day n. */
 export function ruleText(key: RuleKey, day: DayInfo, lists: DayLists): string
@@ -182,12 +198,16 @@ export function ruleText(key: RuleKey, day: DayInfo, lists: DayLists): string
         case 'ticket-date': return t('rule.ticket-date', { date: formatDate(day.today) });
         case 'gates': return t('rule.gates', { gates: day.gates.join(', ') });
         case 'rival-ban': return t('rule.rival-ban', { opp, colors });
-        case 'vax': return t('rule.vax', { date: formatDate(day.today - 365) });
-        case 'guest-list': return t('rule.guest-list', { list: lists.guests.join(', ') });
+        case 'vax': return day.n >= VAX_AGE_FROM
+            ? t('rule.vax.age', { date: formatDate(day.today - 365), age: VAX_AGE, born: formatDate(ageCutoff(day.today)) })
+            : t('rule.vax', { date: formatDate(day.today - 365) });
+        case 'member': return day.n >= MEMBER_SECTORS_FROM ? t('rule.member.sections', { sections: MEMBER_SECTIONS.join(', ') }) : t('rule.member');
+        case 'basic-docs': return t('rule.basic-docs.press');   // no VIP pass any more: only the press shows its own pass instead of a ticket
+        case 'guest-list': return t('rule.vitalicio', { list: lists.vitalicio.map(v => `${v.name.toUpperCase()} ${v.number}`).join(', ') });
         case 'press-list': return t('rule.press-list', { list: lists.press.join(', ') });
         default: return tk(`rule.${key}`);
     }
 }
 
 /** The short name of a rule, as a Citation Slip prints it. */
-export const ruleShort = (key: RuleKey): string => tk(`short.${key}`);
+export const ruleShort = (key: RuleKey): string => (key === 'guest-list' ? t('short.vitalicio') : tk(`short.${key}`));

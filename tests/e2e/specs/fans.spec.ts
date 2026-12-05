@@ -10,16 +10,21 @@ test.describe('kinds of fan and their papers', () => {
     expect((await game.docs()).map(d => d.kind).sort()).toEqual(['id', 'member', 'ticket']);
     await game.startDay('boca', 4);
     await game.fanAtWindow('home', 'valid');
-    expect((await game.docs()).map(d => d.kind).sort()).toEqual(['id', 'member', 'ticket', 'vax']);
+    // from day 4 the membership pass is only asked of the NORTE and SUR stands
+    const section = ((await game.state()).shift!.fan as any).section as string;
+    const want = ['NORTE', 'SUR'].includes(section) ? ['id', 'member', 'ticket', 'vax'] : ['id', 'ticket', 'vax'];
+    expect((await game.docs()).map(d => d.kind).sort(), section).toEqual(want);
   });
 
-  test('a VIP brings a VIP pass and the press a press credential instead of a match ticket', async ({ game }) => {
+  test('a Vitalicio holder brings the Vitalicio card with a ticket, and the press a press credential instead of a match ticket', async ({ game }) => {
     await game.startDay('boca', 5);
+    await game.cheat('late-paper none');
     const vip = await game.fanAtWindow('vip', 'valid');
     expect(vip.fan!.type).toBe('vip');
-    expect((await game.docs()).map(d => d.kind).sort()).toEqual(['id', 'vax', 'vip']);
+    expect((await game.docs()).map(d => d.kind).sort()).toEqual(['id', 'ticket', 'vax', 'vip']);
     await game.stampByHand('approve');
     await game.untilFanGone();
+    await game.cheat('late-paper none');
     const press = await game.fanAtWindow('press', 'valid');
     expect(press.fan!.type).toBe('press');
     expect((await game.docs()).map(d => d.kind).sort()).toEqual(['id', 'press', 'vax']);
