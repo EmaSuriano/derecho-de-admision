@@ -10,66 +10,66 @@ export const PLACEHOLDER_LISTS = {
     // Neutral: an ordinary hello that says nothing about the papers.
     'greet.neutral': [
         [
-            'Afternoon. Here you go.',
-            'Hi, boss. My papers.',
-            'Here, all yours.',
-            'Evening. What a queue, eh?',
+            'Afternoon, boss. Here you go.',
+            'Hi. I won\'t keep you.',
+            'Evening. Hell of a queue, eh?',
             'There you go, chief.',
-            'Hello. Is it moving today?',
+            'Hey. You can already hear them inside from here.',
+            'Hello. Is this moving today, or are we here till half-time?',
         ],
         [
-            'Buenas. Acá tenés.',
-            'Hola, jefe. Mis papeles.',
-            'Tomá, todo tuyo.',
+            'Buenas, jefe. Acá tenés.',
+            'Hola. Tomá, no te voy a entretener.',
             'Buenas. Qué fila, ¿eh?',
             'Ahí tenés, maestro.',
-            'Hola. ¿Hoy avanza esto?',
+            'Che, buenas. Se escucha de acá adentro.',
+            'Hola. ¿Hoy se mueve esto o nos quedamos hasta el segundo tiempo?',
         ],
     ],
     // Nervous: fidgety, in a hurry or uneasy, but never about one paper or one flaw (clean fans say these too).
     'greet.nervous': [
         [
-            'Uh... hi. Here. Is this all of it?',
-            'Sorry, sorry, my hands are shaking. Cold out.',
-            'Quick, please, they are already singing inside.',
-            'Hi... I always get nervous at these booths.',
-            'Here. Er... take your time. Or don\'t.',
-            'Is it always this slow? Here, here.',
+            'Uh... hi. Sorry, I\'m a bit wound up.',
+            'Sorry, sorry, my hands are shaking. Freezing out here.',
+            'Quick, please, they\'re already singing inside.',
+            'Hi... I always get like this at these booths.',
+            'Here. Er... take your time. Or don\'t. I don\'t know.',
+            'Is it always this slow? Here, here, my heart\'s going.',
         ],
         [
-            'Eh... hola. Tomá. ¿Está todo?',
-            'Perdón, perdón, me tiemblan las manos. Hace frío.',
+            'Eh... buenas. Disculpá, estoy un toque nervioso.',
+            'Perdón, perdón, me tiemblan las manos. Hace un frío de locos.',
             'Rápido, porfa, que adentro ya están cantando.',
             'Hola... siempre me pongo nervioso en estas boleterías.',
-            'Tomá. Eh... tomate tu tiempo. O no.',
-            '¿Siempre es tan lento esto? Tomá, tomá.',
+            'Tomá. Eh... tomate tu tiempo. O no, no sé.',
+            '¿Siempre es tan lento esto? Tomá, tomá, que se me va el pulso.',
         ],
     ],
     // Conditional and late papers (PR 2). A fan rummages and hands one paper a few seconds late (Play.ts handLate).
     'late.found': [
         [
-            'Wait, wait, here is the other one.',
+            'Wait, wait, here\'s the other one.',
             'Ah, it was in my back pocket. Here.',
             'Sorry, this one too.',
-            'Hold on... found it. Here.',
+            'Hold on... it was in my jacket. Here.',
         ],
         [
             'Pará, pará, acá está el otro.',
             'Ah, estaba en el bolsillo de atrás. Tomá.',
             'Perdón, este también.',
-            'Esperá... acá está. Tomá.',
+            'Esperá... lo tenía en la campera. Tomá.',
         ],
     ],
     // The player asks for a paper the fan does not hand over: the same pool for a fan who is exempt by today's rules and
     // for a fan who should have it and has not, so only the rulebook decides (docs/design/rules-and-documents.md).
     'ask.none': [
         [
-            'That one is not for me.',
+            'That one doesn\'t apply to me.',
             'I don\'t need that one, do I?',
-            'Not for me, boss.',
+            'That\'s not for me, boss.',
         ],
         [
-            'No me corresponde.',
+            'Eso no me corresponde.',
             'Ese no me corresponde, ¿no?',
             'No me corresponde, jefe.',
         ],
@@ -78,11 +78,11 @@ export const PLACEHOLDER_LISTS = {
     'ask.given': [
         [
             'I already gave it to you.',
-            'It is right there, boss.',
+            'It\'s right there in front of you, boss.',
         ],
         [
             'Ya te lo di.',
-            'Está ahí, jefe.',
+            'Está ahí nomás, jefe.',
         ],
     ],
 } as const satisfies Record<string, readonly [readonly string[], readonly string[]]>;
@@ -90,14 +90,10 @@ export const PLACEHOLDER_LISTS = {
 /** Placeholder single lines (spread into `T` in i18n.ts). */
 export const PLACEHOLDER_T = {
     // Conditional papers (PR 2): the rule text in the book and the morning briefing from the day it narrows.
-    'rule.member.sections': ['Fans in the {sections} stands need a CLUB MEMBERSHIP PASS: renewal date not passed, CELESTE crest. Other stands need none.',
-        'Los hinchas de las tribunas {sections} necesitan el CARNET DE SOCIO: cuota al día y escudo de CELESTE. Las demás tribunas no.'],
-    'rule.vax.age': ['Fans aged {age} or more (born on or before {born}) need a VACCINATION CARD with a dose on or after {date}. Younger fans need none.',
-        'Los hinchas de {age} años o más (nacidos hasta el {born}) necesitan el CARNET DE VACUNACIÓN con una dosis desde el {date}. Los más jóvenes no.'],
-    'brief.late': ['Some fans find a paper late in their pockets: it may still turn up after a few seconds.',
-        'Algunos hinchas encuentran un papel tarde en el bolsillo: puede aparecer a los pocos segundos.'],
-    'brief.ask': ['Missing a paper? Tap the rule in the book, then the empty pass tray, to ask for it.',
-        '¿Falta un papel? Tocá la regla en el libro y después la bandeja vacía para pedirlo.'],
+    'rule.member.sections': ['Fans in the {sections} stands need a CLUB MEMBERSHIP PASS: renewal date not passed, CELESTE crest. Other stands need none.', 'Los hinchas de las tribunas {sections} necesitan el CARNET DE SOCIO: cuota al día y escudo de CELESTE. Las demás tribunas, no.'],
+    'rule.vax.age': ['Fans aged {age} or over (born on or before {born}) need a VACCINATION CARD with a dose on or after {date}. Younger fans need none.', 'Los hinchas de {age} años o más (nacidos hasta el {born}) necesitan el CARNET DE VACUNACIÓN, con una dosis desde el {date}. Los más jóvenes, no.'],
+    'brief.late': ['Some fans will still be digging for a paper: it may turn up after a few seconds.', 'Algunos hinchas se rebuscarán un papel en el bolsillo: puede aparecer a los pocos segundos.'],
+    'brief.ask': ['Missing a paper? Tap the rule in the book, then the empty tray, to ask for it.', '¿Falta un papel? Tocá la regla en el libro y después la bandeja vacía para pedirlo.'],
     'brief.changed': ['Changed today', 'Cambia hoy'],
     'hint.ask': ['To ask for a paper: tap its rule in the book, then the empty tray', 'Para pedir un papel: tocá su regla en el libro y después la bandeja vacía'],
     // The rejection notice (Papers, Please style): a fan with no ticket gets a blank slip from the booth printer once their
