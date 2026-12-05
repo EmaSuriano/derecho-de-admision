@@ -39622,6 +39622,136 @@ var assets_default = {
         kind: "binary",
         key: "src-fan-hair-m8",
         url: "assets/art/fan/fan-hair-m8.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qflare-0",
+        url: "assets/art/fan/qflare-0.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qflare-1",
+        url: "assets/art/fan/qflare-1.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qflare-2",
+        url: "assets/art/fan/qflare-2.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qflare-3",
+        url: "assets/art/fan/qflare-3.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-chueco-0",
+        url: "assets/art/fan/qtell-chueco-0.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-chueco-1",
+        url: "assets/art/fan/qtell-chueco-1.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-chueco-2",
+        url: "assets/art/fan/qtell-chueco-2.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-chueco-3",
+        url: "assets/art/fan/qtell-chueco-3.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-el-tano-0",
+        url: "assets/art/fan/qtell-el-tano-0.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-el-tano-1",
+        url: "assets/art/fan/qtell-el-tano-1.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-el-tano-2",
+        url: "assets/art/fan/qtell-el-tano-2.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-el-tano-3",
+        url: "assets/art/fan/qtell-el-tano-3.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-gordo-mario-0",
+        url: "assets/art/fan/qtell-gordo-mario-0.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-gordo-mario-1",
+        url: "assets/art/fan/qtell-gordo-mario-1.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-gordo-mario-2",
+        url: "assets/art/fan/qtell-gordo-mario-2.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-gordo-mario-3",
+        url: "assets/art/fan/qtell-gordo-mario-3.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-la-pulga-0",
+        url: "assets/art/fan/qtell-la-pulga-0.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-la-pulga-1",
+        url: "assets/art/fan/qtell-la-pulga-1.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-la-pulga-2",
+        url: "assets/art/fan/qtell-la-pulga-2.png"
+      },
+      {
+        kind: "binary",
+        key: "src-qtell-la-pulga-3",
+        url: "assets/art/fan/qtell-la-pulga-3.png"
+      },
+      {
+        kind: "binary",
+        key: "src-tell-chueco",
+        url: "assets/art/fan/tell-chueco.png"
+      },
+      {
+        kind: "binary",
+        key: "src-tell-el-tano",
+        url: "assets/art/fan/tell-el-tano.png"
+      },
+      {
+        kind: "binary",
+        key: "src-tell-flare",
+        url: "assets/art/fan/tell-flare.png"
+      },
+      {
+        kind: "binary",
+        key: "src-tell-gordo-mario",
+        url: "assets/art/fan/tell-gordo-mario.png"
+      },
+      {
+        kind: "binary",
+        key: "src-tell-la-pulga",
+        url: "assets/art/fan/tell-la-pulga.png"
+      },
+      {
+        kind: "binary",
+        key: "src-tell-turco",
+        url: "assets/art/fan/tell-turco.png"
       }
     ]
   }
@@ -41988,6 +42118,33 @@ var SOURCES = [
   "fan/fan-hair-3",
   "fan/fan-hair-4",
   ...NEW_PART_SOURCES,
+  // the muchachos' and El Turco's tell overlays (capoArt.ts)
+  "fan/qflare-0",
+  "fan/qflare-1",
+  "fan/qflare-2",
+  "fan/qflare-3",
+  "fan/qtell-chueco-0",
+  "fan/qtell-chueco-1",
+  "fan/qtell-chueco-2",
+  "fan/qtell-chueco-3",
+  "fan/qtell-el-tano-0",
+  "fan/qtell-el-tano-1",
+  "fan/qtell-el-tano-2",
+  "fan/qtell-el-tano-3",
+  "fan/qtell-gordo-mario-0",
+  "fan/qtell-gordo-mario-1",
+  "fan/qtell-gordo-mario-2",
+  "fan/qtell-gordo-mario-3",
+  "fan/qtell-la-pulga-0",
+  "fan/qtell-la-pulga-1",
+  "fan/qtell-la-pulga-2",
+  "fan/qtell-la-pulga-3",
+  "fan/tell-chueco",
+  "fan/tell-el-tano",
+  "fan/tell-flare",
+  "fan/tell-gordo-mario",
+  "fan/tell-la-pulga",
+  "fan/tell-turco",
   // the stadium through the window, again as a source: the booth repaints it with the home club's crest on the stand and its name on a banner
   "view-sunny",
   "view-dusk",
@@ -45157,8 +45314,9 @@ function drawTell(ctx, fan) {
   const m = muchachoOf(fan);
   if (!m) return;
   ctx.imageSmoothingEnabled = false;
-  if (blit(ctx, `tell-${m.id}`, 0, 0, 300, 320)) {
-    if (m.flare) flare(ctx, 204, 128);
+  const drawn = m.id === "el-tano" ? blitRecolored(ctx, "tell-el-tano", 0, 0, clubOf("home").a) : blit(ctx, `tell-${m.id}`, 0, 0, 300, 320);
+  if (drawn) {
+    if (m.flare && !blit(ctx, "tell-flare", 0, 0, 300, 320)) flare(ctx, 204, 128);
     return;
   }
   const home = clubOf("home");
@@ -45251,7 +45409,7 @@ function queueTell(id2, frame, derby) {
   const home = clubOf("home");
   game.paint(key, 60, 110, (ctx) => {
     ctx.imageSmoothingEnabled = false;
-    if (blit(ctx, `qtell-${id2}`, 0, 0, 60, 110)) {
+    if (id2 === "el-tano" ? blitRecolored(ctx, `qtell-el-tano-${frame % 4}`, 0, 0, home.a) : blit(ctx, `qtell-${id2}-${frame % 4}`, 0, 0, 60, 110)) {
     } else if (id2 === "el-tano") {
       rect3(ctx, home.b, hd.x - 9, hd.neck - 3, 18, 5);
       rect3(ctx, home.b, hd.x + 5, hd.neck, 4, 12);
@@ -45266,7 +45424,7 @@ function queueTell(id2, frame, derby) {
       rect3(ctx, "#f4f0e0", hd.x + 10, hd.neck + 12, 10, 7);
       rect3(ctx, "#c8b890", hd.x + 10, hd.neck + 12, 10, 2);
     }
-    if (derby) {
+    if (derby && !blit(ctx, `qflare-${frame % 4}`, 0, 0, 60, 110)) {
       rect3(ctx, "#1a1010", hd.x + 11, hd.neck - 11, 7, 23);
       rect3(ctx, "#e02020", hd.x + 12, hd.neck - 10, 5, 21);
       rect3(ctx, "#ffd040", hd.x + 10, hd.neck - 17, 9, 7);
