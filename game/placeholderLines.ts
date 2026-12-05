@@ -105,7 +105,6 @@ export const PLACEHOLDER_T = {
     'hint.noticestamped': ['The notice is already stamped. Slide the papers back', 'La constancia ya está sellada. Devolvé los papeles'],
     'hint.noticestampfirst': ['No ticket: stamp the notice before sliding the papers back', 'Sin entrada: sellá la constancia antes de devolver los papeles'],
     // Subtler papers (PR 3): the rulebook spells out the edge-valid cases from day 3.
-<<<<<<< HEAD
     'rule.names.accents': ['Accents don\'t count.', 'Los acentos no cuentan.'],
     'rule.id-expiry.today': ['Expiring today still counts.', 'Si vence hoy, vale.'],
     // The deny reason (PR 4, from day 6): the picker's title, the line on the rejection notice, the citation for a wrong reason.
@@ -113,8 +112,4 @@ export const PLACEHOLDER_T = {
     'notice.reason': ['REASON', 'MOTIVO'],
     'slip.wrongReason': ['Wrong reason: it was "{rule}", not "{picked}"', 'Motivo equivocado: era "{rule}", no "{picked}"'],
     'brief.reason': ['From today, every deny needs a reason: pick the rule the fan broke. A wrong reason counts as a mistake.', 'Desde hoy cada rechazo lleva motivo: elegí la regla que rompió el hincha. Un motivo equivocado cuenta como error.'],
-=======
-    'rule.names.accents': ['Accents don\'t count.', 'Los acentos no cuentan.'],
-    'rule.id-expiry.today': ['Expiring today still counts.', 'Si vence hoy, vale.'],
->>>>>>> origin/feature/subtle-flaws
 } as const satisfies Record<string, readonly [string, string]>;
