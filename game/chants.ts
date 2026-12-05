@@ -1,4 +1,5 @@
 import { game } from './engine.js';
+import { chantAtDay, fisherYates } from './chantOrder.js';
 
 /**
  * Crowd cheer songs for a match day. To add one, drop the file in `assets/audio/chants/` and add its
@@ -6,6 +7,9 @@ import { game } from './engine.js';
  * as the key `chant-ole`. `npm run build` / `npm run smoke` copy listed files into the published bundle.
  *
  * An empty list leaves the booth as it is today: the theme at MUSIC_LEVEL.booth under the crowd bed.
+ * A new run shuffles this list once (Fisher-Yates) and plays day N from that order, so a song is not
+ * repeated until every listed chant has been used. A season is eight fechas and there are seven
+ * chants, so day 8 starts a second cycle that does not begin with day 7's song.
  */
 export const CROWD_CHANTS: string[] = [
     'chant-01.mp3',
@@ -51,33 +55,43 @@ export function findChant(name: string): string | null
     return CROWD_CHANTS.find(f => chantIdOf(f).toLowerCase() === lower) ?? null;
 }
 
-/**
- * Pick a random chant, skipping the previous day's when more than one is listed.
- * A forced id (the `chant` cheat) wins until it is cleared.
- */
-export function chooseChant(ids: readonly string[], previous: string | null, forced: string | null, pick: <T>(a: T[]) => T): string | null
-{
-    if (forced && ids.includes(forced)) return forced;
-    if (ids.length === 0) return null;
-    if (ids.length === 1) return ids[0];
-    const pool = previous && ids.includes(previous) ? ids.filter(id => id !== previous) : [...ids];
-    return pick(pool);
-}
+const shuffleChants = (a: string[]): string[] => fisherYates(a, n => game.rng.int(0, n - 1));
 
-let lastFile: string | null = null;
+let order: string[] = [];
 let currentFile: string | null = null;
 let forcedFile: string | null = null;
+let currentDay = 1;
 
 export const currentChant = (): string | null => currentFile;
 export const forcedChant = (): string | null => forcedFile;
+export const getChantOrder = (): readonly string[] => order;
 
-/** Choose this day's chant. Called from startDay so a new fecha gets a new song. */
-export function pickChantForDay(): string | null
+/** Replace the run's playlist (e.g. after loading a saved run). Unknown and new songs are reconciled on the next pick. */
+export function setChantOrder(next: readonly string[]): void
 {
-    const next = chooseChant(CROWD_CHANTS, lastFile, forcedFile, a => game.rng.pick(a));
-    currentFile = next;
-    if (next) lastFile = next;
-    return next;
+    order = [...next];
+}
+
+/** Forget the playlist so the next pick shuffles a new one. Called from resetRun. */
+export function resetChantOrder(): void
+{
+    order = [];
+    currentFile = null;
+    currentDay = 1;
+}
+
+/** The chant for match day `day` (1-based), from this run's shuffled order. A forced cheat, if set, wins. */
+export function pickChantForDay(day: number = currentDay): string | null
+{
+    currentDay = Math.max(1, day);
+    if (forcedFile && CROWD_CHANTS.includes(forcedFile)) {
+        currentFile = forcedFile;
+        return forcedFile;
+    }
+    const picked = chantAtDay(order, CROWD_CHANTS, currentDay, shuffleChants);
+    order = picked.order;
+    currentFile = picked.file;
+    return currentFile;
 }
 
 /** Force a chant until `random` or `clear`. Returns a short status line for the cheat. */
@@ -87,17 +101,17 @@ export function setForcedChant(name: string | undefined): string
     if (!name || name === 'list') {
         const cur = currentFile ? chantIdOf(currentFile) : 'none yet';
         const force = forcedFile ? `, forced ${chantIdOf(forcedFile)}` : '';
-        return `chants: ${CROWD_CHANTS.map(chantIdOf).join(', ')} (current ${cur}${force})`;
+        const playlist = order.length ? `; run ${order.map(chantIdOf).join(', ')}` : '';
+        return `chants: ${CROWD_CHANTS.map(chantIdOf).join(', ')} (current ${cur}${force}${playlist})`;
     }
     if (name === 'random' || name === 'clear') {
         forcedFile = null;
-        const picked = pickChantForDay();
+        const picked = pickChantForDay(currentDay);
         return picked ? `chant ${chantIdOf(picked)}` : 'no chants listed';
     }
     const found = findChant(name);
     if (!found) return `unknown chant ${name}; have: ${CROWD_CHANTS.map(chantIdOf).join(', ')}`;
     forcedFile = found;
     currentFile = found;
-    lastFile = found;
     return `chant ${chantIdOf(found)}`;
 }

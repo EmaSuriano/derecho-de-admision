@@ -81,7 +81,7 @@ Mute is a button on the title and pause screens, remembered like the language (`
 
 ### Crowd chants
 
-Each match day can play a random cheer song at the booth, in place of the theme, on the music bus
+Each run shuffles the crowd chants and plays one per match day from that order, in place of the theme, on the music bus
 (so mute, pause, and the rush-roar duck still apply). The short `crowd` bed keeps looping underneath.
 When `CROWD_CHANTS` is empty, behaviour is unchanged: the theme plays at `MUSIC_LEVEL.booth`.
 

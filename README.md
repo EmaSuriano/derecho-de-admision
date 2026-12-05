@@ -60,7 +60,7 @@ The game is a 720×1280 portrait layout and works with a mouse or a finger.
 - **Club kits on the fans.** Home and away supporters wear that club's shirt pattern (River's sash, Boca's gold band, Vélez's V, Newell's halves, and so on). About one home fan in five wears a plain shirt in the club colour, so the queue does not look cloned.
 - **Spanish (es-AR) by default**, with a full English translation (voseo, *hinchada*, *socio*, DNI, *fecha*).
 - **Fan dialogue** by Hooligan: flawed fans offer an excuse that matches their flaw, valid fans greet you, and they react when you let them in or turn them away. Every so often (about every 16 seconds) someone in the queue shouts, chants for your club, or taunts its rival — more often on a derby day.
-- **A looping theme** through every screen, quieter under the crowd at the booth, plus radio chatter and booth sound effects. When crowd chants are listed in `game/chants.ts`, each match day plays a random one in place of the theme during the shift (drop a file in `game/assets/audio/chants/` and add its filename to that list).
+- **A looping theme** through every screen, quieter under the crowd at the booth, plus radio chatter and booth sound effects. When crowd chants are listed in `game/chants.ts`, a new run shuffles them and each fecha plays the next one, with no repeats until the list is exhausted (drop a file in `game/assets/audio/chants/` and add its filename to that list).
 - **Optional booth upgrades** on the night ledger: a faster stamp (40) and a desk lamp (50) for faded papers.
 
 ## Cheats and debug commands
