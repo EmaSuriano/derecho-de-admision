@@ -41198,6 +41198,28 @@ var PLACEHOLDER_LISTS = {
       "Tom\xE1. Eh... tomate tu tiempo. O no, no s\xE9.",
       "\xBFSiempre es tan lento esto? Tom\xE1, tom\xE1, que se me va el pulso."
     ]
+  ],
+  "ask.none": [
+    [
+      "That one doesn't apply to me.",
+      "I don't need that one, do I?",
+      "That's not for me, boss."
+    ],
+    [
+      "Eso no me corresponde.",
+      "Ese no me corresponde, \xBFno?",
+      "No me corresponde, jefe."
+    ]
+  ],
+  "ask.given": [
+    [
+      "I already gave it to you.",
+      "It's right there in front of you, boss."
+    ],
+    [
+      "Ya te lo di.",
+      "Est\xE1 ah\xED nom\xE1s, jefe."
+    ]
   ]
 };
 var PLACEHOLDER_T = {
@@ -41208,7 +41230,9 @@ var PLACEHOLDER_T = {
   "notice.date": ["DATE", "FECHA"],
   "hint.noticefirst": ["No ticket: put the papers on the desk, then the notice from the printer", "Sin entrada: pon\xE9 los papeles en el escritorio y despu\xE9s la constancia de la impresora"],
   "hint.noticestamped": ["The notice is already stamped. Slide the papers back", "La constancia ya est\xE1 sellada. Devolv\xE9 los papeles"],
-  "hint.noticestampfirst": ["No ticket: stamp the notice before sliding the papers back", "Sin entrada: sell\xE1 la constancia antes de devolver los papeles"]
+  "hint.noticestampfirst": ["No ticket: stamp the notice before sliding the papers back", "Sin entrada: sell\xE1 la constancia antes de devolver los papeles"],
+  "brief.ask": ["Missing a paper? Tap the rule in the book, then the empty tray, to ask for it.", "\xBFFalta un papel? Toc\xE1 su regla en el libro y despu\xE9s la bandeja vac\xEDa para pedirlo."],
+  "hint.ask": ["To ask for a paper: tap its rule in the book, then the empty tray", "Para pedir un papel: toc\xE1 su regla en el libro y despu\xE9s la bandeja vac\xEDa"]
 };
 
 // game/i18n.ts
@@ -41729,6 +41753,7 @@ var ALL_GATES = ["A", "B", "C", "D"];
 var ALL_SECTIONS = ["NORTE", "SUR", "ESTE", "OESTE"];
 var FIRST_DAY = date(2026, 3, 7);
 var DAY_GAP = 4;
+var ASK_FROM_DAY = 5;
 function dayInfo(n) {
   const d = deterministicMath.max(1, deterministicMath.min(8, n));
   const spawn = REAL_CLUBS ? CAPACITY_TIERS[tierOf(clubData(homeNow.slug))].spawn : 1;
@@ -43484,6 +43509,9 @@ function answer(fan, a, b) {
   }
   return { line: pick(tl(flaw ? "bluff" : "fine")), caught: false };
 }
+function askFor(fan, kind, handed) {
+  return pick(tl(fan.docs.includes(kind) && handed ? "ask.given" : "ask.none"));
+}
 function genderMismatch(fan) {
   const sex = fan.sex;
   const check2 = (label, got, face) => got !== sex ? `${fan.name} (${label}=${got ?? "?"}, want ${sex}, head=${(face ?? fan.face).head} hair=${(face ?? fan.face).hairdo})` : null;
@@ -45221,6 +45249,7 @@ function briefLines(day, lists) {
   }
   if (day.n === 3 && day.rush) out.push({ kind: "new", text: t("brief.rush") });
   if (day.n === 7 && day.faded) out.push({ kind: "new", text: t("brief.faded") });
+  if (day.n === ASK_FROM_DAY) out.push({ kind: "new", text: t("brief.ask") });
   if (prior.length) {
     out.push({ kind: "head", text: t("brief.active") });
     for (const r of prior) out.push({ kind: "rule", text: ruleText(r.key, day, lists) });
@@ -45531,6 +45560,23 @@ var AUTO_ACCURACY = 0.8;
 var AUTO_BASE = 2.5;
 var AUTO_PER_DOC = 1.8;
 var AUTO_QUESTION = 3;
+var RULE_PAPER = {
+  "basic-docs": "ticket",
+  "ticket-date": "ticket",
+  gates: "ticket",
+  "ticket-crest": "ticket",
+  sections: "ticket",
+  flares: "ticket",
+  "id-expiry": "id",
+  names: "id",
+  photo: "id",
+  "rival-ban": "id",
+  "city-ban": "id",
+  member: "member",
+  vax: "vax",
+  "guest-list": "vip",
+  "press-list": "press"
+};
 var shift3 = null;
 var booth = {
   spawnFan: (_t, _flawed, _kind) => {
@@ -45554,6 +45600,8 @@ var booth = {
   },
   stamp: (_which) => {
   },
+  ask: (_kind) => "",
+  ruleAt: (_key) => null,
   lastBubble: null
 };
 var TUTORIAL = () => [1, 2, 3, 4, 5, 6].map((i) => t(`tut.${i}`));
@@ -45930,6 +45978,29 @@ var Play = {
       hintLeft = 4.5;
       game.sound.play("select");
     };
+    const dropDoc = (kind, x, delay) => {
+      const sp = game.spawn({ id: `doc-${kind}`, texture: `paper-${kind}`, x, y: TRAY_Y - 30, layer: "world", z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
+      game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay, ease: "easeOutQuad" });
+      return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0, slot: x };
+    };
+    const trayMark = () => ({ key: "desk", at: () => ({ ...TRAY }) });
+    const canAsk = () => day.n >= ASK_FROM_DAY && s.tut < 0 && !!s.fan && s.phase === "inspect" && !s.stamp;
+    const askPaper = (kind, rule) => {
+      const fan = s.fan;
+      if (!fan || !canAsk()) return "cannot ask";
+      const handed = s.docs.some((d) => d.kind === kind);
+      const line = askFor(fan, kind, handed);
+      s.selected = null;
+      if (s.pairLeft < 1e8) {
+        s.pair = rule ? [rule, trayMark()] : [trayMark()];
+        s.pairLeft = MARK_SECONDS;
+        pairCaught = false;
+      }
+      game.sound.play("question");
+      say(line);
+      return handed ? "given" : "none";
+    };
+    booth.ask = (kind) => askPaper(kind, null);
     const arrive = (type, flawed, kind) => {
       if (s.tut === 0) {
         type = "home";
@@ -45969,9 +46040,7 @@ var Play = {
       const places = game.rng.shuffle(TRAY_SLOTS.slice(0, fan.bribe ? 4 : 5)).slice(0, order2.length).sort((a, b) => a - b);
       s.docs = order2.map((kind2, i) => {
         const x = places[i] ?? TRAY_SLOTS[i];
-        const sp = game.spawn({ id: `doc-${kind2}`, texture: `paper-${kind2}`, x, y: TRAY_Y - 30, layer: "world", z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
-        game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay: 0.35 + i * 0.08, ease: "easeOutQuad" });
-        return { kind: kind2, sprite: sp, onDesk: false, tx: 0, ty: 0, slot: x };
+        return dropDoc(kind2, x, 0.35 + i * 0.08);
       });
       if (s.tut < 0) {
         const confession = rollConfession(fan);
@@ -46247,6 +46316,14 @@ var Play = {
       const rr = layoutRules(tb.rules.map((k) => ({ key: `rule:${k}`, text: ruleText(k, day, run.lists) }))).find((r) => inside(r, lx, ly));
       if (rr) pick2(ruleMark(rr.key));
     };
+    booth.ruleAt = (key) => {
+      const i = TABS.findIndex((tb) => tb.rules.includes(key));
+      if (i < 0 || i >= tabs.length) return null;
+      if (!s.bookOpen) toggleBook();
+      gotoTab(i);
+      const r = ruleMark(`rule:${key}`)?.at();
+      return r ? { x: deterministicMath.round(r.x + r.w / 2), y: deterministicMath.round(r.y + r.h / 2) } : null;
+    };
     const startRush = () => {
       if (s.rush || s.phase === "closed") return;
       s.rush = true;
@@ -46478,6 +46555,13 @@ var Play = {
       if (noteIcon && deterministicMath.abs(x - noteIcon.x) < 48 && deterministicMath.abs(y - noteIcon.y) < 32) return { kind: "tap", sx: x, sy: y, moved: false, tap: reopenNote };
       if (s.fan && s.phase === "inspect" && inside(fanMark().at(), x, y)) return { kind: "tap", sx: x, sy: y, moved: false, tap: () => pick2(fanMark()) };
       if (inside(TRAY, x, y) && s.stamp) return { kind: "tap", sx: x, sy: y, moved: false, tap: slideBack };
+      if (inside(TRAY, x, y) && canAsk()) {
+        const sel = s.selected;
+        if (sel?.key.startsWith("rule:")) return { kind: "tap", sx: x, sy: y, moved: false, tap: () => {
+          askPaper(RULE_PAPER[sel.key.slice(5)], sel);
+        } };
+        return { kind: "tap", sx: x, sy: y, moved: false, tap: () => hint(t("hint.ask")) };
+      }
       return null;
     };
     const release = (h, x, y) => {
@@ -47803,6 +47887,14 @@ function addDebugControls() {
     const which = w === "deny" ? "deny" : "approve";
     booth.stamp(which);
     return `stamp ${which}`;
+  } });
+  game.cheats.add({ name: "ask-paper", does: "Ask the fan at the window for a paper (from day 5), as a rule then the empty tray would", args: "kind: ticket, member, vax, vip, press or id", run: (k) => {
+    const kind = ["ticket", "member", "vax", "vip", "press", "id"].includes(k ?? "") ? k : "ticket";
+    return `ask ${kind}: ${booth.ask(kind)}`;
+  } });
+  game.cheats.add({ name: "rule-at", does: "Open the rulebook at a rule's tab and say where its line is on screen (x,y)", args: "rule key: basic-docs, member, vax...", run: (k) => {
+    const at = booth.ruleAt(k ?? "");
+    return at ? `${at.x},${at.y}` : "rule not found";
   } });
   game.cheats.add({ name: "last-bubble", does: "The last speech bubble painted (text, wrap, whether it fits)", run: () => {
     const b = booth.lastBubble;
