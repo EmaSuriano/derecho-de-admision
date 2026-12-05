@@ -12,7 +12,7 @@ import { CAPO_LINES, CAPO_TITLES } from './capoLines.js';
 import { BAND_OF, BANDS, CAPO_FROM_DAY, CAPO_LAST_DAY, CAUGHT, DELAY, DENY, DENY_ALL_EXTRA, DERBY_FLAW, EFFECTS, EPILOGUES, HIGH_AT, LET_THROUGH, LOW_AT,
     MAX_RESOLVE_PER_NIGHT, METER_MAX, METER_MIN, METER_START, MUCHACHOS, MUCHACHOS_PER_DAY, SLOT_RANGE,
     type BandId, type ConsequenceId, type EpilogueId, type MuchachoId } from './capo-data.js';
-import { alive, run } from './run.js';
+import { run } from './run.js';
 import { gauchitoPick, gauchitoUsed, newNightCharges } from './upgrades.js';
 
 // ---------------------------------------------------------------- state
@@ -234,11 +234,6 @@ function apply(p: Pending, day: number): Card
         case 'soplo': capo.next.soplo = true; break;
         case 'proteccion': capo.protection++; break;
         case 'sobre': card.coins = EFFECTS.sobre; break;
-        case 'olla-popular': {
-            const worst = alive().sort((a, b) => run.family[b].strain - run.family[a].strain)[0];
-            if (worst) run.family[worst].strain = Math.max(0, run.family[worst].strain + EFFECTS.ollaStrain);
-            break;
-        }
         case 'multa': card.coins = EFFECTS.multa; break;
         case 'inspeccion': capo.next.inspeccion = true; break;
         case 'sin-paga': capo.next.sinPaga = EFFECTS.sinPagaAdmits; break;

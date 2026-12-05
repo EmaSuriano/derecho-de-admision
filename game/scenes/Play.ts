@@ -38,6 +38,8 @@ const SLIP_SECONDS = 3.4;
 const TRAY_SLOTS = [180, 280, 380, 480, 580];
 /** A late paper turns up this long after the rest (plus up to a second), unless the player asks for it first. */
 const LATE_SECONDS = 3;
+/** The rejection notice's fixed place on the tray (the same for every fan who gets one). */
+const NOTICE_X = 280;   // clear of the capo note icon (440) and the banknote (556)
 // The debug autopilot: a clerk who is right about this share of fans and takes this long over each one.
 const AUTO_ACCURACY = 0.8, AUTO_BASE = 2.5, AUTO_PER_DOC = 1.8, AUTO_QUESTION = 3;
 
@@ -280,12 +282,15 @@ export const Play = {
             return { x: d.sprite.x - (w * sc) / 2, y: d.sprite.y - (h * sc) / 2, w: w * sc, h: h * sc };
         };
         const inside = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-        /** The stamp always lands on the ID card, the one paper every fan has, so where it lands never says which paper is missing. */
-        const stampDoc = (): Doc | undefined => s.docs.find(d => d.kind === 'id');
-        const stampKind = (): StampKind => 'id';
+        /**
+         * The stamp lands on the ticket; a fan with no ticket (a VIP, the press, or one who forgot it) gets a rejection notice from the
+         * booth printer once their papers are on the desk, and the stamp lands on that (printNotice). Never on the DNI.
+         */
+        const stampKind = (): StampKind => (s.fan?.docs.includes('ticket') ? 'ticket' : 'notice');
+        const stampDoc = (): Doc | undefined => s.docs.find(d => d.kind === stampKind());
         const look = (): DocLook =>
-            ({ faded: day.faded, lamp: has('desk-lamp'), stamp: s.stamp, stampOn: stampKind(), revealed: s.fan?.revealed ?? false });
-        const repaintDocs = (): void => { if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look()); };
+            ({ faded: day.faded, lamp: has('desk-lamp'), stamp: s.stamp, stampOn: stampKind(), revealed: s.fan?.revealed ?? false, today: day.today });
+        const repaintDocs = (): void => { if (s.fan) for (const d of s.docs) paintDoc(d.kind, s.fan, look()); };
         const fieldMark = (d: Doc, key: string): Mark | null => {
             const fl = FIELDS[d.kind].find(f => f.key === key);
             if (!fl) return null;
@@ -331,6 +336,22 @@ export const Play = {
             d.onDesk = false;
             game.sound.play('slide');
             game.tween.to(d.sprite, { x: d.slot, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, ease: 'easeOutQuad' });
+        };
+
+        /**
+         * A fan with no ticket: once every paper they handed is on the desk, the booth printer drops a rejection notice with their
+         * name and today's date on its fixed tray place (NOTICE_X), and that is what gets stamped. It never shows before the papers
+         * are on the desk, so it cannot hint at a missing ticket.
+         */
+        const printNotice = (now = false): void => {
+            const fan = s.fan;
+            if (!fan || s.phase !== 'inspect' || stampKind() !== 'notice' || s.docs.some(d => d.kind === 'notice')) return;
+            if (!now && (!s.docs.length || !s.docs.every(d => d.onDesk) || s.lateLeft > 0)) return;   // and no late paper still on its way
+            paintDoc('notice', fan, look());
+            const sp = game.spawn({ id: 'doc-notice', texture: 'paper-notice', x: PRINTER_POS.x, y: PRINTER_POS.y, layer: 'world', z: ++zTop, scale: TRAY_SCALE * 0.6, alpha: 0 });
+            game.tween.to(sp, { x: NOTICE_X, y: TRAY_Y, scale: TRAY_SCALE, alpha: 1 }, { duration: 0.35, ease: 'easeOutQuad' });
+            game.sound.play('print');
+            s.docs.push({ kind: 'notice', sprite: sp, onDesk: false, tx: 0, ty: 0, slot: NOTICE_X });
         };
 
         // ---------------------------------------------------------------- the photo of Leo (confessions and winks)
@@ -544,6 +565,7 @@ export const Play = {
                 }
             } else {
                 run.today.wrong++;
+                if (s.stamp === 'approved' && fan.flaw) run.today.admittedFlawed++;   // one got through: the night's front page may run it
                 citation(fan.flaw ? t('slip.missed', { rule: ruleShort(fan.flaw.rule) }) : t('slip.wrongDeny'), hasConfessed(fan));   // admitting a fan who just confessed: no warning
             }
             refreshHud();
@@ -555,8 +577,8 @@ export const Play = {
             const home = STAMP_POS[which];
             if (s.phase !== 'inspect' || !s.fan) { game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
             const id = stampDoc(), sk = stampKind();
-            if (!id || !id.onDesk) { hint(t('hint.idfirst')); game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
-            if (s.stamp) { hint(t('hint.stamped')); game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
+            if (!id || !id.onDesk) { hint(t(sk === 'ticket' ? 'hint.ticketfirst' : 'hint.noticefirst')); game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
+            if (s.stamp) { hint(t(sk === 'ticket' ? 'hint.ticketstamped' : 'hint.noticestamped')); game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
             s.phase = 'stamping';
             const r = docRect(id);
             const spot = STAMP_SPOT[sk];
@@ -581,7 +603,7 @@ export const Play = {
         };
         const slideBack = (): void => {
             if (s.phase !== 'inspect') return;
-            if (!s.stamp) { hint(t('hint.stampfirst')); return; }
+            if (!s.stamp) { hint(t(stampKind() === 'ticket' ? 'hint.ticketstampfirst' : 'hint.noticestampfirst')); return; }
             leave();
         };
 
@@ -669,6 +691,7 @@ export const Play = {
         };
         booth.stamp = (which) => {
             if (s.phase !== 'inspect' || !s.fan) return;
+            if (stampKind() === 'notice' && !stampDoc()) printNotice(true);   // debug: the printer does not wait for the desk
             const id = stampDoc();
             if (id && !id.onDesk) {   // debug: put the paper on the desk so the stamp can land
                 id.onDesk = true; front(id.sprite);
@@ -810,7 +833,7 @@ export const Play = {
             if (s.tut >= 0 && s.started) setPrompt(TUTORIAL()[Math.min(s.tut, TUTORIAL_STEPS - 1)]);
             paintPage();
             if (briefOpen()) refreshBrief();
-            if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look());
+            repaintDocs();
         };
 
         // ---------------------------------------------------------------- input
@@ -876,7 +899,7 @@ export const Play = {
             }
             if (y < TRAY.y + TRAY.h) {
                 if (s.stamp && s.phase === 'inspect') { slideBack(); return; }
-                if (!s.stamp && d.onDesk) hint(t('hint.stampfirst'));
+                if (!s.stamp && d.onDesk) hint(t(stampKind() === 'ticket' ? 'hint.ticketstampfirst' : 'hint.noticestampfirst'));
                 toTray(d);
                 return;
             }
@@ -945,6 +968,7 @@ export const Play = {
 
             // a late paper turns up after a few seconds of rummaging
             if (s.lateLeft > 0 && s.phase === 'inspect') { s.lateLeft -= dt; if (s.lateLeft <= 0) handLate(); }
+            if (s.fan && s.phase === 'inspect' && !s.stamp) printNotice();
 
             // the shift clock, the line and the rush
             if (s.phase !== 'closed') {

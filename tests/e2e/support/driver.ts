@@ -18,12 +18,12 @@ export type Shift = {
   fan: { type: string; name: string; flaw: string | null } | null;
   bookOpen: boolean; tutorialStep: number; selected: string | null; started: boolean; briefing: boolean;
 };
-export type Today = { pay: number; bribes: number; dock: number; citations: number; correct: number; wrong: number; correctDenials: number; fans: number; missed: string[]; banked: boolean };
+export type Today = { pay: number; bribes: number; dock: number; citations: number; correct: number; wrong: number; correctDenials: number; fans: number; missed: string[]; banked: boolean; admittedFlawed: number };
 export type State = {
   day: number; savings: number; upgrades: string[]; docked: number; totalCitations: number; today: Today;
-  family: Record<'partner' | 'parent' | 'child', { strain: number; need: string }>; rentMissed: number;
+  cuotas: number; cuotaNights: number[]; rentMissed: number;
   log: { day: number; fans: number; correct: number; wrong: number; correctDenials: number; income: number; cost: number; strikes: number }[];
-  outcome: 'win' | 'dismissed' | 'family' | 'evicted' | null; tutorial: boolean; shift: Shift | null;
+  outcome: 'trip' | 'tv' | 'dismissed' | 'evicted' | null; tutorial: boolean; shift: Shift | null;
 };
 type Obj = { id: string; scene?: string; x: number; y: number; width: number; height: number; visible?: boolean; shown?: boolean; image?: string;
   text?: { text: string }; ui?: { kind: string; text?: string; disabled?: boolean; value?: number } };
@@ -47,6 +47,28 @@ export class Driver {
    */
   async boot({ savedLang = this.lang as Lang | null, seenTutorial = true, hold = true } = {}): Promise<this> {
     this.watch();
+    // Playwright's Windows WebKit (webkit-2388) has no OffscreenCanvas; the engine uses it for game.paint and art.
+    // typeof OffscreenCanvas can itself throw "Can't find variable" in JavaScriptCore, so the check is in a try.
+    await this.page.addInitScript({ content: [
+      '(function () {',
+      '  var missing = false;',
+      '  try { missing = typeof OffscreenCanvas === "undefined"; } catch (e) { missing = true; }',
+      '  if (!missing) return;',
+      '  // Must return a real <canvas>: engine code passes it to drawImage / texture upload.',
+      '  globalThis.OffscreenCanvas = function (width, height) {',
+      '    var c = document.createElement("canvas");',
+      '    c.width = width; c.height = height;',
+      '    if (!c.convertToBlob) c.convertToBlob = function (opts) {',
+      '      var self = this;',
+      '      return new Promise(function (res, rej) {',
+      '        self.toBlob(function (b) { b ? res(b) : rej(new Error("toBlob")); }, opts && opts.type, opts && opts.quality);',
+      '      });',
+      '    };',
+      '    if (!c.transferToImageBitmap) c.transferToImageBitmap = function () { return this; };',
+      '    return c;',
+      '  };',
+      '})();',
+    ].join('\n') });
     await this.page.addInitScript(([lang, seen]) => {
       // only when nothing is saved yet, so a reload keeps whatever the player (or the test) chose since
       if (lang && localStorage.getItem('derecho-de-admision:lang') === null) localStorage.setItem('derecho-de-admision:lang', JSON.stringify(lang));
@@ -80,7 +102,7 @@ export class Driver {
   /** The papers of the fan at the window, as sprites on screen (the state summary does not list them). `onDesk` = below the tray. */
   async docs(): Promise<{ kind: string; x: number; y: number; onDesk: boolean }[]> {
     const objs = await this.objects();
-    return objs.filter(o => /^doc-(id|ticket|member|vip|press|vax)-\d+$/.test(o.id) && o.visible !== false)
+    return objs.filter(o => /^doc-(id|ticket|member|vip|press|vax|notice)-\d+$/.test(o.id) && o.visible !== false)
       .map(o => ({ kind: o.id.split('-')[1], x: o.x, y: o.y, onDesk: o.y > 650 }));
   }
   async object(id: string): Promise<Obj | undefined> { return (await this.objects()).find(o => o.id === id); }
@@ -208,9 +230,9 @@ export class Driver {
   }
 
   /** Flip one of tonight's bill switches on the ledger (rent, food or heat, top to bottom) the way a player does: tap it. */
-  async toggleBill(bill: 'rent' | 'food' | 'heat'): Promise<void> {
+  async toggleBill(bill: 'rent' | 'cuota'): Promise<void> {
     const toggles = (await this.widgets()).filter(w => w.kind === 'toggle').sort((a, b) => a.y - b.y);
-    const t = toggles[['rent', 'food', 'heat'].indexOf(bill)];
+    const t = toggles[['rent', 'cuota'].indexOf(bill)];
     if (!t) throw new Error(`no ${bill} switch on the ledger`);
     await this.tap(t.x, t.y);
   }
@@ -255,6 +277,9 @@ export class Driver {
   /** The real player path for one fan: papers onto the desk, the stamp pad, then slide them back to the tray. */
   async stampByHand(which: 'approve' | 'deny'): Promise<void> {
     for (const d of await this.docs()) if (!d.onDesk) await this.tap(d.x, d.y);   // a tap on a paper on the tray slides it onto the desk
+    // a fan with no ticket: the printer drops the rejection notice once the papers are on the desk; it goes on the desk too
+    await this.advance(0.6);
+    for (const d of await this.docs()) if (!d.onDesk) await this.tap(d.x, d.y);
     // the stamp pads sit at the bottom corners of the desk (game/desk/layout.ts STAMP_POS)
     await this.tap(which === 'approve' ? 110 : 610, 1182);
     await this.until(`${which} stamp lands`, st => st.shift?.stamp === (which === 'approve' ? 'approved' : 'denied'), { within: 5, step: 0.1 });

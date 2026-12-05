@@ -9,7 +9,8 @@ import { MAX_SEX_STREAK, bagDraw, commitShown, faceKeyOf, nextSex, recent, reset
 
 export type Sex = 'M' | 'F';
 export type Face = { skin: number; hair: number; style: number; mustache: boolean; glasses: boolean; sex?: Sex; head?: string; hairdo?: string };
-export type DocKind = 'id' | 'ticket' | 'member' | 'vip' | 'press' | 'vax';
+/** A fan's papers, plus `notice`: the booth's rejection notice, printed for a fan with no ticket (never in `Fan.docs`). */
+export type DocKind = 'id' | 'ticket' | 'member' | 'vip' | 'press' | 'vax' | 'notice';
 export type Jersey = 'home' | 'away' | 'suit' | 'press';
 
 export type Papers = {

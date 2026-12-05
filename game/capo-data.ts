@@ -6,7 +6,7 @@
 export type MuchachoId = 'el-tano' | 'chueco' | 'la-pulga' | 'gordo-mario';
 export type ConsequenceId =
     | 'amenaza' | 'vidrio-roto' | 'impuesto-barra' | 'fila-caliente' | 'infiltrado'
-    | 'soplo' | 'proteccion' | 'sobre' | 'olla-popular'
+    | 'soplo' | 'proteccion' | 'sobre'
     | 'multa' | 'inspeccion' | 'sin-paga' | 'expediente'
     | 'bono-del-club' | 'vista-gorda' | 'inspector-amigo';
 export type BandId = 'barra-retaliation' | 'barra-favor' | 'club-police' | 'club-favor';
@@ -64,7 +64,7 @@ export const BANDS: Band[] = [
     { id: 'barra-retaliation', meter: 'respeto', when: r => r <= 3, chance: r => (4 - r) * 0.2,
         table: [['amenaza', 30], ['vidrio-roto', 25], ['impuesto-barra', 20], ['fila-caliente', 15], ['infiltrado', 10]] },
     { id: 'barra-favor', meter: 'respeto', when: r => r >= 7, chance: r => (r - 6) * 0.2,
-        table: [['soplo', 35], ['proteccion', 25], ['sobre', 25], ['olla-popular', 15]] },
+        table: [['soplo', 40], ['proteccion', 30], ['sobre', 30]] },   // Olla popular cut (final-run-design.md v2, Ema 5 Dec)
     { id: 'club-police', meter: 'confianza', when: c => c <= 3, chance: c => (4 - c) * 0.2,
         table: [['multa', 30], ['inspeccion', 30], ['sin-paga', 25], ['expediente', 15]] },
     { id: 'club-favor', meter: 'confianza', when: c => c >= 7, chance: c => (c - 6) * 0.2,
@@ -79,7 +79,6 @@ export const EFFECTS = {
     filaSpawn: 1.15,         // next day's line arrives this much faster
     filaForged: 1,           // and this many extra forged fans
     sobre: +10,
-    ollaStrain: -1,          // on the most strained family member
     multa: -10,
     inspectionWarnings: 0,   // an Inspection day has no free warnings
     sinPagaAdmits: 5,        // the next shift's first admits pay nothing

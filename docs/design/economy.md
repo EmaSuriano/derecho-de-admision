@@ -1,6 +1,6 @@
-# Economy, family and dismissal
+# Economy, the Libertadores trip and dismissal
 
-*Shipped numbers. Sources: `game/run.ts`, `game/config.ts` (`DENY_BONUS`), `game/clubs.ts` (`CAPACITY_TIERS`), `game/scenes/Play.ts` (pay on decide), `game/scenes/Ledger.ts` (night). Design values that differ are in [tuning-notes.md](../tuning-notes.md).*
+*Shipped numbers. Sources: `game/run.ts`, `game/config.ts` (`DENY_BONUS`), `game/clubs.ts` (`CAPACITY_TIERS`), `game/scenes/Play.ts` (pay on decide), `game/scenes/Ledger.ts` (night), `game/trip.ts` (cuotas, endings, front-page headline). Design values that differ are in [tuning-notes.md](../tuning-notes.md).*
 
 ## Shift pay
 
@@ -54,42 +54,42 @@ A correct denial adds +5 (or +3 if confessed) on top of that pay, including duri
 
 Vista gorda adds +1 free warning the next day. A caught muchacho, and admitting a confessed fan, skip the day's warnings (`noWarning`). Protección cancels the next citation. Expediente adds +1 docked citation (and counts on the run total) when that card lands at night. The ledger always shows `docked / 5`.
 
-## Night ledger
+## Night screen
 
-After the shift, wages are banked into savings, capo consequences resolve, then the player chooses what to pay. The shop (nights 1–7) spends only what is left after the bills that are currently ticked.
+After the shift the night screen shows, top to bottom (`game/scenes/Ledger.ts`, final-run-design.md v2):
+
+1. **The front page** (`game/frontPage.ts`): an Olé-style sports daily with an original masthead (`tapa.masthead`, never the real Olé logo or name), one headline, and **Compartir tapa**, which exports the page as a PNG (the share sheet with a file where `navigator.canShare({ files })` allows it, otherwise a download).
+2. **The ledger**: wages are banked, capo consequences resolve, then the player ticks rent and tonight's cuota; the **Alcancía** is what carries over.
+3. **The shop** (nights 1–7) spends only what is left after the bills that are currently ticked.
 
 | Bill | Constant | Amount |
 | --- | --- | --- |
 | Rent | `CAPACITY_TIERS[tier].rent` | **22 / 25 / 28** for small / mid / large stadiums. Fictional CELESTE mode uses `RENT_COST` = 25 |
-| Food | `FOOD_COST_EACH` = 5 | 5 × number of family members still alive (`Math.max(1, alive().length)`). The player is not counted. Partner, mother and child start the run, so a full house is 15 |
-| Heat | `HEAT_COST` | Days 1–3: **8**. Days 4–6: **12**. Days 7–8: **16**. (`HEAT_COST = [0, 8, 8, 8, 12, 12, 12, 16, 16]`, indexed by `run.day`) |
-| Medicine | `MEDICINE_COST` = 10 | **10**. Offered when at least one living member is sick. Needed to let a sick member drop below strain 3 |
+| Trip cuota | `CUOTA_COST` = 70 (`game/trip.ts`) | **70**, flat for every club. One a night at most, never ahead, no interest |
 
-Capacity tiers (`game/clubs.ts`): small if capacity **< 30,000** (spawn ×0.9, rent 22); mid **30,000–50,000** (×1.0, rent 25); large **> 50,000** (×1.15, rent 28). Capacity does not change heating. If a club lists `alsoAt` (Gimnasia at the Único), `capacityOf` uses the shared ground's capacity — so Gimnasia is **large** (53,000) for rent and spawn, not small (El Bosque, 24,544).
+Both are ticked by default when they fit, rent first. Rent: a missed night warns, two in a row is a warning on the front page, the **third** in a row is eviction (`EVICT_AFTER` = 3). Paying rent resets the streak.
 
-Target band (design intent, not a coded clamp): a solid player nets **0 to +5** per night after bills. If income outruns costs, the design call is to raise rent rather than cut pay. Ema kept rent at 22/25/28 after the denial bonus landed; see [tuning-notes.md](../tuning-notes.md).
+Capacity tiers (`game/clubs.ts`): small if capacity **< 30,000** (spawn ×0.9, rent 22); mid **30,000–50,000** (×1.0, rent 25); large **> 50,000** (×1.15, rent 28). If a club lists `alsoAt` (Gimnasia at the Único), `capacityOf` uses the shared ground's capacity — so Gimnasia is **large** (53,000) for rent and spawn, not small (El Bosque, 24,544).
 
-## Family and neglect
+## The Libertadores trip
 
-Three members: `partner` (Partner / Tu pareja), `parent` (Mother / Mamá), `child` (Son / El nene). Each has `strain` 0–5 and a `need` of hungry or cold.
+The run's goal is the trip to the final after day 8: **5 cuotas of 70** (350), paid on the night screen after any fecha 1–8 (`game/trip.ts`).
 
-| Threshold | Constant | State |
-| --- | --- | --- |
-| 0 | — | Healthy |
-| ≥ 1 | — | Hungry or cold, from the last unmet need |
-| ≥ 3 | `SICK_AT` | Sick |
-| ≥ 5 | `LOST_AT` | Lost (gone). Food is no longer paid for that member |
+- At most one cuota a night; you can skip, but only 3 nights in all. `paid + nights left (tonight included) < 5` loses the trip, so night 4 is the soft point of no return.
+- Night 1 is normally a skip: a median shift leaves about 50–55 after rent. That is intended (Ema, 5 Dec 2026: the cuota is not lowered).
+- From night 5 the cuota card says in red when the trip is out of reach (and the cuota switch is off).
+- Endings after night 8: all 5 paid is **Estuve ahí**, fewer is **La vi por la tele**. Fired (5 docked citations) and evicted stay game overs. El capo's day-8 epilogue is a flavour line under the ending card.
+- The estampita never covers rent or a cuota.
+- Budget (Game designer, Racing / mid): an honest-median run earns about 415 after rent, so the trip (350) plus the full shop (107) is out of reach; the real choice is the trip versus the booth.
 
-`applyNight` in `game/run.ts`:
+### Front-page headline
 
-- Unpaid **food**: +1 strain to everyone, **+2 to the child**. Need becomes hungry.
-- Unpaid **heat**: +1 strain to everyone, **+2 to the mother**. Need becomes cold (if food was paid, or for the mother).
-- Rent unpaid a **second night running**: +1 strain to everyone. The first missed night only warns. The **third** consecutive missed night is eviction (`EVICT_AFTER` = 3). Paying rent resets the streak.
-- A **fully paid** night (rent, food and heat all paid) heals 1 strain. A sick member does not drop below 3 without medicine.
-- Strain is clamped to 5. The run ends on `family` only when **all** members are lost.
+One per night, first match wins (`pickHeadline` in `game/trip.ts`): capo caught → the day-8 flare job → capo denied → one got through (a flawed fan admitted) → perfect shift (no mistakes, or a record of at least 3 correct denials) → messy shift (citations, a dock, or one strike from being fired) → cuota news (first paid, all 5 paid, or falling behind with at most one skip left) → quiet night. The cuota news follows the cuota switch live. Each headline has two variants (Hooligan's copy, `tapa.<id>.1|2` in `game/i18n.ts`).
 
 ## Debug and logging
 
 - `cheat autopilot on` plus `cheat sim-report` logs fans, correct denials, income, cost and how many nights landed in the 0–5 surplus band.
 - `?debug` also prints capo coin deltas and shop purchases.
-- One logging quirk: `sim-report` cost in `Ledger.ts` uses `FOOD_COST_EACH * MEMBERS.length` (always 3), not `alive().length`. Gameplay food uses the living count.
+- `sim-report` cost is the night's rent (cuotas are savings toward the trip, not a cost).
+- `trip-night n coins cuotas [rentMissed]`, `cuotas n`, `tapa-force <id|off>`, `tapa-state`, `tapa-share` (`game/tripDebug.ts`).
+- `node scripts/check-trip.ts` checks the cuota rules, the endings and the headline priority without the engine.
