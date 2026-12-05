@@ -136,8 +136,8 @@
         }
       ],
       "detail": {
-        "es": "Qué hace: una vez por noche anula la peor consecuencia mala que te toque (amenaza, multa, vidrio roto...).\nNo te salva de: que te agarren en la ventanilla, tus propios errores, ni el alquiler o la familia. El respeto y la confianza se mueven igual.\nCuesta 30 · Desde la noche 4 · Es para siempre.",
-        "en": "What it does: once per night, it cancels the worst bad consequence you draw (threat, fine, smashed window...).\nDoesn't cover: getting caught at the window, your own mistakes, or rent and family. Respect and trust still move.\nCosts 30 · From night 4 · Permanent."
+        "es": "Qué hace: una vez por noche anula la peor consecuencia mala que te toque (amenaza, multa, vidrio roto...).\nNo te salva de: que te agarren en la ventanilla, tus propios errores, ni el alquiler ni las cuotas del viaje. El respeto y la confianza se mueven igual.\nCuesta 30 · Desde la noche 4 · Es para siempre.",
+        "en": "What it does: once per night, it cancels the worst bad consequence you draw (threat, fine, smashed window...).\nDoesn't cover: getting caught at the window, your own mistakes, or rent and the trip cuotas. Respect and trust still move.\nCosts 30 · From night 4 · Permanent."
       }
     },
     {
@@ -222,7 +222,7 @@
   ],
   "gauchito_save": {
     "id": "estampita-gauchito.save",
-    "note": "Shown when the estampita auto-cancels the worst bad consequence card of the night roll. Does not fire for a citation caught at the window, player mistakes, or rent / family neglect. Respeto and Confianza still move; only the card's effect is cancelled. The card is greyed out with the stamp line.",
+    "note": "Shown when the estampita auto-cancels the worst bad consequence card of the night roll. Does not fire for a citation caught at the window, player mistakes, or rent / the trip cuotas. Respeto and Confianza still move; only the card's effect is cancelled. The card is greyed out with the stamp line.",
     "stamp": {
       "es": "El Gauchito te cuidó",
       "en": "Gauchito Gil looked after you",

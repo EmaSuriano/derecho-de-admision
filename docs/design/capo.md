@@ -67,10 +67,11 @@ Band chance: retaliation `(4 − R) × 0.20` when R ≤ 3; barra favor `(R − 6
 
 | Weight | Id | Effect |
 | --- | --- | --- |
-| 35 | `soplo` | Next day one forged fan is flagged at the window |
-| 25 | `proteccion` | Cancels the next citation |
-| 25 | `sobre` | +10 coins |
-| 15 | `olla-popular` | −1 strain on the most strained living family member (this path has **no** sick-line floor of 3) |
+| 40 | `soplo` | Next day one forged fan is flagged at the window |
+| 30 | `proteccion` | Cancels the next citation |
+| 30 | `sobre` | +10 coins |
+
+Olla popular was cut with the family ledger (final-run-design.md v2, Ema 5 Dec 2026).
 
 ### Club / police (`confianza` ≤ 3)
 

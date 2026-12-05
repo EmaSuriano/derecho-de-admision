@@ -1,8 +1,8 @@
 import { test, expect } from '../support/fixtures';
 import { word } from '../support/strings';
 
-// After the gate closes: the ledger tallies the pay, the player picks which bills to pay, and the next day begins.
-// Boca is a large ground: rent 28, food 5 per family member (15), heating 8 on day 1.
+// After the gate closes: the night screen tallies the pay, the player picks rent and tonight's trip cuota, and the next day begins.
+// Boca is a large ground: rent 28. A cuota is a flat 70 (5 of them for the Libertadores trip).
 
 test.describe('the end-of-day ledger', () => {
   test('the ledger shows the day and tallies the pay earned (right call +5, correct denial +5 more)', async ({ game, lang }) => {
@@ -26,7 +26,7 @@ test.describe('the end-of-day ledger', () => {
     expect(await game.hasText('10')).toBe(true);
   });
 
-  test('Continue pays the bills that fit and starts the next match day', async ({ game, lang }) => {
+  test('Continue pays rent and the cuota that fit and starts the next match day', async ({ game, lang }) => {
     await game.startDay('boca', 1);
     // 5 start + 20 saved by the debug start is not touched: give a known amount instead
     await game.cheat('give-money');   // +100
@@ -39,13 +39,14 @@ test.describe('the end-of-day ledger', () => {
     const after = await game.state();
     expect(after.day).toBe(2);
     expect(after.today.pay).toBe(0);
-    // day 1 bills: rent 28 + food 15 (5 each) + heating 8 = 51
-    expect(after.savings).toBe(105 - 51);
+    // night 1: rent 28 + the first cuota 70 = 98
+    expect(after.savings).toBe(105 - 98);
     expect(after.rentMissed).toBe(0);
-    expect(Object.values(after.family).every(k => k.strain === 0)).toBe(true);
+    expect(after.cuotas).toBe(1);
+    expect(after.cuotaNights).toEqual([1]);
   });
 
-  test('a bill that cannot be paid hurts the family: no rent for a night, then the landlord knocks', async ({ game, lang }) => {
+  test('a bill that cannot be paid: no rent for a night, then the landlord knocks; no cuota either', async ({ game, lang }) => {
     await game.startDay('boca', 1);
     await game.closeShift();   // savings 5: nothing can be paid
     await game.advance(1);
@@ -55,11 +56,10 @@ test.describe('the end-of-day ledger', () => {
     expect(s.day).toBe(2);
     expect(s.rentMissed).toBe(1);
     expect(s.savings).toBe(5);
-    // food was not covered either: everyone is a notch weaker
-    expect(Object.values(s.family).every(k => k.strain >= 1)).toBe(true);
+    expect(s.cuotas).toBe(0);
   });
 
-  test('three nights without rent is eviction and ends the run (food and heat paid, rent switched off)', async ({ game, lang }) => {
+  test('three nights without rent is eviction and ends the run (rent switched off)', async ({ game, lang }) => {
     await game.startDay('boca', 1);
     for (let night = 1; night <= 3; night++) {
       await game.cheat('give-money');
@@ -82,6 +82,8 @@ test.describe('the end-of-day ledger', () => {
     await game.startDay('boca', 1);
     await game.cheat('give-money');
     await game.closeShift();
+    await game.advance(1);
+    await game.toggleBill('cuota');   // the cuota is ticked by default when it fits: untick it to shop with it
     await game.click(/Abrir la tienda/i);
     await game.advance(0.5);
     expect(JSON.parse(await game.cheat('shop-state')).shopOpen).toBe(true);

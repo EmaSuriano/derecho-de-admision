@@ -2,7 +2,7 @@ import { test, expect } from '../support/fixtures';
 import { word } from '../support/strings';
 
 test.describe('progression through the eight match days', () => {
-  test('winning each day through the ledger walks from day 1 to the end screen (free bills, no citations)', async ({ game, lang }) => {
+  test('playing each day through the night screen walks from day 1 to the end screen: no cuotas paid is La vi por la tele (free rent, no citations)', async ({ game, lang }) => {
     await game.startDay('boca', 1, { freeNeeds: true });
     for (let day = 1; day <= 8; day++) {
       const s = await game.state();
@@ -16,8 +16,9 @@ test.describe('progression through the eight match days', () => {
     }
     await game.untilScene('end');
     const s = await game.state();
-    expect(s.outcome).toBe('win');
-    expect(await game.hasPhrase(word('endHeadWin', lang))).toBe(true);
+    expect(s.outcome).toBe('tv');
+    expect(s.cuotas).toBe(0);
+    expect(await game.hasPhrase(word('endHeadTv', lang))).toBe(true);
     expect((await game.texts()).some(t => word('daysWorked', lang).exec(t)?.[1] === '8')).toBe(true);
   });
 
@@ -34,8 +35,10 @@ test.describe('progression through the eight match days', () => {
     expect(s.upgrades).toEqual([]);
   });
 
-  test('the end-screen cheat for a win and a loss both open the end screen', async ({ game }) => {
-    await game.cheat('end-screen win');
+  test('the end-screen cheat for both trip endings and a loss opens the end screen', async ({ game }) => {
+    await game.cheat('end-screen trip');
+    await game.untilScene('end');
+    await game.cheat('end-screen tv');
     await game.untilScene('end');
     await game.cheat('end-screen lose');
     await game.untilScene('end');

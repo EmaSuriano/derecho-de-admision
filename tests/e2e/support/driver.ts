@@ -18,12 +18,12 @@ export type Shift = {
   fan: { type: string; name: string; flaw: string | null } | null;
   bookOpen: boolean; tutorialStep: number; selected: string | null; started: boolean; briefing: boolean;
 };
-export type Today = { pay: number; bribes: number; dock: number; citations: number; correct: number; wrong: number; correctDenials: number; fans: number; missed: string[]; banked: boolean };
+export type Today = { pay: number; bribes: number; dock: number; citations: number; correct: number; wrong: number; correctDenials: number; fans: number; missed: string[]; banked: boolean; admittedFlawed: number };
 export type State = {
   day: number; savings: number; upgrades: string[]; docked: number; totalCitations: number; today: Today;
-  family: Record<'partner' | 'parent' | 'child', { strain: number; need: string }>; rentMissed: number;
+  cuotas: number; cuotaNights: number[]; rentMissed: number;
   log: { day: number; fans: number; correct: number; wrong: number; correctDenials: number; income: number; cost: number; strikes: number }[];
-  outcome: 'win' | 'dismissed' | 'family' | 'evicted' | null; tutorial: boolean; shift: Shift | null;
+  outcome: 'trip' | 'tv' | 'dismissed' | 'evicted' | null; tutorial: boolean; shift: Shift | null;
 };
 type Obj = { id: string; scene?: string; x: number; y: number; width: number; height: number; visible?: boolean; shown?: boolean; image?: string;
   text?: { text: string }; ui?: { kind: string; text?: string; disabled?: boolean; value?: number } };
@@ -47,6 +47,28 @@ export class Driver {
    */
   async boot({ savedLang = this.lang as Lang | null, seenTutorial = true, hold = true } = {}): Promise<this> {
     this.watch();
+    // Playwright's Windows WebKit (webkit-2388) has no OffscreenCanvas; the engine uses it for game.paint and art.
+    // typeof OffscreenCanvas can itself throw "Can't find variable" in JavaScriptCore, so the check is in a try.
+    await this.page.addInitScript({ content: [
+      '(function () {',
+      '  var missing = false;',
+      '  try { missing = typeof OffscreenCanvas === "undefined"; } catch (e) { missing = true; }',
+      '  if (!missing) return;',
+      '  // Must return a real <canvas>: engine code passes it to drawImage / texture upload.',
+      '  globalThis.OffscreenCanvas = function (width, height) {',
+      '    var c = document.createElement("canvas");',
+      '    c.width = width; c.height = height;',
+      '    if (!c.convertToBlob) c.convertToBlob = function (opts) {',
+      '      var self = this;',
+      '      return new Promise(function (res, rej) {',
+      '        self.toBlob(function (b) { b ? res(b) : rej(new Error("toBlob")); }, opts && opts.type, opts && opts.quality);',
+      '      });',
+      '    };',
+      '    if (!c.transferToImageBitmap) c.transferToImageBitmap = function () { return this; };',
+      '    return c;',
+      '  };',
+      '})();',
+    ].join('\n') });
     await this.page.addInitScript(([lang, seen]) => {
       // only when nothing is saved yet, so a reload keeps whatever the player (or the test) chose since
       if (lang && localStorage.getItem('derecho-de-admision:lang') === null) localStorage.setItem('derecho-de-admision:lang', JSON.stringify(lang));
@@ -208,9 +230,9 @@ export class Driver {
   }
 
   /** Flip one of tonight's bill switches on the ledger (rent, food or heat, top to bottom) the way a player does: tap it. */
-  async toggleBill(bill: 'rent' | 'food' | 'heat'): Promise<void> {
+  async toggleBill(bill: 'rent' | 'cuota'): Promise<void> {
     const toggles = (await this.widgets()).filter(w => w.kind === 'toggle').sort((a, b) => a.y - b.y);
-    const t = toggles[['rent', 'food', 'heat'].indexOf(bill)];
+    const t = toggles[['rent', 'cuota'].indexOf(bill)];
     if (!t) throw new Error(`no ${bill} switch on the ledger`);
     await this.tap(t.x, t.y);
   }

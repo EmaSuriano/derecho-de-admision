@@ -28,7 +28,9 @@ export const S = {
   slipWarning1: { en: 'WARNING 1 OF 2', es: 'ADVERTENCIA 1 DE 2' },
   slipDocked: { en: /WAGES DOCKED -5/, es: /DESCUENTO -5/ },
   endHeadDismissed: { en: 'BOOTH CLERK DISMISSED', es: 'DESPIDEN AL BOLETERO' },
-  endHeadWin: { en: 'BOOTH CLERK SURVIVES THE SEASON', es: 'EL BOLETERO AGUANTÓ TODA LA TEMPORADA' },
+  endHeadTrip: { en: 'I WAS THERE', es: 'ESTUVE AHÍ' },
+  endHeadTv: { en: 'WATCHED IT ON TV', es: 'LA VI POR LA TELE' },
+  shareTapa: { en: 'Share front page', es: 'Compartir tapa' },
   daysWorked: { en: /DAYS WORKED: (\d+)/, es: /FECHAS TRABAJADAS: (\d+)/ },
   upgradeFaster: { en: 'Faster Stamp', es: 'Sello rápido' },
 } as const;

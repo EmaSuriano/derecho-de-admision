@@ -311,12 +311,6 @@ One flavor line each, for the night ledger (the result is delayed: 50% the next 
    **en:** Under the shutter, an envelope with no name. Inside, ten coins and a napkin: “Choripán for the family. El Turco.”
   *EN adapted:* Kept choripán and El Turco; persiana → shutter.
 
-**`Olla popular`** — Olla popular / Olla popular
-
-**es:** En la puerta de tu casa dejaron una olla tapada, todavía caliente. Un recado: «Que coma la familia. La popular no olvida a los piolas.»  
-   **en:** They left an olla popular at your door, still warm. A note: “Let the family eat. The terrace doesn't forget the ones who play along.”
-  *EN adapted:* Kept olla popular as flavor (community pot); piolas → the ones who play along; la popular → the terrace.
-
 ### Club / police (Confianza <= 3)
 
 **`Multa`** — A fine / Multa

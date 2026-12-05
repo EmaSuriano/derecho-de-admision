@@ -23,11 +23,9 @@ Home-club colours on in-booth views, tickets and jerseys are tinted at runtime (
 
 ### Booth and chrome (`game/assets/art/`)
 
-`desk.png`, `window-frame.png`, `view-sunny.png`, `view-dusk.png`, `view-rain.png`, `rain.png` (strip), `hud-bar.png`, `clock.png`, `coin.png`, `warn.png`, `printer.png`, `radio.png`, `lamp.png`, `lamp-glow.png`, `ledger-paper.png`, `newspaper.png`, `title-art.png`, `book-closed.png`, `rulebook.png`, `pad-approve.png`, `pad-deny.png`, `pad-cursor.png`, `stamp-approve.png`, `stamp-deny.png`, `banknote.png`, `citation.png`, `bubble.png`, `arrow.png`, `queue-fan.png`, `icon-food.png`, `icon-heat.png`, `icon-rent.png`.
+`desk.png`, `window-frame.png`, `view-sunny.png`, `view-dusk.png`, `view-rain.png`, `rain.png` (strip), `hud-bar.png`, `clock.png`, `coin.png`, `warn.png`, `printer.png`, `radio.png`, `lamp.png`, `lamp-glow.png`, `ledger-paper.png`, `newspaper.png`, `title-art.png`, `book-closed.png`, `rulebook.png`, `pad-approve.png`, `pad-deny.png`, `pad-cursor.png`, `stamp-approve.png`, `stamp-deny.png`, `banknote.png`, `citation.png`, `bubble.png`, `arrow.png`, `queue-fan.png`, `icon-rent.png`.
 
-`icon-medicine` is still a **painted placeholder** (`game/NOTES.md`); the Artist did not deliver it.
-
-Family portraits are strips of five frames (healthy, hungry, cold, sick, lost): `portrait-partner.png`, `portrait-parent.png`, `portrait-child.png`.
+The family portraits and the food / heat / medicine icons left with the family ledger. The nightly front page (`tapa`) and the cuota card's slots are painted in code (`game/frontPage.ts`, `game/scenes/Ledger.ts`); the Alcancía uses the engine's `piggy-bank` icon.
 
 ### Document templates
 

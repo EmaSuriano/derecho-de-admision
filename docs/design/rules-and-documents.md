@@ -22,7 +22,7 @@ Papers are generated in `makeFan` (`game/fans.ts`). A valid set matches the fan 
 Each day, 5 names are drawn from the VIP pool and 3 outlets from the press pool (`game/run.ts`):
 
 - VIP names: Ruben Castillo, Ines Bianchi, Carlos Ferro, Delfina Ortiz, Mauro Paz, Elena Vidal, Tomas Quiroga, Lara Montes, Victor Sanz, Pilar Rey (each has a fixed sex).
-- Outlets: OLE DIARIO, TYC RADIO, LA PELOTA, GOL TV, RADIO CANCHA, EL GRAFICO.
+- Outlets: EL TABLÓN, TYC RADIO, LA PELOTA, GOL TV, RADIO CANCHA, EL GRAFICO.
 
 ## Rulebook tabs
 

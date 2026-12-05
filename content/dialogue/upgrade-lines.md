@@ -61,7 +61,7 @@ Design source: `upgrades-design.md`. The shop opens on the ledger after rent and
 **en:** A prayer card of Gauchito Gil, the folk saint of the roadside. Once a night he cancels the worst consequence that lands. He covers you, you keep working.  
 *EN adapted:* estampita → prayer card (the little holy card, not a postage 'stamp', which would clash with the game's sello). Gauchito Gil kept and lightly explained as the folk saint of the roadside. laburás → keep working.
 
-Does not block a citation for getting caught at the window, player mistakes, or rent / family neglect. Respeto and Confianza still move.
+Does not block a citation for getting caught at the window, player mistakes, or rent / the trip cuotas. Respeto and Confianza still move.
 
 ### `foto-mattioli` — night 2, 20 coins — 15% confession chance
 
@@ -145,7 +145,7 @@ Two per item. Speaker: **el de la boletería** / **the ticket booth guy**, react
 
 ## 3. Gauchito save line
 
-Fires when the estampita auto-cancels the worst bad consequence card of the night roll (priority: Expediente > Inspeccion > Infiltrado > Vidrio roto > Multa > Sin paga > Impuesto barra > Fila caliente > Amenaza). Does not fire for a citation caught at the window, player mistakes, or rent / family neglect. Respeto and Confianza still move; only the card's effect is cancelled.
+Fires when the estampita auto-cancels the worst bad consequence card of the night roll (priority: Expediente > Inspeccion > Infiltrado > Vidrio roto > Multa > Sin paga > Impuesto barra > Fila caliente > Amenaza). Does not fire for a citation caught at the window, player mistakes, or rent / the trip cuotas. Respeto and Confianza still move; only the card's effect is cancelled.
 
 `upgrades-design.md` greys the card with *«El Gauchito te cuido»*. That is ungrammatical 1st person. These lines use the natural past **El Gauchito te cuidó**.
 
@@ -259,11 +259,11 @@ Costs 20 · From night 3 · Permanent.
 ### `estampita-gauchito`
 
 **es:** Qué hace: una vez por noche anula la peor consecuencia mala que te toque (amenaza, multa, vidrio roto...).  
-No te salva de: que te agarren en la ventanilla, tus propios errores, ni el alquiler o la familia. El respeto y la confianza se mueven igual.  
+No te salva de: que te agarren en la ventanilla, tus propios errores, ni el alquiler ni las cuotas del viaje. El respeto y la confianza se mueven igual.  
 Cuesta 30 · Desde la noche 4 · Es para siempre.
 
 **en:** What it does: once per night, it cancels the worst bad consequence you draw (threat, fine, smashed window...).  
-Doesn't cover: getting caught at the window, your own mistakes, or rent and family. Respect and trust still move.  
+Doesn't cover: getting caught at the window, your own mistakes, or rent and the trip cuotas. Respect and trust still move.  
 Costs 30 · From night 4 · Permanent.
 
 ### `foto-mattioli`
