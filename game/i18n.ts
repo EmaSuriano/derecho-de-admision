@@ -5,6 +5,7 @@ import { game } from './engine.js';
 import { brand, homeName, homeNow } from './config.js';
 import { clubData } from './clubs.js';
 import { CLUB_CHANTS, FAN_LISTS } from './fanLines.js';
+import { PLACEHOLDER_LISTS, PLACEHOLDER_T } from './placeholderLines.js';
 
 export type Lang = 'en' | 'es';
 let current: Lang = 'es';
@@ -22,6 +23,7 @@ export function setLang(l: Lang): void { current = l; game.save.write('lang', l)
 export const toggleLang = (): void => setLang(current === 'es' ? 'en' : 'es');
 
 const T = {
+    ...PLACEHOLDER_T,   // the difficulty ramp's stand-in lines until Hooligan writes them (placeholderLines.ts)
     // title and menus
     'title.full': ['Right of Admission', 'Derecho de Admisión'],
     'title.1': ['RIGHT OF', 'DERECHO DE'],
@@ -185,9 +187,6 @@ const T = {
     'hint.ticketfirst': ['Put the ticket on the desk first', 'Primero poné la entrada en el escritorio'],
     'hint.ticketstamped': ['The ticket is already stamped. Slide the papers back', 'La entrada ya está sellada. Devolvé los papeles'],
     'hint.ticketstampfirst': ['Stamp the ticket before sliding the papers back', 'Sellá la entrada antes de devolver los papeles'],
-    'hint.idfirst': ['No ticket: put the ID card on the desk first', 'Sin entrada: primero poné el DNI en el escritorio'],
-    'hint.stamped': ['The ID is stamped. Slide the papers back', 'El DNI está sellado. Devolvé los papeles'],
-    'hint.stampfirst': ['No ticket: stamp the ID card before sliding the papers back', 'Sin entrada: sellá el DNI antes de devolver los papeles'],
     'hint.bribe': ['Drag the banknote onto the desk to take it', 'Arrastrá el billete al escritorio para quedártelo'],
     'hint.last': ['Last fan! Finish them and the gate closes', '¡Último hincha! Atendelo y se cierran las puertas'],
     'float.bribe': ['+{n} BRIBE', '+{n} COIMA'],
@@ -351,6 +350,7 @@ export const tk = (key: string, vars?: Record<string, string | number>): string 
 
 const L = {
     ...FAN_LISTS,
+    ...PLACEHOLDER_LISTS,   // stand-in pools until Hooligan writes them (placeholderLines.ts)
     'chatter': [['RADIO: ...and the stands are filling up nicely...', 'RADIO: The coach keeps the same eleven as last week.',
         'RADIO: Smell of choripan all around the stadium!', 'RADIO: Fans singing in the north stand already.',
         'RADIO: Police report fake tickets sold outside.', 'RADIO: Weather looking interesting tonight, folks.'],
