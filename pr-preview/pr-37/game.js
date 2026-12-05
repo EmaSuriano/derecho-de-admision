@@ -41070,7 +41070,16 @@ var PLACEHOLDER_LISTS = {
     ]
   ]
 };
-var PLACEHOLDER_T = {};
+var PLACEHOLDER_T = {
+  // The rejection notice (Papers, Please style): a fan with no ticket gets a blank slip from the booth printer once their
+  // papers are on the desk, and the stamp lands on it. Title, the two captions, and the prompts about it.
+  "doc.notice": ["REJECTION NOTICE", "CONSTANCIA DE RECHAZO"],
+  "notice.name": ["NAME", "NOMBRE"],
+  "notice.date": ["DATE", "FECHA"],
+  "hint.noticefirst": ["No ticket: put the papers on the desk, then the notice from the printer", "Sin entrada: pon\xE9 los papeles en el escritorio y despu\xE9s la constancia de la impresora"],
+  "hint.noticestamped": ["The notice is already stamped. Slide the papers back", "La constancia ya est\xE1 sellada. Devolv\xE9 los papeles"],
+  "hint.noticestampfirst": ["No ticket: stamp the notice before sliding the papers back", "Sin entrada: sell\xE1 la constancia antes de devolver los papeles"]
+};
 
 // game/i18n.ts
 var current = "es";
@@ -41258,21 +41267,21 @@ var T2 = {
   "radio.fixtureOpen": ["RADIO: Today at {stadium}: CELESTE vs {opp}. Their fans may come in, away sector.", "RADIO: Hoy en {stadium}: CELESTE vs {opp}. Su hinchada puede entrar, sector visitante."],
   "radio.fixtureDerby": ["RADIO: {tag} at {stadium}: CELESTE vs {opp}. Their fans are barred!", "RADIO: {tag} en {stadium}: CELESTE vs {opp}. \xA1Su hinchada no entra!"],
   "radio.shared": ["RADIO: {opp} plays at this ground too! Check the club line on every ticket.", "RADIO: \xA1{opp} tambi\xE9n juega en esta cancha! Fijate en la l\xEDnea de club de cada entrada."],
-  "hint.idfirst": ["The stamp goes on the ID card: put it on the desk first", "El sello va en el DNI: primero pon\xE9 el DNI en el escritorio"],
-  "hint.stamped": ["The ID is stamped. Slide the papers back", "El DNI est\xE1 sellado. Devolv\xE9 los papeles"],
-  "hint.stampfirst": ["Stamp the ID card before sliding the papers back", "Sell\xE1 el DNI antes de devolver los papeles"],
+  "hint.ticketfirst": ["Put the ticket on the desk first", "Primero pon\xE9 la entrada en el escritorio"],
+  "hint.ticketstamped": ["The ticket is already stamped. Slide the papers back", "La entrada ya est\xE1 sellada. Devolv\xE9 los papeles"],
+  "hint.ticketstampfirst": ["Stamp the ticket before sliding the papers back", "Sell\xE1 la entrada antes de devolver los papeles"],
   "hint.bribe": ["Drag the banknote onto the desk to take it", "Arrastr\xE1 el billete al escritorio para qued\xE1rtelo"],
   "hint.last": ["Last fan! Finish them and the gate closes", "\xA1\xDAltimo hincha! Atendelo y se cierran las puertas"],
   "float.bribe": ["+{n} BRIBE", "+{n} COIMA"],
   "tut.1": ["Drag the papers from the tray onto the desk", "Arrastr\xE1 los papeles de la bandeja al escritorio"],
   "tut.2": ["Tap the Daily Rulebook: today's fixture and rules are inside", "Toc\xE1 el Reglamento del d\xEDa: adentro est\xE1 el fixture y las reglas"],
-  "tut.3": ["These papers are fine. Press the green APPROVED stamp: it lands on the ID card", "Estos papeles est\xE1n bien. Toc\xE1 el sello verde de APROBADO: cae sobre el DNI"],
+  "tut.3": ["These papers are fine. Press the green APPROVED stamp: it lands on the ticket", "Estos papeles est\xE1n bien. Toc\xE1 el sello verde de APROBADO: cae sobre la entrada"],
   "tut.4": ["Drag a paper back up to the tray to let the fan in", "Arrastr\xE1 un papel hacia la bandeja para dejar pasar al hincha"],
   "tut.5": [
     "This fan's names don't match. Tap the name on the ID, then the name on the ticket",
     "A este hincha no le coinciden los nombres. Toc\xE1 el nombre del DNI y despu\xE9s el de la entrada"
   ],
-  "tut.6": ["Caught! Now stamp DENIED on the ID card and slide the papers back", "\xA1Lo descubriste! Ahora sell\xE1 RECHAZADO en el DNI y devolv\xE9 los papeles"],
+  "tut.6": ["Caught! Now stamp DENIED on the ticket and slide the papers back", "\xA1Lo descubriste! Ahora sell\xE1 RECHAZADO en la entrada y devolv\xE9 los papeles"],
   // night ledger
   "ledger.title": ["END OF DAY {n} \xB7 {name}", "FIN DE LA FECHA {n} \xB7 {name}"],
   "ledger.pay": ["PAY EARNED", "LO QUE GANASTE"],
@@ -43662,7 +43671,8 @@ var DOC_SIZE = {
   member: { w: 300, h: 170 },
   vip: { w: 300, h: 170 },
   press: { w: 300, h: 190 },
-  vax: { w: 300, h: 160 }
+  vax: { w: 300, h: 160 },
+  notice: { w: 260, h: 150 }
 };
 var f = (key, x, y, w, h) => ({ key, x, y, w, h });
 var FIELDS = {
@@ -43696,14 +43706,16 @@ var FIELDS = {
     f("press:outlet", 120, 82, 166, 26),
     f("press:date", 120, 112, 166, 26)
   ],
-  vax: [f("vax:name", 172, 10, 118, 22), f("vax:clinic", 22, 100, 200, 22), f("vax:date", 22, 124, 200, 22)]
+  vax: [f("vax:name", 172, 10, 118, 22), f("vax:clinic", 22, 100, 200, 22), f("vax:date", 22, 124, 200, 22)],
+  notice: []
+  // the booth's own slip: nothing on it to question
 };
 var STAMP_SPOT = {
   ticket: { x: 190, y: 106, w: 130, h: 30 },
-  id: { x: 248, y: 163, w: 112, h: 28 }
+  notice: { x: 130, y: 122, w: 150, h: 30 }
 };
 var docTitle = (kind) => tk(`doc.${kind}`);
-var PAPER = { id: "#deebfa", ticket: "#fbf1db", member: "#1754da", vip: "#f6d95c", press: "#f8f6f0", vax: "#d1eed2" };
+var PAPER = { id: "#deebfa", ticket: "#fbf1db", member: "#1754da", vip: "#f6d95c", press: "#f8f6f0", vax: "#d1eed2", notice: "#f4f1e8" };
 var CAP_H = 11;
 var isLight2 = (hex4) => {
   const n = parseInt(hex4.slice(1), 16);
@@ -43945,6 +43957,21 @@ function paintDoc(kind, fan, look) {
         drawBadge(ctx, 201, 57, 40, 48, p.member.crest, 1);
         put(ctx, memberClub(p.member.crest).name, 221, 114, 58, 8, memberLight ? "#101018" : "#ffffff", 6, "center");
       }
+    } else if (kind === "notice") {
+      ctx.fillStyle = "#3a3a44";
+      ctx.fillRect(0, 0, w, 26);
+      ctx.fillStyle = "#00000030";
+      for (let x = 4; x < w; x += 10) ctx.fillRect(x, h - 3, 5, 2);
+      put(ctx, docTitle("notice"), w / 2, 18, w - 16, 13, "#ffffff", 8, "center");
+      cap(ctx, t("notice.name"), 14, 44, "#40404a");
+      put(ctx, fan.name.toUpperCase(), 14, 62, w - 28, 14, ink, 8);
+      ctx.fillStyle = "#40505a";
+      ctx.fillRect(12, 66, w - 24, 1);
+      cap(ctx, t("notice.date"), 14, 82, "#40404a");
+      put(ctx, look.today != null ? formatDate(look.today) : "", 14, 100, w - 28, 14, ink, 8);
+      ctx.fillStyle = "#40505a";
+      ctx.fillRect(12, 104, w - 24, 1);
+      stampMark();
     } else if (kind === "vip") {
       put(ctx, docTitle("vip"), 16, 31, 108, 13, "#f0c850", 8);
       photo(ctx, fan.face, 32, 62, 56, 62);
@@ -45341,6 +45368,7 @@ var QUEUE_BUBBLE_POS = { x: 168, y: 262 };
 var MARK_SECONDS = 2.6;
 var SLIP_SECONDS = 3.4;
 var TRAY_SLOTS = [180, 280, 380, 480, 580];
+var NOTICE_X = 280;
 var AUTO_ACCURACY = 0.8;
 var AUTO_BASE = 2.5;
 var AUTO_PER_DOC = 1.8;
@@ -45640,11 +45668,11 @@ var Play = {
       return { x: d.sprite.x - w * sc / 2, y: d.sprite.y - h * sc / 2, w: w * sc, h: h * sc };
     };
     const inside = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-    const stampDoc = () => s.docs.find((d) => d.kind === "id");
-    const stampKind = () => "id";
-    const look = () => ({ faded: day.faded, lamp: has("desk-lamp"), stamp: s.stamp, stampOn: stampKind(), revealed: s.fan?.revealed ?? false });
+    const stampKind = () => s.fan?.docs.includes("ticket") ? "ticket" : "notice";
+    const stampDoc = () => s.docs.find((d) => d.kind === stampKind());
+    const look = () => ({ faded: day.faded, lamp: has("desk-lamp"), stamp: s.stamp, stampOn: stampKind(), revealed: s.fan?.revealed ?? false, today: day.today });
     const repaintDocs = () => {
-      if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look());
+      if (s.fan) for (const d of s.docs) paintDoc(d.kind, s.fan, look());
     };
     const fieldMark = (d, key) => {
       const fl = FIELDS[d.kind].find((f2) => f2.key === key);
@@ -45699,6 +45727,16 @@ var Play = {
       d.onDesk = false;
       game.sound.play("slide");
       game.tween.to(d.sprite, { x: d.slot, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, ease: "easeOutQuad" });
+    };
+    const printNotice = (now = false) => {
+      const fan = s.fan;
+      if (!fan || s.phase !== "inspect" || stampKind() !== "notice" || s.docs.some((d) => d.kind === "notice")) return;
+      if (!now && (!s.docs.length || !s.docs.every((d) => d.onDesk))) return;
+      paintDoc("notice", fan, look());
+      const sp = game.spawn({ id: "doc-notice", texture: "paper-notice", x: PRINTER_POS.x, y: PRINTER_POS.y, layer: "world", z: ++zTop, scale: TRAY_SCALE * 0.6, alpha: 0 });
+      game.tween.to(sp, { x: NOTICE_X, y: TRAY_Y, scale: TRAY_SCALE, alpha: 1 }, { duration: 0.35, ease: "easeOutQuad" });
+      game.sound.play("print");
+      s.docs.push({ kind: "notice", sprite: sp, onDesk: false, tx: 0, ty: 0, slot: NOTICE_X });
     };
     let fanTag = null;
     const tag2 = (text2, color2) => {
@@ -45945,12 +45983,12 @@ var Play = {
       }
       const id2 = stampDoc(), sk = stampKind();
       if (!id2 || !id2.onDesk) {
-        hint(t("hint.idfirst"));
+        hint(t(sk === "ticket" ? "hint.ticketfirst" : "hint.noticefirst"));
         game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 });
         return;
       }
       if (s.stamp) {
-        hint(t("hint.stamped"));
+        hint(t(sk === "ticket" ? "hint.ticketstamped" : "hint.noticestamped"));
         game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 });
         return;
       }
@@ -45990,7 +46028,7 @@ var Play = {
     const slideBack = () => {
       if (s.phase !== "inspect") return;
       if (!s.stamp) {
-        hint(t("hint.stampfirst"));
+        hint(t(stampKind() === "ticket" ? "hint.ticketstampfirst" : "hint.noticestampfirst"));
         return;
       }
       leave();
@@ -46084,6 +46122,7 @@ var Play = {
     };
     booth.stamp = (which) => {
       if (s.phase !== "inspect" || !s.fan) return;
+      if (stampKind() === "notice" && !stampDoc()) printNotice(true);
       const id2 = stampDoc();
       if (id2 && !id2.onDesk) {
         id2.onDesk = true;
@@ -46263,7 +46302,7 @@ var Play = {
       if (s.tut >= 0 && s.started) setPrompt(TUTORIAL()[deterministicMath.min(s.tut, TUTORIAL_STEPS - 1)]);
       paintPage();
       if (briefOpen()) refreshBrief();
-      if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look());
+      repaintDocs();
     };
     const press = (x, y) => {
       const under = [];
@@ -46326,7 +46365,7 @@ var Play = {
           slideBack();
           return;
         }
-        if (!s.stamp && d.onDesk) hint(t("hint.stampfirst"));
+        if (!s.stamp && d.onDesk) hint(t(stampKind() === "ticket" ? "hint.ticketstampfirst" : "hint.noticestampfirst"));
         toTray(d);
         return;
       }
@@ -46423,6 +46462,7 @@ var Play = {
           }
         }
       }
+      if (s.fan && s.phase === "inspect" && !s.stamp) printNotice();
       if (s.phase !== "closed") {
         const timed = s.tut < 0 && !run.unlimitedTime;
         if (timed && !s.closing) {
