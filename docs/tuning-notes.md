@@ -19,7 +19,7 @@
 | 11 | `sim-report` cost | Log cost per shift | The logged cost always uses 3 family members (`MEMBERS.length`); gameplay food bills use the living count | `game/scenes/Ledger.ts` |
 | 12 | Language default | `game/NOTES.md`: first launch follows the browser | Code: **always es-AR** until a choice is saved (README agrees with code) | `game/i18n.ts` `initLang` |
 | 13 | Audio format | `game/NOTES.md`: `assets/audio/*.ogg` | All shipped files are `.m4a` | `game/assets/audio/` |
-| 14 | Older GDD | `docs/archive/gdd-v1.md` (archived): English-only, no eviction loss, stamp on the DNI, one or two rules per day | es-AR default; eviction after 3 missed rents; stamp on the ticket (DNI only when there is no ticket); one new tab each day | `docs/archive/gdd-v1.md` vs code |
+| 14 | Older GDD | `docs/archive/gdd-v1.md` (archived): English-only, no eviction loss, stamp on the DNI, one or two rules per day | es-AR default; eviction after 3 missed rents; stamp on the DNI again (difficulty ramp, so a missing ticket no longer moves it); one new tab each day | `docs/archive/gdd-v1.md` vs code |
 
 Features where design and code agree: +2 rush, bribe 15 from day 3, citation dock 5, 2 warnings a day then docks, fired at 5, food 5 per member (child 2×), heat 8/12/16 (mother 2×), sick 3 / lost 5, heal 1 on a full night, medicine 10 to go below 3, rent +1 strain on the 2nd missed night and eviction on the 3rd, start savings 5, shifts 110–125 s, rush from day 3, longest rush on day 8, rival ban from day 3 following the fixture, the capo tables and odds, and the shop prices, nights and odds.
 

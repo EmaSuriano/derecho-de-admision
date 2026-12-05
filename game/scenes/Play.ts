@@ -34,10 +34,12 @@ const QUEUE_SHOUT_EVERY = 16;
 const QUEUE_BUBBLE_POS = { x: 168, y: 262 };   // over the queue, under the window fan's bubble
 const MARK_SECONDS = 2.6;
 const SLIP_SECONDS = 3.4;
+/** The pass tray's five places (x). A fan's papers land in a shuffled order on random places, so the row never shows where a paper is missing; a banknote takes the last place. */
+const TRAY_SLOTS = [180, 280, 380, 480, 580];
 // The debug autopilot: a clerk who is right about this share of fans and takes this long over each one.
 const AUTO_ACCURACY = 0.8, AUTO_BASE = 2.5, AUTO_PER_DOC = 1.8, AUTO_QUESTION = 3;
 
-type Doc = { kind: DocKind; sprite: Sprite; onDesk: boolean; tx: number; ty: number };
+type Doc = { kind: DocKind; sprite: Sprite; onDesk: boolean; tx: number; ty: number; slot: number };   // slot: its x on the tray
 type Mark = { key: string; at: () => Rect };
 type Held =
     | { kind: 'doc'; doc: Doc; sx: number; sy: number; ox: number; oy: number; moved: boolean }
@@ -272,9 +274,9 @@ export const Play = {
             return { x: d.sprite.x - (w * sc) / 2, y: d.sprite.y - (h * sc) / 2, w: w * sc, h: h * sc };
         };
         const inside = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-        /** The stamp goes on the ticket; a fan with no ticket (VIP, press, or one who forgot it) gets it on the ID card. */
-        const stampDoc = (): Doc | undefined => s.docs.find(d => d.kind === 'ticket') ?? s.docs.find(d => d.kind === 'id');
-        const stampKind = (): StampKind => (s.fan?.docs.includes('ticket') ? 'ticket' : 'id');
+        /** The stamp always lands on the ID card, the one paper every fan has, so where it lands never says which paper is missing. */
+        const stampDoc = (): Doc | undefined => s.docs.find(d => d.kind === 'id');
+        const stampKind = (): StampKind => 'id';
         const look = (): DocLook =>
             ({ faded: day.faded, lamp: has('desk-lamp'), stamp: s.stamp, stampOn: stampKind(), revealed: s.fan?.revealed ?? false });
         const repaintDocs = (): void => { if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look()); };
@@ -321,9 +323,8 @@ export const Play = {
         };
         const toTray = (d: Doc): void => {
             d.onDesk = false;
-            const i = s.docs.indexOf(d);
             game.sound.play('slide');
-            game.tween.to(d.sprite, { x: 180 + i * 100, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, ease: 'easeOutQuad' });
+            game.tween.to(d.sprite, { x: d.slot, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, ease: 'easeOutQuad' });
         };
 
         // ---------------------------------------------------------------- the photo of Leo (confessions and winks)
@@ -375,10 +376,14 @@ export const Play = {
             fanSprite.visible = true; fanSprite.alpha = 0; fanSprite.x = FAN_POS.x + 160; fanSprite.y = FAN_POS.y + 30;
             game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: 'easeOutBack' });
             for (const kind of fan.docs) paintDoc(kind, fan, look());
-            s.docs = fan.docs.map((kind, i) => {
-                const sp = game.spawn({ id: `doc-${kind}`, texture: `paper-${kind}`, x: 180 + i * 100, y: TRAY_Y - 30, layer: 'world', z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
+            // shuffled order, random places on the tray (TRAY_SLOTS): a short row looks like any other row
+            const order = game.rng.shuffle([...fan.docs]);
+            const places = game.rng.shuffle(TRAY_SLOTS.slice(0, fan.bribe ? 4 : 5)).slice(0, order.length).sort((a, b) => a - b);
+            s.docs = order.map((kind, i) => {
+                const x = places[i] ?? TRAY_SLOTS[i];
+                const sp = game.spawn({ id: `doc-${kind}`, texture: `paper-${kind}`, x, y: TRAY_Y - 30, layer: 'world', z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
                 game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay: 0.35 + i * 0.08, ease: 'easeOutQuad' });
-                return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0 };
+                return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0, slot: x };
             });
             // the photo of Leo Mattioli (upgrades.ts): a flawed fan may lose his nerve and confess, a capo muchacho may wink at it
             if (s.tut < 0) {
@@ -511,8 +516,8 @@ export const Play = {
             const home = STAMP_POS[which];
             if (s.phase !== 'inspect' || !s.fan) { game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
             const id = stampDoc(), sk = stampKind();
-            if (!id || !id.onDesk) { hint(t(sk === 'ticket' ? 'hint.ticketfirst' : 'hint.idfirst')); game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
-            if (s.stamp) { hint(t(sk === 'ticket' ? 'hint.ticketstamped' : 'hint.stamped')); game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
+            if (!id || !id.onDesk) { hint(t('hint.idfirst')); game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
+            if (s.stamp) { hint(t('hint.stamped')); game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 }); return; }
             s.phase = 'stamping';
             const r = docRect(id);
             const spot = STAMP_SPOT[sk];
@@ -537,7 +542,7 @@ export const Play = {
         };
         const slideBack = (): void => {
             if (s.phase !== 'inspect') return;
-            if (!s.stamp) { hint(t(stampKind() === 'ticket' ? 'hint.ticketstampfirst' : 'hint.stampfirst')); return; }
+            if (!s.stamp) { hint(t('hint.stampfirst')); return; }
             leave();
         };
 
@@ -817,7 +822,7 @@ export const Play = {
             }
             if (y < TRAY.y + TRAY.h) {
                 if (s.stamp && s.phase === 'inspect') { slideBack(); return; }
-                if (!s.stamp && d.onDesk) hint(t(stampKind() === 'ticket' ? 'hint.ticketstampfirst' : 'hint.stampfirst'));
+                if (!s.stamp && d.onDesk) hint(t('hint.stampfirst'));
                 toTray(d);
                 return;
             }

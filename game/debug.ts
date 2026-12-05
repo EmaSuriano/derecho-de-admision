@@ -6,7 +6,7 @@ import { playBoothMusic } from './sounds.js';
 import { briefOpen, confirmBrief } from './dayBrief.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
-import { auditFanGenders, auditFanParts, auditFanVariety, fansLog } from './fans.js';
+import { auditFanGenders, auditFanParts, auditFanVariety, auditGreetings, fansLog } from './fans.js';
 import { varietyStats } from './fanVariety.js';
 import { addCapoDebug } from './capoDebug.js';
 import { addUpgradesDebug } from './upgradesDebug.js';
@@ -100,6 +100,7 @@ export function addDebugControls(): void
     game.cheats.add({ name: 'audit-parts', does: 'Roll n faces and report women with bald or facial-hair parts, plus photo-mismatch checks', args: 'n (default 20000)', run: n => auditFanParts(Number(n) || 20000) });
     game.cheats.add({ name: 'fans-audit', does: 'Simulate whole runs of fans and report repeated faces, names and same-sex streaks (smart random vs the old picks)', args: 'runs (default 20), fans per day (default 20), legacy', run: (runs, perDay, mode) =>
         auditFanVariety(Number(runs) || 20, Number(perDay) || 20, mode === 'legacy') });
+    game.cheats.add({ name: 'audit-greetings', does: 'Greet n fans a day for eight days: nervous share of clean vs flawed fans, and any hello from the old excuse pools', args: 'fans per day (default 200)', run: n => auditGreetings(Number(n) || 200) });
     game.cheats.add({ name: 'fans-dump', does: 'The fans shown at the window this run and their repeat stats (JSON)', run: () => JSON.stringify({ stats: varietyStats(fansLog()), fans: fansLog() }) });
     game.cheats.add({ name: 'kickoff-rush', does: 'Start the Kickoff Rush now', run: () => { toPlay(); booth.rush(); return 'rush'; } });
     game.cheats.add({ name: 'infinite-citations', does: 'Citations print but count for nothing', run: () => { run.infiniteCitations = !run.infiniteCitations; }, on: () => run.infiniteCitations });
@@ -143,7 +144,7 @@ export function addDebugControls(): void
         chantOrder: run.chantOrder,
         shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,
             started: shift.started, briefing: briefOpen(),
-            fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, sex: shift.fan.sex, head: shift.fan.face.head, hairdo: shift.fan.face.hairdo, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs } : null,
+            fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, sex: shift.fan.sex, head: shift.fan.face.head, hairdo: shift.fan.face.hairdo, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs, hello: shift.fan.hello } : null,
             docs: shift.docs.map(d => ({ kind: d.kind, onDesk: d.onDesk, x: Math.round(d.sprite.x), y: Math.round(d.sprite.y) })),
             bookOpen: shift.bookOpen, tutorialStep: shift.tut, selected: shift.selected?.key ?? null } : null,
     }));

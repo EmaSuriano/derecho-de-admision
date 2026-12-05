@@ -2,6 +2,14 @@
 
 *Shipped. Sources: `game/fans.ts` (document kinds, planted flaws), `game/papers.ts` (layouts), `game/days.ts` (rulebook tabs and rule text), `game/i18n.ts` (wording).*
 
+## What the booth does not give away
+
+*Difficulty ramp, Ema's decisions of 5 Dec 2026.*
+
+- **No excuse greetings.** Every fan, clean or flawed, opens with a neutral or a nervous hello (`greeting` in `game/fans.ts`): nervous at the same rate for everyone (`NERVOUS_RATE` = 0.3), otherwise a neutral line or one of the fan type's own `hello.<type>` lines. The old `excuse.<flaw>` and `arrival.valid` pools are no longer drawn. Flaw-specific lines only come out when the player questions the fan (`confess.<kind>`). `greet.neutral` and `greet.nervous` are placeholder pools in `game/placeholderLines.ts` until Hooligan writes them. Check with `cheat audit-greetings`.
+- **Shuffled tray.** A fan's papers land in a shuffled order on random places of the tray's five places (`TRAY_SLOTS` in `game/scenes/Play.ts`; a banknote keeps the last place), so a short row has no gap in a fixed spot.
+- **Fixed stamp spot.** The stamp always lands on the DNI, the one paper every fan carries, so where it lands never says that the ticket is missing.
+
 There is **no deny-reason picker**. Stamping **Denied** on a fan who has a real flaw is a correct denial. Questioning two fields can catch a flaw (and reveal a hidden badge); it does not choose a reject reason. See [tuning-notes.md](../tuning-notes.md).
 
 ## Document types
@@ -10,12 +18,12 @@ Every fan always has a DNI. General fans also show a match ticket. VIP and press
 
 | `DocKind` | Paper | Who shows it | Fields that matter | Stamp lands here? |
 | --- | --- | --- | --- | --- |
-| `id` | National ID card (DNI) | Everyone | name, sex, birth, city, expiry, club badge, photo | Yes, if the fan has no ticket (VIP, press, or `no-ticket`) |
-| `ticket` | Match ticket | Home, rival and bribe fans (unless the `no-ticket` flaw removes it) | name, date, gate, section, code, crest, club line, away-sector flag | Yes, when present |
+| `id` | National ID card (DNI) | Everyone | name, sex, birth, city, expiry, club badge, photo | **Yes, always** |
+| `ticket` | Match ticket | Home, rival and bribe fans (unless the `no-ticket` flaw removes it) | name, date, gate, section, code, crest, club line, away-sector flag | No |
 | `member` | Club membership pass | Home, rival and bribe fans from **day 3** | name, number, renewal, crest | No |
 | `vax` | Vaccination card | Everyone from **day 4** | name, clinic, date | No |
-| `vip` | VIP guest pass | VIP fans from **day 5** (no ticket) | name, tier (`GOLD` / `PLATINUM` / `PALCO`), host | No (stamp the DNI) |
-| `press` | Press credential | Press fans from **day 6** (no ticket) | name, outlet, date, photo | No (stamp the DNI) |
+| `vip` | VIP guest pass | VIP fans from **day 5** (no ticket) | name, tier (`GOLD` / `PLATINUM` / `PALCO`), host | No |
+| `press` | Press credential | Press fans from **day 6** (no ticket) | name, outlet, date, photo | No |
 
 Papers are generated in `makeFan` (`game/fans.ts`). A valid set matches the fan and today's rules. A flawed fan carries **one** planted flaw.
 

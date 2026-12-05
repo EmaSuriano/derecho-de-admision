@@ -33,7 +33,7 @@ Family portraits are strips of five frames (healthy, hungry, cold, sick, lost): 
 
 `doc-id.png`, `doc-ticket.png`, `doc-member.png`, `doc-vip.png`, `doc-press.png`, `doc-vax.png`. These are `src-*` binaries, decoded once in `game/artsrc.ts` and drawn **under** each per-fan painting in `game/papers.ts` (`paintDoc`). A redone file swaps in with no code change. The painted textures are named `paper-<kind>`. Field rectangles (`FIELDS`) are the tap targets; ghost handwriting in the template is wiped with the card's paper colour before the real text is drawn.
 
-Stamp spots (`STAMP_SPOT`): centre of the ticket, or the DNI when the fan has no ticket.
+Stamp spots (`STAMP_SPOT`): the DNI's empty corner for every fan (difficulty ramp). The ticket spot is kept in the table but no longer used.
 
 ### Crests
 

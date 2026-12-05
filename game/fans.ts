@@ -1,9 +1,10 @@
 // The fans at the window and their papers: each fan's papers are all valid, or carry one planted flaw.
 import { game } from './engine.js';
 import { ALL_GATES, ALL_SECTIONS, BAN_FROM_DAY, CLUBS, dayInfo, type DayInfo, type RuleKey } from './days.js';
-import { hasList, tk, tl, type ListKey } from './i18n.js';
+import { tk, tl, type ListKey } from './i18n.js';
 import { run, OUTLETS, VIP_NAMES, VIP_SEX, type FanType } from './run.js';
 import { facesFor, hairsFor, partsOk } from './fanParts.js';
+import { FAN_LISTS } from './fanLines.js';
 import { MAX_SEX_STREAK, bagDraw, commitShown, faceKeyOf, nextSex, recent, resetVariety, uniqueCode, variety, varietyStats } from './fanVariety.js';
 
 export type Sex = 'M' | 'F';
@@ -56,15 +57,22 @@ const TIERS = ['GOLD', 'PLATINUM', 'PALCO'];
 
 /** What a fan says when caught is filed under `confess.<flaw kind>` in i18n; hellos, chamuyos, fine and bluff are lists there too. */
 
-/** Arrival line: a flawed fan offers a chamuyo that matches their flaw; a valid fan greets by type. */
+/**
+ * The share of fans who open nervous. It is the same for every fan, clean or flawed, so the tone of a hello never
+ * gives a flaw away (Ema, 5 Dec 2026: no excuse greetings; flaw lines only come out when the player questions).
+ */
+export const NERVOUS_RATE = 0.3;
+
+/**
+ * Arrival line: neutral or nervous, at the same rates for clean and flawed fans. A neutral hello may also be one of
+ * the fan type's own lines (a VIP, the press, an away fan or a fan with a banknote looks like one anyway). The old
+ * `excuse.<flaw>` and `arrival.valid` pools are no longer drawn (they told the player which fan was flawed).
+ */
 export function greeting(fan: Fan): string
 {
-    if (fan.flaw) {
-        const key = `excuse.${fan.flaw.kind}`;
-        if (hasList(key)) return pick(tl(key));
-    }
-    if (fan.type === 'home') return pick([...tl('arrival.valid'), ...tl('hello.home')]);
-    return pick(tl(`hello.${fan.type}` as ListKey));
+    if (rng().chance(NERVOUS_RATE)) return pick(tl('greet.nervous'));
+    const own = tl(`hello.${fan.type}` as ListKey);
+    return pick([...tl('greet.neutral'), ...own]);
 }
 
 const rng = () => game.rng;
@@ -475,3 +483,26 @@ export function auditFanVariety(runs = 20, perDay = 20, legacy = false): string
         + `sexStreaksOver3 ${avg('sexStreaksOver3')}, maxSexStreak ${worst}, women ${(100 * total.women / total.fans).toFixed(0)}%`;
 }
 export const fansLog = () => variety.log;
+
+/**
+ * Greet `perDay` fans a day over the eight days and compare clean and flawed fans: the share who open nervous, and
+ * whether any hello came from an old excuse or "all in order" pool (there should be none).
+ */
+export function auditGreetings(perDay = 200): string
+{
+    const nervous = new Set(tl('greet.nervous'));
+    const tells = new Set<string>([...tl('arrival.valid')]);
+    for (const k of Object.keys(FAN_LISTS)) if (k.startsWith('excuse.')) for (const l of tl(k as ListKey)) tells.add(l);
+    const keep = { seen: variety.seen, log: variety.log, faces: new Set(variety.faces), names: new Set(variety.names), codes: new Set(variety.codes), bags: new Map(variety.bags), legacy: variety.legacy };
+    const n = { clean: 0, flawed: 0, cleanNervous: 0, flawedNervous: 0, tells: 0 };
+    for (let d = 1; d <= 8; d++) for (let i = 0; i < perDay; i++) {
+        const fan = makeFan(dayInfo(d));
+        const side = fan.flaw ? 'flawed' : 'clean';
+        n[side]++;
+        if (nervous.has(fan.hello)) n[side === 'clean' ? 'cleanNervous' : 'flawedNervous']++;
+        if (tells.has(fan.hello)) n.tells++;
+    }
+    Object.assign(variety, keep);
+    const pc = (a: number, b: number): string => (b ? (100 * a / b).toFixed(1) : '0');
+    return `greetings ${n.clean + n.flawed} fans: clean ${n.clean} nervous ${pc(n.cleanNervous, n.clean)}%, flawed ${n.flawed} nervous ${pc(n.flawedNervous, n.flawed)}%, tells ${n.tells}`;
+}

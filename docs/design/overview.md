@@ -22,7 +22,7 @@ It is a Papers, Please–style desk sim in portrait (720×1280), built with Phas
 
 1. **Title.** First launch is always Spanish (es-AR). Start, or *Cómo se juega* for a guided first shift. Start also plays the tutorial until it has been finished once.
 2. **Pick a club** (`game/scenes/TeamSelect.ts`). 24 pickable clubs. The choice is saved and offered first next time.
-3. **Work the booth** (`game/scenes/Play.ts`). Drag papers from the tray onto the desk (or tap a paper in the tray). Open the Daily Rulebook. Tap two fields (another paper, a rule, or the fan) to question them. Stamp **Approved** or **Denied** on the ticket (or on the DNI if the fan has no ticket). Slide a stamped paper back to the tray. A kickoff rush can close the later shifts.
+3. **Work the booth** (`game/scenes/Play.ts`). Drag papers from the tray onto the desk (or tap a paper in the tray). Open the Daily Rulebook. Tap two fields (another paper, a rule, or the fan) to question them. Stamp **Approved** or **Denied** on the DNI (every fan has one, so the stamp never moves). Slide a stamped paper back to the tray. A kickoff rush can close the later shifts.
 4. **Night ledger** (`game/scenes/Ledger.ts`). Wages are banked, El capo's night roll is resolved, bills are chosen (rent, food, heat, medicine), and leftover coins can buy booth upgrades on nights 1–7.
 5. **Next fecha, or the end screen** (`game/scenes/End.ts`). A newspaper summary, plus the capo epilogue on a win.
 

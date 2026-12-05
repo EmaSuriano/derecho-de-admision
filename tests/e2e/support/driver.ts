@@ -258,7 +258,13 @@ export class Driver {
     // the stamp pads sit at the bottom corners of the desk (game/desk/layout.ts STAMP_POS)
     await this.tap(which === 'approve' ? 110 : 610, 1182);
     await this.until(`${which} stamp lands`, st => st.shift?.stamp === (which === 'approve' ? 'approved' : 'denied'), { within: 5, step: 0.1 });
-    await this.tap(340, 612);   // tap the tray (game/desk/layout.ts TRAY, desk E): the papers slide back and the fan is judged
+    await this.tapTray();   // tap the tray (game/desk/layout.ts TRAY, desk E): the papers slide back and the fan is judged
+  }
+  /** Tap an empty place on the pass tray (papers land on random tray places, so a fixed point may hold a paper). */
+  async tapTray(): Promise<void> {
+    const onTray = (await this.docs()).filter(d => !d.onDesk);
+    const free = [140, 230, 330, 430, 530, 590, 340].find(x => onTray.every(d => Math.abs(d.x - x) > 47)) ?? 140;
+    await this.tap(free, 612);
   }
   /** Finish the fan at the window: wait for the judgement and the fan to leave. */
   async untilFanGone(): Promise<State> {

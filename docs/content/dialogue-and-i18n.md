@@ -53,15 +53,19 @@ Pools already in `FAN_LISTS` / headers of `fanLines.ts`:
 
 | Key | Typical count (shipped) | When it plays |
 | --- | --- | --- |
-| `excuse.<flaw>` | 8 per kind, including `rival` and `rival-hidden` | A flawed fan's arrival chamuyo |
-| `arrival.valid`, `hello.home`, `hello.rival`, `hello.vip`, `hello.press`, `hello.bribe` | various | Valid fans, by type |
+| `excuse.<flaw>` | 8 per kind, including `rival` and `rival-hidden` | **Not played since the difficulty ramp** (they told the player which fan was flawed). Kept in the file for reuse |
+| `greet.neutral`, `greet.nervous` | 6 / 6 (**placeholders**, `game/placeholderLines.ts`) | Every fan's hello, clean or flawed: nervous at `NERVOUS_RATE` (0.3), otherwise neutral |
+| `hello.home`, `hello.rival`, `hello.vip`, `hello.press`, `hello.bribe` | various | Mixed into the neutral hello, by fan type |
+| `arrival.valid` | 14 | **Not played since the difficulty ramp** ("all in order" lines told the player a fan was clean) |
 | `denied`, `approved` | 14 / 10 | After the stamp |
 | `queue` | 20 | Queue shouts |
 | `bluff`, `fine` | 8 / 8 | After a question miss (flawed vs valid) |
 | `flavor` | 2 | Unmapped lines (pyro, Avellaneda). There is no pyro or drunkenness rule yet |
 | `confess.<flaw>` | in `i18n.ts` `L` / `T` | When questioning catches the flaw; `flare` has a single pair in `T` |
 
-`EXCUSE_KINDS` in `fanLines.ts` is the list `spawn-fan` accepts as a flaw flag. If you add a new flaw kind, add it there, add `excuse.<kind>` and `confess.<kind>`, and add a maker in `game/fans.ts`.
+`EXCUSE_KINDS` in `fanLines.ts` is the list `spawn-fan` accepts as a flaw flag. If you add a new flaw kind, add it there, add `confess.<kind>`, and add a maker in `game/fans.ts`. No arrival line is needed: fans never announce their flaw.
+
+**Placeholder lines.** `game/placeholderLines.ts` holds the difficulty ramp's stand-in text (`PLACEHOLDER_LISTS` for pools, `PLACEHOLDER_T` for single lines), spread into `L` and `T` in `game/i18n.ts`. Replace the text there when Hooligan's lines land; keep the keys.
 
 Club chants and taunts: add a `CLUB_CHANTS` entry for the slug (`chant`, `tag`, `taunts`), both languages. `terraceLine` picks queue / chant / taunt / flavor; derby days lean on taunts.
 
