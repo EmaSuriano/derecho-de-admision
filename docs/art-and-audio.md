@@ -31,7 +31,7 @@ The family portraits and the food / heat / medicine icons left with the family l
 
 `doc-id.png`, `doc-ticket.png`, `doc-member.png`, `doc-vip.png`, `doc-press.png`, `doc-vax.png`. These are `src-*` binaries, decoded once in `game/artsrc.ts` and drawn **under** each per-fan painting in `game/papers.ts` (`paintDoc`). A redone file swaps in with no code change. The painted textures are named `paper-<kind>`. Field rectangles (`FIELDS`) are the tap targets; ghost handwriting in the template is wiped with the card's paper colour before the real text is drawn.
 
-Stamp spots (`STAMP_SPOT`): the DNI's empty corner for every fan (difficulty ramp). The ticket spot is kept in the table but no longer used.
+Stamp spots (`STAMP_SPOT`): the ticket's empty centre, or the rejection notice (`notice`, 260×150, drawn in code: a dark band with the title, name and date captions, a tear-off edge) for a fan with no ticket. Never the DNI. The notice has no Artist art yet; a `doc-notice` card would replace the code drawing.
 
 ### Crests
 

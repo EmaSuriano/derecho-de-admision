@@ -49,4 +49,12 @@ export const PLACEHOLDER_LISTS = {
 
 /** Placeholder single lines (spread into `T` in i18n.ts). */
 export const PLACEHOLDER_T = {
+    // The rejection notice (Papers, Please style): a fan with no ticket gets a blank slip from the booth printer once their
+    // papers are on the desk, and the stamp lands on it. Title, the two captions, and the prompts about it.
+    'doc.notice': ['REJECTION NOTICE', 'CONSTANCIA DE RECHAZO'],
+    'notice.name': ['NAME', 'NOMBRE'],
+    'notice.date': ['DATE', 'FECHA'],
+    'hint.noticefirst': ['No ticket: put the papers on the desk, then the notice from the printer', 'Sin entrada: poné los papeles en el escritorio y después la constancia de la impresora'],
+    'hint.noticestamped': ['The notice is already stamped. Slide the papers back', 'La constancia ya está sellada. Devolvé los papeles'],
+    'hint.noticestampfirst': ['No ticket: stamp the notice before sliding the papers back', 'Sin entrada: sellá la constancia antes de devolver los papeles'],
 } as const satisfies Record<string, readonly [string, string]>;

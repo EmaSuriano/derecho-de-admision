@@ -4,7 +4,7 @@
 - Scenes: `title`, `play` (the Ticket Booth), `ledger` (the night screen: front page, ledger with rent and the trip cuota, shop), `pause`, `end`.
 - Controls: drag papers from the tray (y≈518) onto the desk; tap a paper in the tray to send it to the desk.
   Tap a field, then a second field (another paper, a rulebook rule, or the fan at the window) to question.
-  Tap or drag the APPROVED (110,1190) / DENIED (610,1190) stamp onto the ID CARD (every fan; since the difficulty ramp the stamp no longer moves to the ticket). Drag a paper back to the tray
+  Tap or drag the APPROVED (110,1190) / DENIED (610,1190) stamp onto the TICKET, or, for a fan with no ticket, onto the rejection notice the printer drops once the papers are on the desk (never the ID card). Drag a paper back to the tray
   (or tap the tray) once it is stamped. Drag the Bribe Banknote onto the desk to take it.
   Rulebook: tap the book (360,1200); tabs are along its top. Pause: Esc / P / pause button / gamepad Start.
   Gamepad: left stick moves a cursor, hold A to drag, A to select.
@@ -64,7 +64,7 @@
   (rewrites config.ts, copies art-sets/<real|fiction>/art into game/assets/art, fixes the crest entries in assets.json and manifest.json).
   The published v3 build has REAL_CLUBS on (Ema accepted the trademark risk).
 - Documents: papers.ts has per-kind layouts measured against the v3 art (FIELDS, wipes with the card's paper colour, photo boxes, STAMP_SPOT per
-  stamp kind). The stamp lands on the ID card's reserved empty area for every fan (difficulty ramp; the ticket's spot is unused). The membership card keeps the art's baked
+  stamp kind). The stamp lands on the ticket's reserved empty area, or on the rejection notice (`notice`, drawn in code) for a fan with no ticket. The membership card keeps the art's baked
   home crest and only wipes and redraws it for another club's crest; the citation slip's baked triangle is lifted off and kept as a small icon.
   Debug: `cheat doc-sheet 0|1` the fan's papers at 2x, `10|11` all six kinds, `12` a membership card with a rival crest, `-1` hides.
 - Rulebook tabs: tap/click a tab, Left/Right or Q/E, or the gamepad bumpers/D-pad left-right. The open book is painted at BOOK_RES 1.8 because a

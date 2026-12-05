@@ -8,7 +8,7 @@
 
 - **No excuse greetings.** Every fan, clean or flawed, opens with a neutral or a nervous hello (`greeting` in `game/fans.ts`): nervous at the same rate for everyone (`NERVOUS_RATE` = 0.3), otherwise a neutral line or one of the fan type's own `hello.<type>` lines. The old `excuse.<flaw>` and `arrival.valid` pools are no longer drawn. Flaw-specific lines only come out when the player questions the fan (`confess.<kind>`). `greet.neutral` and `greet.nervous` are placeholder pools in `game/placeholderLines.ts` until Hooligan writes them. Check with `cheat audit-greetings`.
 - **Shuffled tray.** A fan's papers land in a shuffled order on random places of the tray's five places (`TRAY_SLOTS` in `game/scenes/Play.ts`; a banknote keeps the last place), so a short row has no gap in a fixed spot.
-- **Fixed stamp spot.** The stamp always lands on the DNI, the one paper every fan carries, so where it lands never says that the ticket is missing.
+- **Rejection notice, Papers, Please style.** The stamp lands on the ticket. A fan with no ticket (a VIP, the press, or a fan who forgot it) gets a blank slip from the booth printer, *Constancia de rechazo* / *Rejection notice*, with the fan's name and today's date, and both stamps work on it. It prints only once every paper the fan handed is on the desk, and it always drops on the same tray place (`NOTICE_X` = 280 in `game/scenes/Play.ts`), so it cannot hint at a missing ticket before the player has looked. The stamp never goes on the DNI. Admitting a fan with no ticket on the notice is still a wrong admit. The notice goes back with the papers. Text keys `doc.notice`, `notice.name`, `notice.date`, `hint.notice*` are placeholders in `game/placeholderLines.ts`.
 
 There is **no deny-reason picker**. Stamping **Denied** on a fan who has a real flaw is a correct denial. Questioning two fields can catch a flaw (and reveal a hidden badge); it does not choose a reject reason. See [tuning-notes.md](../tuning-notes.md).
 
@@ -18,8 +18,9 @@ Every fan always has a DNI. General fans also show a match ticket. VIP and press
 
 | `DocKind` | Paper | Who shows it | Fields that matter | Stamp lands here? |
 | --- | --- | --- | --- | --- |
-| `id` | National ID card (DNI) | Everyone | name, sex, birth, city, expiry, club badge, photo | **Yes, always** |
-| `ticket` | Match ticket | Home, rival and bribe fans (unless the `no-ticket` flaw removes it) | name, date, gate, section, code, crest, club line, away-sector flag | No |
+| `id` | National ID card (DNI) | Everyone | name, sex, birth, city, expiry, club badge, photo | No |
+| `ticket` | Match ticket | Home, rival and bribe fans (unless the `no-ticket` flaw removes it) | name, date, gate, section, code, crest, club line, away-sector flag | **Yes** |
+| `notice` | Rejection notice (booth printer) | Any fan with no ticket, once their papers are on the desk | name, today's date (nothing to question) | **Yes**, when there is no ticket |
 | `member` | Club membership pass | Home, rival and bribe fans from **day 3** | name, number, renewal, crest | No |
 | `vax` | Vaccination card | Everyone from **day 4** | name, clinic, date | No |
 | `vip` | VIP guest pass | VIP fans from **day 5** (no ticket) | name, tier (`GOLD` / `PLATINUM` / `PALCO`), host | No |
