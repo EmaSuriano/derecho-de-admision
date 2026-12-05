@@ -1,15 +1,15 @@
 # Derecho de Admisión: prototype notes
 
 ## How to test it
-- Scenes: `title`, `play` (the Ticket Booth), `ledger` (End-of-Day Family Ledger), `pause`, `end`.
+- Scenes: `title`, `play` (the Ticket Booth), `ledger` (the night screen: front page, ledger with rent and the trip cuota, shop), `pause`, `end`.
 - Controls: drag papers from the tray (y≈518) onto the desk; tap a paper in the tray to send it to the desk.
   Tap a field, then a second field (another paper, a rulebook rule, or the fan at the window) to question.
   Tap or drag the APPROVED (110,1190) / DENIED (610,1190) stamp onto the ID CARD (every fan; since the difficulty ramp the stamp no longer moves to the ticket). Drag a paper back to the tray
   (or tap the tray) once it is stamped. Drag the Bribe Banknote onto the desk to take it.
   Rulebook: tap the book (360,1200); tabs are along its top. Pause: Esc / P / pause button / gamepad Start.
   Gamepad: left stick moves a cursor, hold A to drag, A to select.
-- Debug controls (backquote or `cheat`): autopilot on|off, sim-report <day|clear>, match-day n, screen title|ledger|pause|end, end-screen win|lose,
-  give faster-stamp|desk-lamp, give-money, set-family <partner|parent|child> <healthy|hungry|cold|sick|lost>,
+- Debug controls (backquote or `cheat`): autopilot on|off, sim-report <day|clear>, match-day n, screen title|ledger|pause|end, end-screen trip|tv|lose,
+  give faster-stamp|desk-lamp, give-money, trip-night n coins cuotas, cuotas n, tapa-force <id|off>, tapa-state, tapa-share,
   spawn-fan home|rival|vip|press|bribe [valid|flawed], kickoff-rush, infinite-citations, unlimited-time, free-needs, win-day,
   lose-citation, end-run. `inspect` reports run + shift state (phase, fan, flaw, docs, tutorial step).
 - Inspect ids: doc-id, doc-ticket, doc-member, doc-vip, doc-press, doc-vax (pictures paper-*), fan, rulebook, book-closed,
@@ -18,7 +18,7 @@
 ## Economy (tuned with `cheat autopilot on` + `cheat sim-report <day>`; the clerk model is ~80% accurate)
 - Pay 5 per correctly handled fan, plus 1 per paper beyond two (PAY_PER_EXTRA_DOC in run.ts, 0 turns it off), +2 in the rush, bribe 15, dock 5.
 - A correct denial (the fan actually has a flaw) also awards DENY_BONUS (game/config.ts, 5) on top of that pay, with no cap per shift. There is no reason-picker: stamping DENIED on a flawed fan is the right reason. Denying a valid fan is still a citation and pays nothing.
-- Rent is unchanged here (22/25/28 by stadium tier, or 25 with fictional clubs). Food 5 per family member (15), heat 8/12/16 by day, medicine 10, start savings 5.
+- Rent is unchanged here (22/25/28 by stadium tier, or 25 with fictional clubs). The family bills are gone: the goal is the Libertadores trip, 5 cuotas of 70 (trip.ts), one a night at most. Start savings 5.
 - Nightly surplus of the model clerk, 14 shifts a day (flat +5): d1 +5.6, d2 -5.1, d3 -1.7, d4 -14.1, d5 -14.0, d6 -11.1, d7 -19.0, d8 -11.4.
   With +1 per extra paper: d1 +5.6, d2 -5.1, d3 +5.7, d4 -1.8, d5 -1.8, d6 +1.6, d7 -8.0, d8 +2.4 (about a third of nights short).
 
@@ -39,7 +39,7 @@
 - sounds.ts: every sound by name; replace a synth spec with a file URL under the same name.
 - papers.ts: per-fan pictures (doc-*, fan, rulebook, bubble, citation) and field rectangles.
 - days.ts: the 8 match days, rulebook tabs and rule texts. fans.ts: fan generation and planted flaws, questioning.
-- run.ts: run state, economy, family upkeep. mute.ts: remembered mute.
+- run.ts: run state, economy, rent and cuotas. trip.ts: trip rules + front-page headline priority. frontPage.ts: the nightly front page. mute.ts: remembered mute.
 - scenes/Play.ts: the booth (shift clock, queue, rush, drag, stamp, question, citations, guided first shift).
 - scenes/Ledger.ts, End.ts, Title.ts, Pause.ts. desk/layout.ts positions; desk/cursor.ts mouse/touch/gamepad cursor.
 

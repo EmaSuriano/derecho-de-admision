@@ -505,6 +505,7 @@ export const Play = {
                 }
             } else {
                 run.today.wrong++;
+                if (s.stamp === 'approved' && fan.flaw) run.today.admittedFlawed++;   // one got through: the night's front page may run it
                 citation(fan.flaw ? t('slip.missed', { rule: ruleShort(fan.flaw.rule) }) : t('slip.wrongDeny'), hasConfessed(fan));   // admitting a fan who just confessed: no warning
             }
             refreshHud();

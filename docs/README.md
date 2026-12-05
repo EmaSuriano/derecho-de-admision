@@ -19,7 +19,8 @@ Live build: [https://emasuriano.github.io/derecho-de-admision/](https://emasuria
 | Feature | Status | Where |
 | --- | --- | --- |
 | Eight-day booth loop, papers, rulebook, questioning, stamps | **Shipped** | `game/scenes/Play.ts`, `game/days.ts`, `game/fans.ts`, `game/papers.ts` |
-| Economy, family ledger, dismissal, eviction | **Shipped** | `game/run.ts`, `game/scenes/Ledger.ts` |
+| Economy, dismissal, eviction | **Shipped** | `game/run.ts`, `game/scenes/Ledger.ts` |
+| Libertadores trip (5 cuotas of 70), endings Estuve ahí / La vi por la tele, nightly front page with Compartir tapa | **Shipped** (placeholder headline copy until Hooligan's lines land) | `game/trip.ts`, `game/frontPage.ts`, `game/scenes/Ledger.ts`, `game/scenes/End.ts` |
 | Club pick, stadiums, capacity tiers, day-8 derby | **Shipped** | `game/clubs.ts`, `game/scenes/TeamSelect.ts` |
 | Faster Stamp, Desk Lamp | **Shipped** (legacy shop items) | `game/upgrades-data.ts` |
 | El capo de la barra (meters, muchachos, night roll, day-8 flares, epilogues) | **Shipped** (PR #18) | `game/capo-data.ts`, `game/capo.ts` |
@@ -27,7 +28,6 @@ Live build: [https://emasuriano.github.io/derecho-de-admision/](https://emasuria
 | Spanish (es-AR) default + English | **Shipped** | `game/i18n.ts` |
 | Fan / capo / upgrade lines (es-AR + en) | **Shipped** | `game/fanLines.ts`, `game/capoLines.ts`, `game/upgradeLines.ts` |
 | Real-person art for Leo Mattioli; painted icons for new shop items | **Not shipped** — code-drawn placeholders in `game/upgradeArt.ts` | |
-| `icon-medicine` art | **Not shipped** — still a painted placeholder (`game/NOTES.md`) | |
 | Deny-reason picker (cite a flaw when denying) | **Not shipped** — any correct denial counts | |
 | License file | **Not shipped** | |
 
@@ -37,7 +37,7 @@ Live build: [https://emasuriano.github.io/derecho-de-admision/](https://emasuria
 | --- | --- |
 | [design/overview.md](design/overview.md) | Pitch, core loop, pillars, screens, win/lose |
 | [design/rules-and-documents.md](design/rules-and-documents.md) | Document types, each flaw / reject reason, the day it appears |
-| [design/economy.md](design/economy.md) | Pay, bribes, citations, night ledger, family, neglect, dismissal |
+| [design/economy.md](design/economy.md) | Pay, bribes, citations, the night screen, the Libertadores trip, the front page, dismissal |
 | [design/days-and-pacing.md](design/days-and-pacing.md) | Day-by-day table: length, rush, weather, rules, spawn |
 | [design/clubs-and-stadiums.md](design/clubs-and-stadiums.md) | Club list, stadiums, capacities, rival map |
 | [design/capo.md](design/capo.md) | El capo de la barra |
@@ -122,9 +122,10 @@ npm run -s play -- "cheat club river 8"
 | `kickoff-rush` | Start the rush now. |
 | `give faster-stamp\|desk-lamp` | Add a legacy booth upgrade. For the new shop items use `shop-give`. |
 | `give-money` | Add 100 to savings. |
-| `set-family <partner\|parent\|child> <healthy\|hungry\|cold\|sick\|lost>` | Put a family member in a state. |
-| `win-day` / `lose-citation` / `end-run` / `end-screen win\|lose\|evict` | Force an outcome through the game's own path, or open the end screen. |
-| `unlimited-time` / `infinite-citations` / `free-needs` | Toggles: freeze the shift clock, ignore citation counts, or skip the night's bills. |
+| `trip-night n [coins] [cuotas] [rentMissed]` | Open the night screen of night *n* with these coins and cuotas already paid. |
+| `cuotas n` / `tapa-force <id\|off>` / `tapa-state` / `tapa-share` | Set the cuotas paid, force a front-page headline, read the front page (JSON), press Compartir tapa. |
+| `win-day` / `lose-citation` / `end-run` / `end-screen trip\|tv\|lose\|evict` | Force an outcome through the game's own path, or open the end screen. |
+| `unlimited-time` / `infinite-citations` / `free-needs` | Toggles: freeze the shift clock, ignore citation counts, or make rent free (cuotas still cost). |
 | `autopilot on\|off` | An ~80% accurate clerk plays the shifts, for tuning the economy. |
 | `sim-report [day\|clear]` | Print the money and fans of shifts already played. |
 | `doc-sheet 0\|1\|10\|11\|-1` | Show papers at twice the size, or hide the sheet. |
@@ -167,7 +168,9 @@ npm run -s play -- "cheat club river 8"
 | `game/config.ts` | `REAL_CLUBS`, the current home club, `DENY_BONUS` |
 | `game/clubs.ts` | Clubs, stadiums, capacity tiers, rivals |
 | `game/days.ts` | Eight fechas, rulebook tabs, fixtures, rule text |
-| `game/run.ts` | Run state, pay, rent, family, night bills |
+| `game/run.ts` | Run state, pay, rent, cuotas, night bills |
+| `game/trip.ts` | The Libertadores trip rules and the front-page headline priority (pure; `node scripts/check-trip.ts`) |
+| `game/frontPage.ts` | The nightly front page: painted page, Compartir tapa PNG export |
 | `game/capo-data.ts` / `game/upgrades-data.ts` | Every tunable number for the capo and the shop |
 | `game/fans.ts` / `game/papers.ts` | Fan generation, planted flaws, documents |
 | `game/i18n.ts` | Player-facing UI strings (en / es-AR) |

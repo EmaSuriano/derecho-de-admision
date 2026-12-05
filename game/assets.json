@@ -136,16 +136,6 @@
       },
       {
         "kind": "image",
-        "key": "icon-food",
-        "url": "assets/art/icon-food.png"
-      },
-      {
-        "kind": "image",
-        "key": "icon-heat",
-        "url": "assets/art/icon-heat.png"
-      },
-      {
-        "kind": "image",
         "key": "icon-rent",
         "url": "assets/art/icon-rent.png"
       },
@@ -183,30 +173,6 @@
         "kind": "image",
         "key": "pad-deny",
         "url": "assets/art/pad-deny.png"
-      },
-      {
-        "kind": "image",
-        "key": "portrait-child",
-        "url": "assets/art/portrait-child.png",
-        "w": 150,
-        "h": 170,
-        "cols": 5
-      },
-      {
-        "kind": "image",
-        "key": "portrait-parent",
-        "url": "assets/art/portrait-parent.png",
-        "w": 150,
-        "h": 170,
-        "cols": 5
-      },
-      {
-        "kind": "image",
-        "key": "portrait-partner",
-        "url": "assets/art/portrait-partner.png",
-        "w": 150,
-        "h": 170,
-        "cols": 5
       },
       {
         "kind": "image",
