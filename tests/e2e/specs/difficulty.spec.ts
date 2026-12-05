@@ -322,3 +322,66 @@ test.describe('the deny reason, from day 6', () => {
     expect(((await game.state()).shift as any).reason ?? null).toBeNull();
   });
 });
+
+test.describe('the day ramp: line speed, warnings and the dock', () => {
+  const ramp = async (game: any): Promise<Record<string, string>> => {
+    const out = await game.cheat('ramp');
+    return Object.fromEntries([...out.matchAll(/(\w+) ([\d.,]+)/g)].map(m => [m[1], m[2]]));
+  };
+
+  test('the numbers climb day by day: flaw rate, subtle share, a faster line (the docs table at spawn x1.0)', async ({ game }) => {
+    const rows: Record<string, string>[] = [];
+    for (const day of [1, 5, 8]) {
+      await game.startDay('racing', day);   // a mid-size ground: spawn x1.0
+      rows.push(await ramp(game));
+    }
+    expect(rows.map(r => r.flaw)).toEqual(['0.36', '0.55', '0.66']);
+    expect(rows.map(r => r.subtle)).toEqual(['0', '0.6', '0.95']);
+    expect(rows.map(r => r.arrive)).toEqual(['7.60', '5.20', '3.40']);
+    expect(rows.map(r => r.rush)).toEqual(['2.75', '1.75', '1.00']);
+    expect(rows.map(r => r.warnings)).toEqual(['2', '1', '1']);
+  });
+
+  test('up to day 4: two free warnings, then a flat 5 for each docked citation', async ({ game }) => {
+    await game.startDay('racing', 4);
+    for (let i = 0; i < 4; i++) await game.cheat('lose-citation');
+    const s = await game.state();
+    expect(s.today).toMatchObject({ citations: 4, dock: 10 });
+    expect(s.docked).toBe(2);
+  });
+
+  test('from day 5: one free warning, then the day\'s docks grow 5, 5, 10, 15 (and dismissal comes at seven docks)', async ({ game }) => {
+    await game.startDay('racing', 5);
+    await game.cheat('lose-citation');
+    let s = await game.state();
+    expect(s.today).toMatchObject({ citations: 1, dock: 0 });
+    for (const [n, dock] of [[2, 5], [3, 10], [4, 20], [5, 35], [6, 50], [7, 65]] as const) {
+      await game.cheat('lose-citation');
+      s = await game.state();
+      expect(s.today, `citation ${n}`).toMatchObject({ citations: n, dock });
+    }
+    expect(s.docked).toBe(6);
+    expect(s.outcome).toBeNull();
+    await game.cheat('lose-citation');
+    s = await game.state();
+    expect(s.today.dock).toBe(80);   // the last step repeats
+    expect(s.docked).toBe(7);
+    expect(s.outcome).toBe('dismissed');
+  });
+
+  test('the escalating dock starts over the next day', async ({ game }) => {
+    await game.startDay('racing', 6);
+    for (let i = 0; i < 3; i++) await game.cheat('lose-citation');
+    expect((await game.state()).today).toMatchObject({ citations: 3, dock: 10 });
+    await game.startDay('racing', 7);
+    for (let i = 0; i < 2; i++) await game.cheat('lose-citation');
+    expect((await game.state()).today).toMatchObject({ citations: 2, dock: 5 });
+  });
+
+  test('the day-5 briefing says one warning and the growing dock', async ({ game, lang }) => {
+    await game.cheat('club racing 5');
+    await game.untilScene('play', 45_000, { keepBrief: true });
+    await game.until('the briefing is up', st => !!st.shift?.briefing, { within: 5 });
+    expect(await game.hasPhrase(lang === 'en' ? 'one warning per shift' : 'una sola advertencia por turno')).toBe(true);
+  });
+});

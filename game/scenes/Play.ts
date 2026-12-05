@@ -7,7 +7,7 @@ import { RULE_PAPER, answer, askFor, makeFan, type DocKind, type Fan } from '../
 import { commitShown } from '../fanVariety.js';
 import { paintQueue, paintView, BOOK_SIZE, BUBBLE_SIZE, QUEUE_BUBBLE_SIZE, DOC_SIZE, FIELDS, FAN_SIZE, STAMP_SPOT, type DocLook, type StampKind, TAB_H, TAB_W, layoutRules, paintBook, paintBubble,
     paintDoc, paintFan, paintSlip, wrap, type Rect } from '../papers.js';
-import { BRIBE_PAY, CITATION_DOCK, DISMISS_LIMIT, FREE_WARNINGS, PAY_PER_EXTRA_DOC, PAY_PER_FAN, RUSH_BONUS, has, net, run, type FanType } from '../run.js';
+import { BRIBE_PAY, dismissLimit, PAY_PER_EXTRA_DOC, citationDock, dismissedNow, PAY_PER_FAN, RUSH_BONUS, has, net, run, type FanType } from '../run.js';
 import { cursorEnter, padStart, padTab, readCursor } from '../desk/cursor.js';
 import { capo, capoFan, capoLine, capoWarnings, denyMuchacho, isSoplo, letThrough, lineFaster, makeTurco, muchachoOf, unpaidAdmit, upcoming, useProtection } from '../capo.js';
 import { paintNoteIcon, queueTell } from '../capoArt.js';
@@ -40,8 +40,8 @@ const TRAY_SLOTS = [180, 280, 380, 480, 580];
 const LATE_SECONDS = 3;
 /** The rejection notice's fixed place on the tray (the same for every fan who gets one). */
 const NOTICE_X = 280;   // clear of the capo note icon (440) and the banknote (556)
-// The debug autopilot: a clerk who is right about this share of fans and takes this long over each one.
-const AUTO_ACCURACY = 0.8, AUTO_BASE = 2.5, AUTO_PER_DOC = 1.8, AUTO_QUESTION = 3;
+// The debug autopilot: a clerk who takes this long over each fan (how often it is right: run.autoAccuracy, cheat autopilot-accuracy).
+const AUTO_BASE = 2.5, AUTO_PER_DOC = 1.8, AUTO_QUESTION = 3;
 
 type Doc = { kind: DocKind; sprite: Sprite; onDesk: boolean; tx: number; ty: number; slot: number };   // slot: its x on the tray
 type Mark = { key: string; at: () => Rect };
@@ -243,7 +243,7 @@ export const Play = {
 
         const refreshHud = (): void => {
             coinText.text = String(net());
-            warnText.text = `${run.today.citations}/${capoWarnings(FREE_WARNINGS)}`;
+            warnText.text = `${run.today.citations}/${capoWarnings(day.freeWarnings)}`;
             savedText.text = t('hud.saved', { n: run.savings });
         };
         let bannerLeft = 0;
@@ -512,15 +512,16 @@ export const Play = {
             run.today.missed.push(missed);
             let status: string;
             const practice = s.tut >= 0;
-            const warnings = capoWarnings(FREE_WARNINGS);   // an Inspection day has none; Vista gorda adds one
+            const warnings = capoWarnings(day.freeWarnings);   // 2 a day, 1 from day 5; an Inspection day has none; Vista gorda adds one
             if (run.infiniteCitations || practice) status = t(practice ? 'slip.practice' : 'slip.test');
             else if (useProtection()) status = t('capo.protected');   // Proteccion: the barra squares this one
             else {
                 run.today.citations++; run.totalCitations++;
                 if (!noWarning && run.today.citations <= warnings) status = t('slip.warning', { n: run.today.citations, max: warnings });
                 else {
-                    run.today.dock += CITATION_DOCK; run.docked++;
-                    status = t(noWarning ? 'capo.caught.status' : 'slip.docked', { pay: CITATION_DOCK, n: run.docked, max: DISMISS_LIMIT });
+                    const dock = citationDock(day.n, ++run.today.docks);   // from day 5 the day's docks grow: 5, 5, 10, 15
+                    run.today.dock += dock; run.docked++;
+                    status = t(noWarning ? 'capo.caught.status' : 'slip.docked', { pay: dock, n: run.docked, max: dismissLimit() });
                 }
             }
             paintSlip(missed, status);
@@ -528,7 +529,7 @@ export const Play = {
             game.tween.to(slip, { y: SLIP_TO.y, scale: 1 }, { duration: 0.35, ease: 'easeOutBack' });
             slipLeft = SLIP_SECONDS;
             refreshHud();
-            if (!run.infiniteCitations && !practice && run.docked >= DISMISS_LIMIT) {
+            if (!practice && dismissedNow()) {
                 run.outcome = 'dismissed';
                 s.phase = 'closed';
                 showBanner(t('banner.dismissed'), 3);
@@ -997,7 +998,8 @@ export const Play = {
                     thinkLeft -= dt;
                     if (thinkLeft <= 0) {
                         thinkLeft = -1;
-                        const right = game.rng.chance(AUTO_ACCURACY);
+                        const [a1, a8] = run.autoAccuracy;   // cheat autopilot-accuracy: day 1's and day 8's, a straight line between
+                        const right = game.rng.chance(a1 + (a8 - a1) * (day.n - 1) / 7);
                         s.stamp = (s.fan.flaw === null) === right ? 'approved' : 'denied';
                         // from day 6: a right call names the right rule; a wrong deny of a clean fan names any rule
                         if (s.stamp === 'denied' && needReason()) s.reason = s.fan.flaw?.rule ?? game.rng.pick(rulesOnDay(day.n)).key;

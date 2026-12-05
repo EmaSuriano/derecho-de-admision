@@ -1,10 +1,11 @@
 import { game } from './engine.js';
-import { has, resetRun, run, startDay, type FanType, type Upgrade } from './run.js';
+import { citationDock, has, resetRun, run, startDay, type FanType, type Upgrade } from './run.js';
 import { booth, shift } from './scenes/Play.js';
 import { setForcedChant } from './chants.js';
 import { playBoothMusic } from './sounds.js';
 import { briefOpen, confirmBrief } from './dayBrief.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
+import { dayInfo, rampControl } from './days.js';
 import { EXCUSE_KINDS } from './fanLines.js';
 import { DATE_FIELDS, auditFanGenders, auditFanParts, auditFanVariety, auditFlaws, auditGreetings, auditPapers, fanControl, fansLog, lateControl, type DecoyKind, type DocKind } from './fans.js';
 import { varietyStats } from './fanVariety.js';
@@ -146,6 +147,27 @@ export function addDebugControls(): void
         run.autopilot = v === 'on' ? true : v === 'off' ? false : !run.autopilot;
         return `autopilot ${run.autopilot ? 'on' : 'off'}`;
     }, on: () => run.autopilot });
+    game.cheats.add({ name: 'autopilot-accuracy', does: 'How often the autopilot is right: one share, or day 1 and day 8 with a straight line between (default 0.8)', args: 'a or a1-a8 (e.g. 0.9-0.7)', run: v => {
+        const [a1, a8 = a1] = String(v ?? '').split('-').map(Number);
+        if (!(a1 >= 0 && a1 <= 1 && a8 >= 0 && a8 <= 1)) return `autopilot accuracy ${run.autoAccuracy.join('-')}`;
+        run.autoAccuracy = [a1, a8];
+        return `autopilot accuracy ${a1}-${a8}`;
+    } });
+    game.cheats.add({ name: 'keep-job', does: 'Reaching the strike limit does not dismiss (for tuning runs: the money past it; the state notes dismissedOn)', args: 'on or off', run: v => {
+        run.keepJob = v === 'on' ? true : v === 'off' ? false : !run.keepJob;
+        return `keep job ${run.keepJob ? 'on' : 'off'}`;
+    }, on: () => run.keepJob });
+    game.cheats.add({ name: 'shift-tally', does: 'Set today\'s tally and the run\'s strikes (to test the perfect-shift wipe): fans handled, mistakes, slips, strikes so far', args: 'fans wrong slips strikes', run: (f, w, sl, k) => {
+        const [fans, wrong, slips, strikes] = [f, w, sl, k].map(x => Math.max(0, Math.floor(Number(x) || 0)));
+        Object.assign(run.today, { fans, wrong, correct: Math.max(0, fans - wrong), citations: slips, missed: Array.from({ length: slips }, () => 'test') });
+        run.docked = strikes;
+        return `today fans ${fans} wrong ${wrong} slips ${slips}, strikes ${strikes}`;
+    } });
+    game.cheats.add({ name: 'ramp', does: 'The day ramp: new (flaw rates, line speed, 1 free warning and an escalating dock from day 5) or legacy (the numbers before it), for tuning runs', args: 'new or legacy', run: v => {
+        if (v === 'legacy' || v === 'new') rampControl.legacy = v === 'legacy';
+        const d = dayInfo(run.day);
+        return `ramp ${rampControl.legacy ? 'legacy' : 'new'}: day ${d.n} flaw ${d.flawRate} subtle ${d.subtle} arrive ${d.arriveEvery.toFixed(2)} rush ${d.rushEvery.toFixed(2)} warnings ${d.freeWarnings} docks ${[1, 2, 3, 4].map(i => citationDock(d.n, i)).join(',')}`;
+    } });
     game.cheats.add({ name: 'sim-report', does: 'The money and fans of each shift played so far (clears with clear)', args: 'day (or clear)', run: a => {
         if (a === 'clear') { run.log.length = 0; return 'cleared'; }
         const rows = run.log.filter(l => !a || l.day === Number(a));
@@ -167,7 +189,7 @@ export function addDebugControls(): void
     game.inspect.state(() => ({
         capo: { respeto: capo.respeto, confianza: capo.confianza, plan: capo.today.plan, pending: capo.pending, protection: capo.protection },
         day: run.day, savings: run.savings, upgrades: run.upgrades, docked: run.docked, totalCitations: run.totalCitations,
-        today: run.today, cuotas: run.cuotas, cuotaNights: run.cuotaNights, rentMissed: run.rentMissed, log: run.log.slice(-8), outcome: run.outcome, tutorial: run.tutorial,
+        today: run.today, dismissedOn: run.dismissedOn, cuotas: run.cuotas, cuotaNights: run.cuotaNights, rentMissed: run.rentMissed, log: run.log.slice(-8), outcome: run.outcome, tutorial: run.tutorial,
         chantOrder: run.chantOrder,
         shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,
             started: shift.started, briefing: briefOpen(),

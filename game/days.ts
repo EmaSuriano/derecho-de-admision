@@ -137,6 +137,7 @@ export type DayInfo = {
     lateRate: number;    // chance a fan hands one paper a few seconds late, after rummaging (fans.ts makeFan)
     decoyRate: number;   // chance a clean fan carries an edge-valid paper (expires today, dose on the cut-off...): fans.ts DECOYS
     faintRate: number;   // chance one date field on a fan's papers is printed faint, clean or flawed alike (from day 6)
+    freeWarnings: number;   // the day's first citations that only warn (2, then 1 from FEWER_WARNINGS_FROM)
 };
 
 // ---------------------------------------------------------------- conditional papers (difficulty ramp, 5 Dec 2026)
@@ -158,6 +159,21 @@ export const DECOYS_FROM = 3;
 const DECOY_RATE = [0, 0, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35];
 /** One faint date field by day, from day 6: the same share for clean and flawed fans, so faint ink is no tell. */
 const FAINT_RATE = [0, 0, 0, 0, 0, 0.25, 0.30, 0.35];
+
+// ---------------------------------------------------------------- the day ramp: numbers (difficulty ramp, 5 Dec 2026)
+/** Share of fans with one planted flaw, by day (was min(0.62, 0.32 + day×0.04)). */
+const FLAW_RATE = [0.36, 0.40, 0.46, 0.50, 0.55, 0.60, 0.64, 0.66];
+/** Share of flaws in their subtle form, by day (was 0, 0, .3, .3, .55, .55, .85, .85). */
+const SUBTLE_RATE = [0, 0.15, 0.35, 0.45, 0.60, 0.70, 0.85, 0.95];
+/** Seconds between fans joining the line at spawn ×1.0: 7.6 on day 1 down to 3.4 on day 8 (was max(4, 8 − 0.4d)). */
+export const arriveEveryOn = (d: number): number => Math.max(3.2, 8.2 - 0.6 * d);
+/** The same in the rush: 2.25 on day 3 down to 1.0 on day 8 (was max(1.2, 3 − 0.2d), 1.1 on day 8). */
+export const rushEveryOn = (d: number): number => Math.max(1.0, 3.0 - 0.25 * d);
+/** From this day a shift has one free warning instead of two. */
+export const FEWER_WARNINGS_FROM = 5;
+export const freeWarningsOn = (d: number): number => (d >= FEWER_WARNINGS_FROM ? 1 : 2);
+/** Debug (`cheat ramp legacy`): the numbers before the ramp, for tuning runs that compare the two. */
+export const rampControl = { legacy: false };
 /** The birth date (day number) on or before which a fan is VAX_AGE or older on `today`. */
 export const ageCutoff = (today: number, age = VAX_AGE): number => today - age * 365;
 
@@ -186,11 +202,11 @@ export function dayInfo(n: number): DayInfo
         shift: d === 1 ? 120 : d === 8 ? 125 : 110,
         rush: d >= 3,
         rushAt: d === 8 ? 40 : d === 7 ? 35 : 30,   // the rush is the last 30 to 40 s; the final's is the longest
-        flawRate: Math.min(0.62, 0.32 + d * 0.04),
-        subtle: d <= 2 ? 0 : d <= 4 ? 0.3 : d <= 6 ? 0.55 : 0.85,
+        flawRate: rampControl.legacy ? Math.min(0.62, 0.32 + d * 0.04) : FLAW_RATE[d - 1],
+        subtle: rampControl.legacy ? (d <= 2 ? 0 : d <= 4 ? 0.3 : d <= 6 ? 0.55 : 0.85) : SUBTLE_RATE[d - 1],
         faded: d >= 7,
-        arriveEvery: Math.max(4, 8 - d * 0.4) / spawn,   // a bigger ground, a denser line (clubs.ts CAPACITY_TIERS)
-        rushEvery: (d === 8 ? 1.1 : Math.max(1.2, 3 - d * 0.2)) / spawn,
+        arriveEvery: (rampControl.legacy ? Math.max(4, 8 - d * 0.4) : arriveEveryOn(d)) / spawn,   // a bigger ground, a denser line (clubs.ts CAPACITY_TIERS)
+        rushEvery: (rampControl.legacy ? (d === 8 ? 1.1 : Math.max(1.2, 3 - d * 0.2)) : rushEveryOn(d)) / spawn,
         opponent: clubOf(opponentId(d)),
         derby: d === 8,
         derbyKind: d === 8 && REAL_CLUBS ? rivalOf(homeNow.slug).kind : null,
@@ -198,6 +214,7 @@ export function dayInfo(n: number): DayInfo
         lateRate: LATE_RATE[d - 1],
         decoyRate: DECOY_RATE[d - 1],
         faintRate: FAINT_RATE[d - 1],
+        freeWarnings: rampControl.legacy ? 2 : freeWarningsOn(d),
     };
 }
 

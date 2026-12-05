@@ -112,4 +112,8 @@ export const PLACEHOLDER_T = {
     'notice.reason': ['REASON', 'MOTIVO'],
     'slip.wrongReason': ['Wrong reason: it was "{rule}", not "{picked}"', 'Motivo equivocado: era "{rule}", no "{picked}"'],
     'brief.reason': ['From today, every deny needs a reason: pick the rule the fan broke. A wrong reason counts as a mistake.', 'Desde hoy cada rechazo lleva motivo: elegí la regla que rompió el hincha. Un motivo equivocado cuenta como error.'],
+    // The day ramp (PR 5): from day 5 one free warning a shift, and the day's docked citations cost more each time.
+    'brief.warnings': ['From today: one warning per shift. After that, each docked citation costs more: {docks}.', 'Desde hoy: una sola advertencia por turno. Después, cada descuento sale más caro: {docks}.'],
+    // Dismissal (PR 5): the night screen's tally, under the strikes row, when a perfect shift (8+ fans, no mistake, no slip) wiped one strike. {n}/{max}: the strikes left.
+    'night.strikeWiped': ['Perfect shift: one strike wiped ({n}/{max})', 'Turno perfecto: se borra una falta ({n}/{max})'],
 } as const satisfies Record<string, readonly [string, string]>;
