@@ -187,7 +187,8 @@ test.describe('the Vitalicio pass', () => {
   type Listed = { name: string; number: string };
   const fanVip = async (game: any): Promise<{ fan: any; list: Listed[] }> => {
     const s: any = await game.state();
-    return { fan: s.shift.fan, list: s.vitalicio };
+    const fan = { ...s.shift.fan, vip: JSON.parse(s.shift.fan.vip) };   // the card comes as JSON: inspect() caps the nesting depth
+    return { fan, list: s.vitalicio };
   };
 
   test('a valid holder: on the run\'s list with the same number, a ticket and an ID; no membership pass even in NORTE/SUR', async ({ game }) => {
@@ -200,8 +201,8 @@ test.describe('the Vitalicio pass', () => {
       expect(list.length).toBe(4);
       expect(list).toContainEqual({ name: vip.name, number: vip.number });
       expect(vip.typo).toBe(false);
-      expect(fan.docs).toContain('ticket');
-      expect(fan.docs).not.toContain('member');   // the Vitalicio card counts as the membership pass, NORTE and SUR too
+      expect(fan.docList.split(',')).toContain('ticket');   // docList: the flat form (inspect() caps the nesting depth)
+      expect(fan.docList.split(',')).not.toContain('member');   // the Vitalicio card counts as the membership pass, NORTE and SUR too
       await game.stampByHand('approve');
       const s = await game.untilFanGone();
       expect(s.today, `holder ${i} (${fan.section})`).toMatchObject({ correct: i + 1, wrong: 0, citations: 0 });

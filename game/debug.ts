@@ -154,7 +154,7 @@ export function addDebugControls(): void
         shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,
             started: shift.started, briefing: briefOpen(),
             fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, sex: shift.fan.sex, head: shift.fan.face.head, hairdo: shift.fan.face.hairdo, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs, hello: shift.fan.hello,
-                late: shift.fan.late, docList: shift.fan.docs.join(','), exempt: shift.fan.exempt.join(','), section: shift.fan.papers.ticket.section, birth: shift.fan.papers.id.birth, vip: shift.fan.papers.vip } : null,
+                late: shift.fan.late, docList: shift.fan.docs.join(','), exempt: shift.fan.exempt.join(','), section: shift.fan.papers.ticket.section, birth: shift.fan.papers.id.birth, vip: JSON.stringify(shift.fan.papers.vip) } : null,
             lateLeft: Math.round(shift.lateLeft * 10) / 10,
             docs: shift.docs.map(d => ({ kind: d.kind, onDesk: d.onDesk, x: Math.round(d.sprite.x), y: Math.round(d.sprite.y) })),
             bookOpen: shift.bookOpen, tutorialStep: shift.tut, selected: shift.selected?.key ?? null } : null,
