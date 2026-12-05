@@ -65,7 +65,7 @@ export function addCapoDebug(): void
     game.cheats.add({ name: 'capo-epilogue', does: 'Open the End Screen with the epilogue for these meters', args: 'respeto confianza', run: (r, c) => {
         if (r !== undefined) capo.respeto = Number(r);
         if (c !== undefined) capo.confianza = Number(c);
-        run.day = 8; run.outcome = 'win';
+        run.day = 8; run.outcome = run.cuotas >= 5 ? 'trip' : 'tv';
         game.scenes.go('end');
         return `epilogue ${epilogueOf()}`;
     } });

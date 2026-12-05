@@ -1,7 +1,6 @@
 import { game } from './engine.js';
 import { stadiumName } from './config.js';
-import { drawFace, type Ctx } from './papers.js';
-import { FAMILY_STATES } from './run.js';
+import { type Ctx } from './papers.js';
 
 /**
  * Every fixed picture the game shows, painted in code as a prototype placeholder. Each is named for what it is, so
@@ -15,8 +14,7 @@ export const ART_SIZES: Record<string, [number, number, number?]> = {
     'stamp-approve': [110, 120], 'stamp-deny': [110, 120], 'pad-approve': [140, 56], 'pad-deny': [140, 56],
     'book-closed': [150, 110], 'printer': [112, 64], 'radio': [100, 66], 'lamp': [90, 120], 'lamp-glow': [420, 420],
     'banknote': [120, 60], 'coin': [28, 28], 'warn': [30, 28], 'clock': [30, 30],
-    'icon-rent': [48, 48], 'icon-food': [48, 48], 'icon-heat': [48, 48], 'icon-medicine': [48, 48],
-    'portrait-partner': [150, 170, 5], 'portrait-parent': [150, 170, 5], 'portrait-child': [150, 170, 5],
+    'icon-rent': [48, 48],
     'arrow': [48, 48], 'pad-cursor': [36, 36], 'title-art': [720, 1280], 'newspaper': [660, 1000], 'ledger-paper': [680, 1180],
 };
 
@@ -136,25 +134,6 @@ export function paintArt(): void
     paint('warn', ctx => { ctx.fillStyle = '#e03030'; ctx.beginPath(); ctx.moveTo(15, 1); ctx.lineTo(29, 27); ctx.lineTo(1, 27); ctx.closePath(); ctx.fill(); rect(ctx, 13, 9, 4, 10, '#ffffff'); rect(ctx, 13, 21, 4, 4, '#ffffff'); });
     paint('clock', ctx => { ctx.fillStyle = '#f0f0e0'; ctx.beginPath(); ctx.arc(15, 15, 13, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#303030'; ctx.lineWidth = 3; ctx.stroke(); rect(ctx, 14, 6, 3, 10, '#303030'); rect(ctx, 14, 14, 8, 3, '#303030'); });
     paint('icon-rent', ctx => { ctx.strokeStyle = '#e8c040'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(16, 24, 10, 0, Math.PI * 2); ctx.stroke(); rect(ctx, 26, 22, 20, 5, '#e8c040'); rect(ctx, 38, 26, 4, 8, '#e8c040'); });
-    paint('icon-food', ctx => { ctx.fillStyle = '#d8984a'; ctx.beginPath(); ctx.ellipse(24, 26, 20, 13, 0, 0, Math.PI * 2); ctx.fill(); for (const x of [14, 24, 34]) rect(ctx, x, 18, 3, 10, '#a06020'); });
-    paint('icon-heat', ctx => {
-        for (const x of [6, 18, 30]) rect(ctx, x, 22, 10, 22, '#b0b0b8');
-        ctx.fillStyle = '#ff8a20'; ctx.beginPath(); ctx.moveTo(24, 2); ctx.quadraticCurveTo(40, 16, 24, 22); ctx.quadraticCurveTo(10, 16, 24, 2); ctx.fill();
-    });
-    paint('icon-medicine', ctx => { rect(ctx, 14, 8, 20, 8, '#e8e8e8'); rect(ctx, 10, 16, 28, 26, '#f0f0f0'); rect(ctx, 20, 22, 8, 16, '#d02828'); rect(ctx, 16, 26, 16, 8, '#d02828'); });
-    const faces = { partner: { skin: 1, hair: 4, style: 1, mustache: false, glasses: false }, parent: { skin: 0, hair: 3, style: 0, mustache: false, glasses: true }, child: { skin: 1, hair: 1, style: 2, mustache: false, glasses: false } };
-    for (const [m, face] of Object.entries(faces)) {
-        paint(`portrait-${m}`, (ctx, i) => {
-            const s = FAMILY_STATES[i];
-            const bg = s === 'healthy' ? '#a8d8a0' : s === 'hungry' ? '#e8c890' : s === 'cold' ? '#a0c0e8' : s === 'sick' ? '#b8c890' : '#505050';
-            rect(ctx, 0, 0, 150, 170, '#3a2a1a'); rect(ctx, 6, 6, 138, 158, bg);
-            rect(ctx, 30, 120, 90, 44, s === 'lost' ? '#303030' : '#7a5a8a');
-            drawFace(ctx, face, 75, 78, m === 'child' ? 5 : 6);
-            if (s === 'cold') { rect(ctx, 22, 112, 106, 16, '#e0e0f0'); }
-            if (s === 'sick') { rect(ctx, 40, 50, 70, 4, '#6a8a40'); }
-            if (s === 'lost') { ctx.fillStyle = '#00000090'; ctx.fillRect(6, 6, 138, 158); ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(60, 20); ctx.lineTo(90, 20); ctx.moveTo(75, 10); ctx.lineTo(75, 60); ctx.stroke(); }
-        });
-    }
     paint('arrow', ctx => { ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, 2); ctx.lineTo(34, 2); ctx.lineTo(34, 24); ctx.lineTo(46, 24); ctx.lineTo(24, 46); ctx.lineTo(2, 24); ctx.lineTo(14, 24); ctx.closePath(); ctx.fill(); ctx.stroke(); });
     paint('pad-cursor', ctx => { ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(2, 2); ctx.lineTo(30, 16); ctx.lineTo(16, 20); ctx.lineTo(10, 34); ctx.closePath(); ctx.fill(); ctx.stroke(); });
     paint('title-art', ctx => {

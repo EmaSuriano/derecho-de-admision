@@ -8,7 +8,7 @@ Opens on the ledger after rent and bills, **nights 1–7** (`SHOP_LAST_NIGHT`). 
 
 The window shows seven cards: five new purchases plus the two legacy items. Every card has an info button ("What does it do?" / "¿Qué hace?"). A tap, a long press (0.45 s), hover or gamepad focus shows the same detail: effect, limits, prerequisite, cost, unlock night. States: owned, locked (unlocks on night N), needs (prerequisite), can't afford, buyable.
 
-The five new purchases cost **12 + 20 + 20 + 30 + 25 = 107** coins. The player cannot buy everything and still cover medicine (10) every time it is needed, so the shop is a real choice against family bills. The two legacy items (40 and 50) are also in the same shop.
+The five new purchases cost **12 + 20 + 20 + 30 + 25 = 107** coins. A median run cannot pay the Libertadores trip (5 × 70) and buy the whole shop, so the shop is a real choice against the trip cuotas. The two legacy items (40 and 50) are also in the same shop.
 
 ## Catalogue
 
@@ -34,7 +34,7 @@ It cancels the **worst** bad capo card that lands tonight, in this order (`GAUCH
 
 `expediente` > `inspeccion` > `infiltrado` > `vidrio-roto` > `multa` > `sin-paga` > `impuesto-barra` > `fila-caliente` > `amenaza`
 
-A cancelled card shows greyed out with "El Gauchito te cuidó" and does nothing (no coins, and no later night of an Impuesto). It does **not** block: a citation for getting caught at the window, citations from stamping mistakes, rent, or family neglect. Respeto and Confianza still change as usual.
+A cancelled card shows greyed out with "El Gauchito te cuidó" and does nothing (no coins, and no later night of an Impuesto). It does **not** block: a citation for getting caught at the window, citations from stamping mistakes, rent, or a trip cuota. Respeto and Confianza still change as usual.
 
 ## 3. Foto de Leo Mattioli
 

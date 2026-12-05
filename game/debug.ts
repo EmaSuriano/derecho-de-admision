@@ -1,5 +1,5 @@
 import { game } from './engine.js';
-import { FAMILY_STATES, MEMBERS, has, resetRun, run, setFamilyState, startDay, type FamilyState, type FanType, type Member, type Upgrade } from './run.js';
+import { has, resetRun, run, startDay, type FanType, type Upgrade } from './run.js';
 import { booth, shift } from './scenes/Play.js';
 import { setForcedChant } from './chants.js';
 import { playBoothMusic } from './sounds.js';
@@ -11,6 +11,7 @@ import { varietyStats } from './fanVariety.js';
 import { addCapoDebug } from './capoDebug.js';
 import { addUpgradesDebug } from './upgradesDebug.js';
 import { capo } from './capo.js';
+import { addTripDebug } from './tripDebug.js';
 
 /** The design's debug controls (gdd: Debug controls), added at boot so they work from any screen. */
 const SAVED_PER_DAY = 14;   // what an average player has put by after each day
@@ -43,8 +44,8 @@ export function addDebugControls(): void
         else game.scenes.go(n === 'ledger' ? 'ledger' : n === 'play' ? 'play' : n === 'teams' ? 'teams' : 'title');
         return `screen ${n}`;
     } });
-    game.cheats.add({ name: 'end-screen', does: 'Open the End Screen as a win or a loss', args: 'result: win, lose (or evict)', run: r => {
-        if (r === 'win') { run.day = 8; run.outcome = 'win'; } else if (r === 'evict') run.outcome = 'evicted'; else run.outcome = 'dismissed';
+    game.cheats.add({ name: 'end-screen', does: 'Open the End Screen: the trip (Estuve ahí), the TV (La vi por la tele), or a loss', args: 'result: trip (or win), tv, lose (or evict)', run: r => {
+        if (r === 'win' || r === 'trip') { run.day = 8; run.cuotas = 5; run.outcome = 'trip'; } else if (r === 'tv') { run.day = 8; run.outcome = 'tv'; } else if (r === 'evict') run.outcome = 'evicted'; else run.outcome = 'dismissed';
         game.scenes.go('end');
         return `end ${run.outcome}`;
     } });
@@ -57,13 +58,6 @@ export function addDebugControls(): void
         return `gave ${u}`;
     } });
     game.cheats.add({ name: 'give-money', does: 'Add spare wages to the savings', run: () => { run.savings += 100; return `savings ${run.savings}`; } });
-    game.cheats.add({ name: 'set-family', does: 'Put a family member in a state', args: 'member state', run: (m, st) => {
-        const member = (MEMBERS.includes(m as Member) ? m : 'partner') as Member;
-        const state = (FAMILY_STATES.includes(st as FamilyState) ? st : 'healthy') as FamilyState;
-        setFamilyState(member, state);
-        if (game.scenes.current === 'ledger') game.scenes.go('ledger');
-        return `${member} ${state}`;
-    } });
     game.cheats.add({ name: 'spawn-fan', does: 'Send that kind of fan to the window next', args: 'type: home, rival, vip, press or bribe; valid, flawed, or a flaw kind (optional)', run: (t, flag) => {
         const type = (['home', 'rival', 'vip', 'press', 'bribe'].includes(t ?? '') ? t : 'home') as FanType;
         const kind = (EXCUSE_KINDS as readonly string[]).includes(flag ?? '') ? flag : undefined;
@@ -104,7 +98,7 @@ export function addDebugControls(): void
     game.cheats.add({ name: 'kickoff-rush', does: 'Start the Kickoff Rush now', run: () => { toPlay(); booth.rush(); return 'rush'; } });
     game.cheats.add({ name: 'infinite-citations', does: 'Citations print but count for nothing', run: () => { run.infiniteCitations = !run.infiniteCitations; }, on: () => run.infiniteCitations });
     game.cheats.add({ name: 'unlimited-time', does: 'The shift clock stops', run: () => { run.unlimitedTime = !run.unlimitedTime; }, on: () => run.unlimitedTime });
-    game.cheats.add({ name: 'free-needs', does: 'Rent, food and heat cost nothing; the family stays healthy', run: () => { run.freeNeeds = !run.freeNeeds; }, on: () => run.freeNeeds });
+    game.cheats.add({ name: 'free-needs', does: 'Rent costs nothing (the trip cuotas still do)', run: () => { run.freeNeeds = !run.freeNeeds; }, on: () => run.freeNeeds });
     game.cheats.add({ name: 'win-day', does: 'Win the current match day through the game\'s own path', run: () => {
         if (!inPlay()) return 'not at the booth';
         toPlay(); booth.winDay(); return `day ${run.day} won`;
@@ -135,11 +129,12 @@ export function addDebugControls(): void
     } });
     addCapoDebug();
     addUpgradesDebug();
+    addTripDebug();
 
     game.inspect.state(() => ({
         capo: { respeto: capo.respeto, confianza: capo.confianza, plan: capo.today.plan, pending: capo.pending, protection: capo.protection },
         day: run.day, savings: run.savings, upgrades: run.upgrades, docked: run.docked, totalCitations: run.totalCitations,
-        today: run.today, family: run.family, rentMissed: run.rentMissed, log: run.log.slice(-8), outcome: run.outcome, tutorial: run.tutorial,
+        today: run.today, cuotas: run.cuotas, cuotaNights: run.cuotaNights, rentMissed: run.rentMissed, log: run.log.slice(-8), outcome: run.outcome, tutorial: run.tutorial,
         chantOrder: run.chantOrder,
         shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,
             started: shift.started, briefing: briefOpen(),

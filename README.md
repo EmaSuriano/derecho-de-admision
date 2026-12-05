@@ -2,9 +2,9 @@
 
 *(Right of Admission)*
 
-Un juego de escritorio en la puerta del estadio: revisás papeles, sellás entradas y mantenés a tu familia a lo largo de ocho fechas de la liga argentina. Arranca en español (es-AR).
+Un juego de escritorio en la puerta del estadio: revisás papeles, sellás entradas y juntás las cinco cuotas del viaje a la final de la Libertadores a lo largo de ocho fechas de la liga argentina. Arranca en español (es-AR).
 
-A match-day desk game at the stadium gate: you check papers, stamp the tickets, and keep your family housed through eight fixtures of the Argentine league.
+A match-day desk game at the stadium gate: you check papers, stamp the tickets, and save five cuotas for the trip to the Libertadores final over eight fixtures of the Argentine league.
 
 **[Play the game](https://emasuriano.github.io/derecho-de-admision/)**
 
@@ -22,9 +22,9 @@ The GitHub repository, Pages site, and saved-settings keys still use the origina
 
 ## The game
 
-You are the clerk at the gate of your club's stadium. Each morning a new *fecha* (match day) opens, the Daily Rulebook gains a tab, and a line of fans forms at the window. Some papers are genuine. Some are not. You have until kickoff to work the queue, then you take your wages home and try to cover rent, food and heat.
+You are the clerk at the gate of your club's stadium. Each morning a new *fecha* (match day) opens, the Daily Rulebook gains a tab, and a line of fans forms at the window. Some papers are genuine. Some are not. You have until kickoff to work the queue, then you take your wages home, pay the rent and put a cuota toward the trip to the final.
 
-A run lasts eight fechas. Survive them all, still employed and still housed, and you win. Too many citations, three nights without rent, or a family that does not make it through the season, and the run is over.
+A run lasts eight fechas. Pay all five cuotas (70 each, at most one a night) and the last front page reads **Estuve ahí**; fall short and it is **La vi por la tele**. Too many citations or three nights without rent, and the run is over.
 
 The first launch is always in Spanish (es-AR), even if the browser is in English. A language button on the title and pause screens switches to English; a saved choice is remembered the next time you open the game.
 
@@ -35,7 +35,7 @@ The first launch is always in Spanish (es-AR), even if the browser is in English
 3. **Question, then stamp.** Tap a field and then a second field (another paper, a rule, or the fan at the window) to question it. Stamp **Approved** or **Denied** on the ticket (or on the DNI if the fan has no ticket). Slide a stamped paper back to the tray to let the fan through or turn them away.
 4. **Collect your pay, then pay the bills.** A correctly handled fan is worth 5 coins, plus 1 per paper beyond the two everyone shows, and plus 2 during a kickoff rush. Denying a fan who actually has a flaw is worth an extra 5. A bribe, if you take it, is 15. A wrong decision prints a citation.
 
-**Citations and the night.** The first two citations each day are warnings. After that, each one docks 5 from your wages. Five docked citations across the whole run is a dismissal. At the ledger you choose what to pay: rent (22, 25 or 28, by stadium size), food (5 per family member still at home), heat (8, then 12, then 16 as the season goes on) and medicine (10) if someone is sick. Miss rent three nights in a row and the landlord changes the locks. You start a run with 5 coins in savings.
+**Citations and the night.** The first two citations each day are warnings. After that, each one docks 5 from your wages. Five docked citations across the whole run is a dismissal. Every night a sports daily runs a front page about your shift (share it with **Compartir tapa**). Then you choose what to pay: rent (22, 25 or 28, by stadium size) and tonight's cuota for the trip (70, flat for every club). Night 1 usually cannot cover a cuota; from night 5 the cuota card warns you when the trip is out of reach. Miss rent three nights in a row and the landlord changes the locks. You start a run with 5 coins in savings.
 
 **The eight fechas.** Days 1–2 are sunny and away fans may still enter. From day 3 the opponent's fans are barred, and a kickoff rush can close the shift. Later days add health, VIP and press rules; days 7–8 are played in the rain, on faded ink (the optional desk lamp helps). Day 8 is the derby final, in the rain, with only the Norte and Sur sections open.
 
@@ -90,8 +90,9 @@ Useful commands:
 | `kickoff-rush` | Start the rush now. |
 | `give faster-stamp\|desk-lamp` | Add a booth upgrade. |
 | `give-money` | Add 100 to savings. |
-| `win-day` / `lose-citation` / `end-run` / `end-screen win\|lose` | Force an outcome through the game's own path, or open the end screen. |
-| `unlimited-time` / `infinite-citations` / `free-needs` | Toggles: freeze the shift clock, ignore citation counts, or skip the night's bills. |
+| `win-day` / `lose-citation` / `end-run` / `end-screen trip\|tv\|lose` | Force an outcome through the game's own path, or open the end screen. |
+| `unlimited-time` / `infinite-citations` / `free-needs` | Toggles: freeze the shift clock, ignore citation counts, or make rent free (cuotas still cost). |
+| `trip-night n [coins] [cuotas]` / `cuotas n` / `tapa-force <id\|off>` / `tapa-state` / `tapa-share` | The Libertadores trip and the front page: open a night with cuotas paid, force a headline, read it, share it. |
 | `autopilot on\|off` | An ~80% accurate clerk plays the shifts, for tuning the economy. |
 | `sim-report [day\|clear]` | Print the money and fans of shifts already played. |
 | `doc-sheet 0\|1\|10\|11\|-1` | Show papers at twice the size, or hide the sheet. |
@@ -174,7 +175,8 @@ The tests never sleep. After boot the game clock is held, so game time only move
 | `game/clubs.ts` | Every club: colours, stadium, capacity tier, day-8 rival. |
 | `game/kits.ts` | Shirt patterns for every crest club. |
 | `game/days.ts` | The eight fechas, rulebook tabs, fixtures and rule text. |
-| `game/run.ts` | Run state, pay, rent, family and night-time bills. |
+| `game/run.ts` | Run state, pay, rent, cuotas and night-time bills. |
+| `game/trip.ts`, `game/frontPage.ts` | The Libertadores trip rules and the nightly front page (Compartir tapa). |
 | `game/i18n.ts` | Every player-facing string, in English and es-AR. |
 | `game/fanLines.ts` | Fan dialogue, club chants and taunts. |
 | `game/debug.ts` | Cheat commands. |
