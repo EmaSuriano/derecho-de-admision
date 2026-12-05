@@ -144,6 +144,7 @@ export const ALL_GATES = ['A', 'B', 'C', 'D'];
 export const ALL_SECTIONS = ['NORTE', 'SUR', 'ESTE', 'OESTE'];
 export const FIRST_DAY = date(2026, 3, 7);
 export const DAY_GAP = 4;
+export const ASK_FROM_DAY = 5;
 
 export function dayInfo(n: number): DayInfo
 {

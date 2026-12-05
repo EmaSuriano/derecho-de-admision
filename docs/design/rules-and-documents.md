@@ -9,12 +9,13 @@
 - **No excuse greetings.** Every fan, clean or flawed, opens with a neutral or a nervous hello (`greeting` in `game/fans.ts`): nervous at the same rate for everyone (`NERVOUS_RATE` = 0.3), otherwise a neutral line or one of the fan type's own `hello.<type>` lines. The old `excuse.<flaw>` and `arrival.valid` pools are no longer drawn. Flaw-specific lines only come out when the player questions the fan (`confess.<kind>`). `greet.neutral` and `greet.nervous` are placeholder pools in `game/placeholderLines.ts` until Hooligan writes them. Check with `cheat audit-greetings`.
 - **Shuffled tray.** A fan's papers land in a shuffled order on random places of the tray's five places (`TRAY_SLOTS` in `game/scenes/Play.ts`; a banknote keeps the last place), so a short row has no gap in a fixed spot.
 - **Rejection notice, Papers, Please style.** The stamp lands on the ticket. A fan with no ticket (a VIP, the press, or a fan who forgot it) gets a blank slip from the booth printer, *Constancia de rechazo* / *Rejection notice*, with the fan's name and today's date, and both stamps work on it. It prints only once every paper the fan handed is on the desk, and it always drops on the same tray place (`NOTICE_X` = 280 in `game/scenes/Play.ts`), so it cannot hint at a missing ticket before the player has looked. The stamp never goes on the DNI. Admitting a fan with no ticket on the notice is still a wrong admit. The notice goes back with the papers. Text keys `doc.notice`, `notice.name`, `notice.date`, `hint.notice*` are placeholders in `game/placeholderLines.ts`.
+- **Asking for a paper (from day 5).** Tap a rule in the book, then the empty pass tray to ask for that rule's paper. A paper already handed over gets an “I already gave it to you” response; a paper the fan does not have gets “No me corresponde.” This is only dialogue and does not change the rules or papers.
 
 There is **no deny-reason picker**. Stamping **Denied** on a fan who has a real flaw is a correct denial. Questioning two fields can catch a flaw (and reveal a hidden badge); it does not choose a reject reason. See [tuning-notes.md](../tuning-notes.md).
 
 ## Document types
 
-Every fan always has a DNI. General fans also show a match ticket. VIP and press show their own pass instead of a ticket. Later days add a membership pass and a vaccination card.
+Every fan always has a DNI. General fans also show a match ticket. VIP and press show their own pass instead of a ticket. Later days add a membership pass and a vaccination card, each asked only of some fans from days 4 and 6 (see above).
 
 | `DocKind` | Paper | Who shows it | Fields that matter | Stamp lands here? |
 | --- | --- | --- | --- | --- |

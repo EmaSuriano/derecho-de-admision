@@ -1,9 +1,9 @@
 import { game, type Sprite } from '../engine.js';
 import { DENY_BONUS, REAL_CLUBS, stadiumLine, stadiumName } from '../config.js';
-import { BAN_FROM_DAY, CLUBS, dayInfo, formatHudDate, ruleShort, ruleText, tabTitle, TABS, type DayInfo } from '../days.js';
+import { ASK_FROM_DAY, BAN_FROM_DAY, CLUBS, dayInfo, formatHudDate, ruleShort, ruleText, tabTitle, TABS, type DayInfo, type RuleKey } from '../days.js';
 import { fitSize, radioTerrace, t, terraceLine, tl, type TerraceKind } from '../i18n.js';
 import { MUSIC_LEVEL, playBoothMusic, endBoothMusic, setMusicLevel } from '../sounds.js';
-import { answer, makeFan, type DocKind, type Fan } from '../fans.js';
+import { askFor, answer, makeFan, type DocKind, type Fan } from '../fans.js';
 import { commitShown } from '../fanVariety.js';
 import { paintQueue, paintView, BOOK_SIZE, BUBBLE_SIZE, QUEUE_BUBBLE_SIZE, DOC_SIZE, FIELDS, FAN_SIZE, STAMP_SPOT, type DocLook, type StampKind, TAB_H, TAB_W, layoutRules, paintBook, paintBubble,
     paintDoc, paintFan, paintSlip, wrap, type Rect } from '../papers.js';
@@ -58,6 +58,12 @@ export type Shift = {
     bookTab: number; tut: number; held: Held | null; started: boolean;
 };
 
+const RULE_PAPER: Record<RuleKey, DocKind> = {
+    'basic-docs': 'ticket', 'ticket-date': 'ticket', gates: 'ticket', 'ticket-crest': 'ticket', sections: 'ticket', flares: 'ticket',
+    'id-expiry': 'id', names: 'id', photo: 'id', 'rival-ban': 'id', 'city-ban': 'id',
+    member: 'member', vax: 'vax', 'guest-list': 'vip', 'press-list': 'press',
+};
+
 /** The shift in progress, for the debug controls and inspection; null away from the booth. */
 export let shift: Shift | null = null;
 /** What the debug controls ask of the booth. Set while the booth is up. */
@@ -73,6 +79,8 @@ export const booth = {
     docSheet: (_page: number): number => 0,   // debug: this fan's papers at twice the size on a dark sheet, three to a page
     queueShout: (_kind?: TerraceKind): void => {},
     stamp: (_which: 'approve' | 'deny'): void => {},
+    ask: (_kind: DocKind): string => '',
+    ruleAt: (_key: string): { x: number; y: number } | null => null,
     lastBubble: null as { text: string; lines: string[]; size: number; fits: boolean; where: 'fan' | 'queue' } | null,
 };
 
@@ -375,6 +383,26 @@ export const Play = {
         const flagWink = (): void => { perks.wink(); tag(t('shop.wink.tag'), '#ffd34d'); setPrompt(t('shop.wink')); hintLeft = 4.5; game.sound.play('select'); };
 
         // ---------------------------------------------------------------- fans
+        /** A paper of the fan at the window drops onto its tray place. */
+        const dropDoc = (kind: DocKind, x: number, delay: number): Doc => {
+            const sp = game.spawn({ id: `doc-${kind}`, texture: `paper-${kind}`, x, y: TRAY_Y - 30, layer: 'world', z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
+            game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay, ease: 'easeOutQuad' });
+            return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0, slot: x };
+        };
+        const trayMark = (): Mark => ({ key: 'desk', at: () => ({ ...TRAY }) });
+        const canAsk = (): boolean => day.n >= ASK_FROM_DAY && s.tut < 0 && !!s.fan && s.phase === 'inspect' && !s.stamp;
+        const askPaper = (kind: DocKind, rule: Mark | null): string => {
+            const fan = s.fan;
+            if (!fan || !canAsk()) return 'cannot ask';
+            const handed = s.docs.some(d => d.kind === kind);
+            const line = askFor(fan, kind, handed);
+            s.selected = null;
+            if (s.pairLeft < 1e8) { s.pair = rule ? [rule, trayMark()] : [trayMark()]; s.pairLeft = MARK_SECONDS; pairCaught = false; }
+            game.sound.play('question');
+            say(line);
+            return handed ? 'given' : 'none';
+        };
+        booth.ask = kind => askPaper(kind, null);
         const arrive = (type?: FanType | null, flawed?: boolean, kind?: string): void => {
             if (s.tut === 0) { type = 'home'; flawed = false; }
             if (s.tut === 4) { type = 'home'; flawed = true; kind = 'name'; }
@@ -402,9 +430,7 @@ export const Play = {
             const places = game.rng.shuffle(TRAY_SLOTS.slice(0, fan.bribe ? 4 : 5)).slice(0, order.length).sort((a, b) => a - b);
             s.docs = order.map((kind, i) => {
                 const x = places[i] ?? TRAY_SLOTS[i];
-                const sp = game.spawn({ id: `doc-${kind}`, texture: `paper-${kind}`, x, y: TRAY_Y - 30, layer: 'world', z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
-                game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay: 0.35 + i * 0.08, ease: 'easeOutQuad' });
-                return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0, slot: x };
+                return dropDoc(kind, x, 0.35 + i * 0.08);
             });
             // the photo of Leo Mattioli (upgrades.ts): a flawed fan may lose his nerve and confess, a capo muchacho may wink at it
             if (s.tut < 0) {
@@ -612,6 +638,15 @@ export const Play = {
             if (rr) pick(ruleMark(rr.key));
         };
 
+        booth.ruleAt = key => {
+            const i = TABS.findIndex(tb => (tb.rules as string[]).includes(key));
+            if (i < 0 || i >= tabs.length) return null;
+            if (!s.bookOpen) toggleBook();
+            gotoTab(i);
+            const r = ruleMark(`rule:${key}`)?.at();
+            return r ? { x: Math.round(r.x + r.w / 2), y: Math.round(r.y + r.h / 2) } : null;
+        };
+
         // ---------------------------------------------------------------- the rush and the gate
         const startRush = (): void => {
             if (s.rush || s.phase === 'closed') return;
@@ -806,6 +841,11 @@ export const Play = {
             if (noteIcon && Math.abs(x - noteIcon.x) < 48 && Math.abs(y - noteIcon.y) < 32) return { kind: 'tap', sx: x, sy: y, moved: false, tap: reopenNote };
             if (s.fan && s.phase === 'inspect' && inside(fanMark().at(), x, y)) return { kind: 'tap', sx: x, sy: y, moved: false, tap: () => pick(fanMark()) };
             if (inside(TRAY, x, y) && s.stamp) return { kind: 'tap', sx: x, sy: y, moved: false, tap: slideBack };
+            if (inside(TRAY, x, y) && canAsk()) {
+                const sel = s.selected;
+                if (sel?.key.startsWith('rule:')) return { kind: 'tap', sx: x, sy: y, moved: false, tap: () => { askPaper(RULE_PAPER[sel.key.slice(5) as keyof typeof RULE_PAPER], sel); } };
+                return { kind: 'tap', sx: x, sy: y, moved: false, tap: () => hint(t('hint.ask')) };
+            }
             return null;
         };
 

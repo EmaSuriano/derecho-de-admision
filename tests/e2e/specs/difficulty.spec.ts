@@ -68,3 +68,25 @@ test.describe('hiding the tells', () => {
     expect(s3.today).toMatchObject({ correct: 2, wrong: 1 });
   });
 });
+
+test.describe('asking for a paper', () => {
+  test('from day 5, a rule then the empty tray asks for a paper already handed over', async ({ game }) => {
+    await game.startDay('boca', 5);
+    await game.fanAtWindow('home', 'valid');
+    const at = (await game.cheat('rule-at basic-docs')).split(',').map(Number);
+    expect(at).toHaveLength(2);
+    await game.tap(at[0], at[1]);
+    expect((await game.shift()).selected).toBe('rule:basic-docs');
+    await game.tap(160, 612);
+    await game.advance(0.4);
+    expect(await game.cheat('last-bubble')).toMatch(/Ya te lo di|Está ahí nomás/);
+    expect((await game.shift()).selected).toBeNull();
+  });
+
+  test('a paper the fan does not have gets the same “no me corresponde” response', async ({ game }) => {
+    await game.startDay('boca', 5);
+    await game.fanAtWindow('home', 'no-ticket');
+    expect(await game.cheat('ask-paper ticket')).toBe('ask ticket: none');
+    expect(await game.cheat('last-bubble')).toMatch(/No me corresponde/i);
+  });
+});

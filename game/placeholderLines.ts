@@ -45,6 +45,28 @@ export const PLACEHOLDER_LISTS = {
             '¿Siempre es tan lento esto? Tomá, tomá, que se me va el pulso.',
         ],
     ],
+    'ask.none': [
+        [
+            'That one doesn\'t apply to me.',
+            'I don\'t need that one, do I?',
+            'That\'s not for me, boss.',
+        ],
+        [
+            'Eso no me corresponde.',
+            'Ese no me corresponde, ¿no?',
+            'No me corresponde, jefe.',
+        ],
+    ],
+    'ask.given': [
+        [
+            'I already gave it to you.',
+            'It\'s right there in front of you, boss.',
+        ],
+        [
+            'Ya te lo di.',
+            'Está ahí nomás, jefe.',
+        ],
+    ],
 } as const satisfies Record<string, readonly [readonly string[], readonly string[]]>;
 
 /** Placeholder single lines (spread into `T` in i18n.ts). */
@@ -57,4 +79,6 @@ export const PLACEHOLDER_T = {
     'hint.noticefirst': ['No ticket: put the papers on the desk, then the notice from the printer', 'Sin entrada: poné los papeles en el escritorio y después la constancia de la impresora'],
     'hint.noticestamped': ['The notice is already stamped. Slide the papers back', 'La constancia ya está sellada. Devolvé los papeles'],
     'hint.noticestampfirst': ['No ticket: stamp the notice before sliding the papers back', 'Sin entrada: sellá la constancia antes de devolver los papeles'],
+    'brief.ask': ['Missing a paper? Tap the rule in the book, then the empty tray, to ask for it.', '¿Falta un papel? Tocá su regla en el libro y después la bandeja vacía para pedirlo.'],
+    'hint.ask': ['To ask for a paper: tap its rule in the book, then the empty tray', 'Para pedir un papel: tocá su regla en el libro y después la bandeja vacía'],
 } as const satisfies Record<string, readonly [string, string]>;
