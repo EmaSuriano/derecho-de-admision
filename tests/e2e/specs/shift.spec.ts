@@ -84,7 +84,7 @@ test.describe('a shift at the booth', () => {
   test('a stamp cannot land until the paper is on the desk, and a fan cannot leave unstamped', async ({ game }) => {
     await game.fanAtWindow('home', 'valid');
     // tap the tray without stamping: nothing is judged
-    await game.tap(340, 612);   // the pass tray (desk E)
+    await game.tapTray();   // an empty place on the pass tray (desk E)
     await game.advance(1);
     let s = await game.state();
     expect(s.shift!.stamp).toBeNull();
