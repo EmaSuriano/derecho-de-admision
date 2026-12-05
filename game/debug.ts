@@ -6,7 +6,7 @@ import { playBoothMusic } from './sounds.js';
 import { briefOpen, confirmBrief } from './dayBrief.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
-import { auditFanGenders, auditFanParts, auditFanVariety, auditGreetings, auditPapers, fansLog, lateControl, type DocKind } from './fans.js';
+import { auditFanGenders, auditFanParts, auditFanVariety, auditGreetings, fansLog } from './fans.js';
 import { varietyStats } from './fanVariety.js';
 import { addCapoDebug } from './capoDebug.js';
 import { addUpgradesDebug } from './upgradesDebug.js';
@@ -86,19 +86,6 @@ export function addDebugControls(): void
         booth.stamp(which);
         return `stamp ${which}`;
     } });
-    game.cheats.add({ name: 'late-paper', does: 'The next fan hands this paper a few seconds late (none: no late paper), whatever the day\'s rate', args: 'kind: ticket, member, vax, vip, press or none', run: k => {
-        lateControl.next = (['ticket', 'member', 'vax', 'vip', 'press', 'none'].includes(k ?? '') ? k : 'ticket') as DocKind | 'none';
-        return `next late paper ${lateControl.next}`;
-    } });
-    game.cheats.add({ name: 'ask-paper', does: 'Ask the fan at the window for a paper (from day 5), as a rule then the empty tray would', args: 'kind: ticket, member, vax, vip, press or id', run: k => {
-        const kind = (['ticket', 'member', 'vax', 'vip', 'press', 'id'].includes(k ?? '') ? k : 'ticket') as DocKind;
-        return `ask ${kind}: ${booth.ask(kind)}`;
-    } });
-    game.cheats.add({ name: 'rule-at', does: 'Open the rulebook at a rule\'s tab and say where its line is on screen (x,y)', args: 'rule key: basic-docs, member, vax...', run: k => {
-        const at = booth.ruleAt(k ?? 'basic-docs');
-        return at ? `${at.x},${at.y}` : 'none';
-    } });
-    game.cheats.add({ name: 'audit-papers', does: 'Make n fans a day for eight days: who carries the member and vax papers, exemptions, late papers', args: 'fans per day (default 300)', run: n => auditPapers(Number(n) || 300) });
     game.cheats.add({ name: 'last-bubble', does: 'The last speech bubble painted (text, wrap, whether it fits)', run: () => {
         const b = booth.lastBubble;
         return b ? `${b.where}|${b.fits ? 'fits' : 'OVERFLOW'}|${b.size}px|${b.lines.length}l|${b.text}` : 'none';
@@ -152,9 +139,7 @@ export function addDebugControls(): void
         chantOrder: run.chantOrder,
         shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,
             started: shift.started, briefing: briefOpen(),
-            fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, sex: shift.fan.sex, head: shift.fan.face.head, hairdo: shift.fan.face.hairdo, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs, hello: shift.fan.hello,
-                late: shift.fan.late, docList: shift.fan.docs.join(','), exempt: shift.fan.exempt.join(','), section: shift.fan.papers.ticket.section, birth: shift.fan.papers.id.birth } : null,
-            lateLeft: Math.round(shift.lateLeft * 10) / 10,
+            fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, sex: shift.fan.sex, head: shift.fan.face.head, hairdo: shift.fan.face.hairdo, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs, hello: shift.fan.hello } : null,
             docs: shift.docs.map(d => ({ kind: d.kind, onDesk: d.onDesk, x: Math.round(d.sprite.x), y: Math.round(d.sprite.y) })),
             bookOpen: shift.bookOpen, tutorialStep: shift.tut, selected: shift.selected?.key ?? null } : null,
     }));

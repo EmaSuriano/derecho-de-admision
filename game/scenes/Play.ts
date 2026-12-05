@@ -1,9 +1,9 @@
 import { game, type Sprite } from '../engine.js';
 import { DENY_BONUS, REAL_CLUBS, stadiumLine, stadiumName } from '../config.js';
-import { ASK_FROM_DAY, BAN_FROM_DAY, CLUBS, dayInfo, formatHudDate, ruleShort, ruleText, tabTitle, TABS, type DayInfo } from '../days.js';
+import { BAN_FROM_DAY, CLUBS, dayInfo, formatHudDate, ruleShort, ruleText, tabTitle, TABS, type DayInfo } from '../days.js';
 import { fitSize, radioTerrace, t, terraceLine, tl, type TerraceKind } from '../i18n.js';
 import { MUSIC_LEVEL, playBoothMusic, endBoothMusic, setMusicLevel } from '../sounds.js';
-import { RULE_PAPER, answer, askFor, makeFan, type DocKind, type Fan } from '../fans.js';
+import { answer, makeFan, type DocKind, type Fan } from '../fans.js';
 import { commitShown } from '../fanVariety.js';
 import { paintQueue, paintView, BOOK_SIZE, BUBBLE_SIZE, QUEUE_BUBBLE_SIZE, DOC_SIZE, FIELDS, FAN_SIZE, STAMP_SPOT, type DocLook, type StampKind, TAB_H, TAB_W, layoutRules, paintBook, paintBubble,
     paintDoc, paintFan, paintSlip, wrap, type Rect } from '../papers.js';
@@ -36,8 +36,6 @@ const MARK_SECONDS = 2.6;
 const SLIP_SECONDS = 3.4;
 /** The pass tray's five places (x). A fan's papers land in a shuffled order on random places, so the row never shows where a paper is missing; a banknote takes the last place. */
 const TRAY_SLOTS = [180, 280, 380, 480, 580];
-/** A late paper turns up this long after the rest (plus up to a second), unless the player asks for it first. */
-const LATE_SECONDS = 3;
 /** The rejection notice's fixed place on the tray (the same for every fan who gets one). */
 const NOTICE_X = 280;   // clear of the capo note icon (440) and the banknote (556)
 // The debug autopilot: a clerk who is right about this share of fans and takes this long over each one.
@@ -58,7 +56,6 @@ export type Shift = {
     bribe: Sprite | null; bribeTaken: boolean; clock: number; total: number; rush: boolean; closing: boolean; queue: number;
     nextArrive: number; queueTimer: number; selected: Mark | null; pair: Mark[]; pairLeft: number; bookOpen: boolean;
     bookTab: number; tut: number; held: Held | null; started: boolean;
-    lateLeft: number; lateSlot: number;   // the fan's late paper (fans.ts Fan.late): seconds until it turns up (0: none pending), and its tray place
 };
 
 /** The shift in progress, for the debug controls and inspection; null away from the booth. */
@@ -76,8 +73,6 @@ export const booth = {
     docSheet: (_page: number): number => 0,   // debug: this fan's papers at twice the size on a dark sheet, three to a page
     queueShout: (_kind?: TerraceKind): void => {},
     stamp: (_which: 'approve' | 'deny'): void => {},
-    ask: (_kind: DocKind): string => '',
-    ruleAt: (_key: string): { x: number; y: number } | null => null,   // debug: open the book at the rule's tab, and where its line sits on screen   // debug: ask the fan at the window for this paper, as a rule + empty-tray tap would
     lastBubble: null as { text: string; lines: string[]; size: number; fits: boolean; where: 'fan' | 'queue' } | null,
 };
 
@@ -100,7 +95,6 @@ export const Play = {
 
             rush: false, closing: false, queue: 0, nextArrive: 1.6, queueTimer: 0, selected: null, pair: [], pairLeft: 0,
             bookOpen: false, bookTab: run.day - 1, tut: run.day === 1 && run.tutorial ? 0 : -1, held: null, started: false,
-            lateLeft: 0, lateSlot: 0,
         };
         shift = s;
         logShiftStart(day.n);
@@ -346,7 +340,7 @@ export const Play = {
         const printNotice = (now = false): void => {
             const fan = s.fan;
             if (!fan || s.phase !== 'inspect' || stampKind() !== 'notice' || s.docs.some(d => d.kind === 'notice')) return;
-            if (!now && (!s.docs.length || !s.docs.every(d => d.onDesk) || s.lateLeft > 0)) return;   // and no late paper still on its way
+            if (!now && (!s.docs.length || !s.docs.every(d => d.onDesk))) return;
             paintDoc('notice', fan, look());
             const sp = game.spawn({ id: 'doc-notice', texture: 'paper-notice', x: PRINTER_POS.x, y: PRINTER_POS.y, layer: 'world', z: ++zTop, scale: TRAY_SCALE * 0.6, alpha: 0 });
             game.tween.to(sp, { x: NOTICE_X, y: TRAY_Y, scale: TRAY_SCALE, alpha: 1 }, { duration: 0.35, ease: 'easeOutQuad' });
@@ -387,30 +381,6 @@ export const Play = {
             game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay, ease: 'easeOutQuad' });
             return { kind, sprite: sp, onDesk: false, tx: 0, ty: 0, slot: x };
         };
-        /** The late paper turns up: the fan found it (or was asked for it). */
-        const handLate = (line?: string): void => {
-            const fan = s.fan;
-            s.lateLeft = 0;
-            if (!fan?.late || s.docs.some(d => d.kind === fan.late) || (s.phase !== 'inspect' && s.phase !== 'stamping')) return;
-            s.docs.push(dropDoc(fan.late, s.lateSlot, 0.05));
-            game.sound.play('paper');
-            say(line ?? game.rng.pick(tl('late.found')));
-        };
-        const trayMark = (): Mark => ({ key: 'desk', at: () => ({ ...TRAY }) });
-        const canAsk = (): boolean => day.n >= ASK_FROM_DAY && s.tut < 0 && !!s.fan && s.phase === 'inspect' && !s.stamp;
-        /** Ask the fan for a paper: they hand a late one over, say it is already there, or "no me corresponde". */
-        const askPaper = (kind: DocKind, rule: Mark | null): string => {
-            const fan = s.fan;
-            if (!fan || !canAsk()) return 'cannot ask';
-            const handed = s.docs.some(d => d.kind === kind);
-            const { line, gives } = askFor(fan, kind, handed);
-            s.selected = null;
-            if (s.pairLeft < 1e8) { s.pair = rule ? [rule, trayMark()] : [trayMark()]; s.pairLeft = MARK_SECONDS; pairCaught = false; }   // a confession keeps its marks
-            game.sound.play('question');
-            if (gives) handLate(line); else say(line);
-            return gives ? 'handed' : handed ? 'given' : 'none';
-        };
-        booth.ask = kind => askPaper(kind, null);
         const arrive = (type?: FanType | null, flawed?: boolean, kind?: string): void => {
             if (s.tut === 0) { type = 'home'; flawed = false; }
             if (s.tut === 4) { type = 'home'; flawed = true; kind = 'name'; }
@@ -433,16 +403,12 @@ export const Play = {
             fanSprite.visible = true; fanSprite.alpha = 0; fanSprite.x = FAN_POS.x + 160; fanSprite.y = FAN_POS.y + 30;
             game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: 'easeOutBack' });
             for (const kind of fan.docs) paintDoc(kind, fan, look());
-            // shuffled order, random places on the tray (TRAY_SLOTS): a short row looks like any other row. A late paper
-            // keeps its place free until it turns up (handLate).
+            // shuffled order, random places on the tray (TRAY_SLOTS): a short row looks like any other row
             const order = game.rng.shuffle([...fan.docs]);
             const places = game.rng.shuffle(TRAY_SLOTS.slice(0, fan.bribe ? 4 : 5)).slice(0, order.length).sort((a, b) => a - b);
-            s.docs = [];
-            s.lateLeft = 0;
-            order.forEach((kind, i) => {
+            s.docs = order.map((kind, i) => {
                 const x = places[i] ?? TRAY_SLOTS[i];
-                if (kind === fan.late) { s.lateSlot = x; s.lateLeft = LATE_SECONDS + game.rng.between(0, 1); return; }
-                s.docs.push(dropDoc(kind, x, 0.35 + i * 0.08));
+                return dropDoc(kind, x, 0.35 + i * 0.08);
             });
             // the photo of Leo Mattioli (upgrades.ts): a flawed fan may lose his nerve and confess, a capo muchacho may wink at it
             if (s.tut < 0) {
@@ -465,7 +431,6 @@ export const Play = {
         const leave = (): void => {
             const docs = s.docs;
             s.docs = [];
-            s.lateLeft = 0;   // a late paper still in the pocket stays there
             s.phase = 'leaving';
             s.selected = null;
             docs.forEach((d, i) => {
@@ -649,15 +614,6 @@ export const Play = {
             const tb = TABS[s.bookTab];
             const rr = layoutRules(tb.rules.map(k => ({ key: `rule:${k}`, text: ruleText(k, day, run.lists) }))).find(r => inside(r, lx, ly));
             if (rr) pick(ruleMark(rr.key));
-        };
-
-        booth.ruleAt = key => {
-            const i = TABS.findIndex(tb => (tb.rules as string[]).includes(key));
-            if (i < 0 || i >= tabs.length) return null;
-            if (!s.bookOpen) toggleBook();
-            gotoTab(i);
-            const r = ruleMark(`rule:${key}`)?.at();
-            return r ? { x: Math.round(r.x + r.w / 2), y: Math.round(r.y + r.h / 2) } : null;
         };
 
         // ---------------------------------------------------------------- the rush and the gate
@@ -854,12 +810,6 @@ export const Play = {
             if (noteIcon && Math.abs(x - noteIcon.x) < 48 && Math.abs(y - noteIcon.y) < 32) return { kind: 'tap', sx: x, sy: y, moved: false, tap: reopenNote };
             if (s.fan && s.phase === 'inspect' && inside(fanMark().at(), x, y)) return { kind: 'tap', sx: x, sy: y, moved: false, tap: () => pick(fanMark()) };
             if (inside(TRAY, x, y) && s.stamp) return { kind: 'tap', sx: x, sy: y, moved: false, tap: slideBack };
-            // a rule picked in the book, then the empty tray: ask the fan for that rule's paper (from ASK_FROM_DAY)
-            if (inside(TRAY, x, y) && canAsk()) {
-                const sel = s.selected;
-                if (sel?.key.startsWith('rule:')) return { kind: 'tap', sx: x, sy: y, moved: false, tap: () => { askPaper(RULE_PAPER[sel.key.slice(5) as keyof typeof RULE_PAPER], sel); } };
-                return { kind: 'tap', sx: x, sy: y, moved: false, tap: () => hint(t('hint.ask')) };
-            }
             return null;
         };
 
@@ -966,8 +916,6 @@ export const Play = {
                 }
             }
 
-            // a late paper turns up after a few seconds of rummaging
-            if (s.lateLeft > 0 && s.phase === 'inspect') { s.lateLeft -= dt; if (s.lateLeft <= 0) handLate(); }
             if (s.fan && s.phase === 'inspect' && !s.stamp) printNotice();
 
             // the shift clock, the line and the rush
