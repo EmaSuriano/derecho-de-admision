@@ -102,7 +102,7 @@ export class Driver {
   /** The papers of the fan at the window, as sprites on screen (the state summary does not list them). `onDesk` = below the tray. */
   async docs(): Promise<{ kind: string; x: number; y: number; onDesk: boolean }[]> {
     const objs = await this.objects();
-    return objs.filter(o => /^doc-(id|ticket|member|vip|press|vax)-\d+$/.test(o.id) && o.visible !== false)
+    return objs.filter(o => /^doc-(id|ticket|member|vip|press|vax|notice)-\d+$/.test(o.id) && o.visible !== false)
       .map(o => ({ kind: o.id.split('-')[1], x: o.x, y: o.y, onDesk: o.y > 650 }));
   }
   async object(id: string): Promise<Obj | undefined> { return (await this.objects()).find(o => o.id === id); }
@@ -277,10 +277,19 @@ export class Driver {
   /** The real player path for one fan: papers onto the desk, the stamp pad, then slide them back to the tray. */
   async stampByHand(which: 'approve' | 'deny'): Promise<void> {
     for (const d of await this.docs()) if (!d.onDesk) await this.tap(d.x, d.y);   // a tap on a paper on the tray slides it onto the desk
+    // a fan with no ticket: the printer drops the rejection notice once the papers are on the desk; it goes on the desk too
+    await this.advance(0.6);
+    for (const d of await this.docs()) if (!d.onDesk) await this.tap(d.x, d.y);
     // the stamp pads sit at the bottom corners of the desk (game/desk/layout.ts STAMP_POS)
     await this.tap(which === 'approve' ? 110 : 610, 1182);
     await this.until(`${which} stamp lands`, st => st.shift?.stamp === (which === 'approve' ? 'approved' : 'denied'), { within: 5, step: 0.1 });
-    await this.tap(340, 612);   // tap the tray (game/desk/layout.ts TRAY, desk E): the papers slide back and the fan is judged
+    await this.tapTray();   // tap the tray (game/desk/layout.ts TRAY, desk E): the papers slide back and the fan is judged
+  }
+  /** Tap an empty place on the pass tray (papers land on random tray places, so a fixed point may hold a paper). */
+  async tapTray(): Promise<void> {
+    const onTray = (await this.docs()).filter(d => !d.onDesk);
+    const free = [140, 230, 330, 430, 530, 590, 340].find(x => onTray.every(d => Math.abs(d.x - x) > 47)) ?? 140;
+    await this.tap(free, 612);
   }
   /** Finish the fan at the window: wait for the judgement and the fan to leave. */
   async untilFanGone(): Promise<State> {
