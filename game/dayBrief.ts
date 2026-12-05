@@ -3,9 +3,10 @@
 // Escape, P, the gamepad Start button, and the HUD pause button (the dimmer leaves the top bar free).
 // The briefing widgets are hidden while the Pause menu is up so they do not sit on top of it.
 import { game } from './engine.js';
-import { BAN_FROM_DAY, colorsOf, formatDate, ruleText, rulesOnDay, tabTitle, type DayInfo, type DayLists } from './days.js';
+import { ASK_FROM_DAY, FEWER_WARNINGS_FROM, REASON_FROM_DAY, BAN_FROM_DAY, MEMBER_SECTORS_FROM, VAX_AGE_FROM, colorsOf, formatDate, ruleText, rulesOnDay, tabTitle, type DayInfo, type DayLists, type RuleKey } from './days.js';
 import { wrapProp } from './capoNote.js';
 import { t } from './i18n.js';
+import { DOCK_STEPS } from './run.js';
 
 const W_BRIEF = 660, PAD = 22, LINE_H = 22, TITLE_H = 56, BUTTON_H = 68, LIST_CHROME = 28;
 const SIZE = 16;
@@ -75,7 +76,10 @@ export function briefLines(day: DayInfo, lists: DayLists): { kind: 'head' | 'new
 
     const rules = rulesOnDay(day.n);
     const fresh = rules.filter(r => r.isNew);
-    const prior = rules.filter(r => !r.isNew);
+    // a rule that narrows today (conditional papers): its new words under their own head, not with the rules in force
+    const changedKeys: RuleKey[] = day.n === MEMBER_SECTORS_FROM ? ['member'] : day.n === VAX_AGE_FROM ? ['vax'] : [];
+    const changed = rules.filter(r => !r.isNew && changedKeys.includes(r.key));
+    const prior = rules.filter(r => !r.isNew && !changedKeys.includes(r.key));
     if (fresh.length) {
         out.push({ kind: 'head', text: `${t('brief.new')} · ${tabTitle(fresh[0].tab)}` });
         for (const r of fresh) out.push({ kind: 'new', text: ruleText(r.key, day, lists) });
@@ -83,6 +87,14 @@ export function briefLines(day: DayInfo, lists: DayLists): { kind: 'head' | 'new
     // These two are day-data flags, not rulebook tabs: mention them the morning they first apply.
     if (day.n === 3 && day.rush) out.push({ kind: 'new', text: t('brief.rush') });
     if (day.n === 7 && day.faded) out.push({ kind: 'new', text: t('brief.faded') });
+    if (day.n === 3 && day.lateRate > 0) out.push({ kind: 'new', text: t('brief.late') });
+    if (day.n === ASK_FROM_DAY) out.push({ kind: 'new', text: t('brief.ask') });
+    if (day.n === FEWER_WARNINGS_FROM && day.freeWarnings === 1) out.push({ kind: 'new', text: t('brief.warnings', { docks: DOCK_STEPS.join(', ') }) });
+    if (day.n === REASON_FROM_DAY) out.push({ kind: 'new', text: t('brief.reason') });
+    if (changed.length) {
+        out.push({ kind: 'head', text: t('brief.changed') });
+        for (const r of changed) out.push({ kind: 'new', text: ruleText(r.key, day, lists) });
+    }
     if (prior.length) {
         out.push({ kind: 'head', text: t('brief.active') });
         for (const r of prior) out.push({ kind: 'rule', text: ruleText(r.key, day, lists) });

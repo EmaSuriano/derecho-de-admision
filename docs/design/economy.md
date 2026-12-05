@@ -21,7 +21,7 @@ PAY_PER_FAN
 | `DENY_BONUS` | 5 | `game/config.ts` | Extra pay when the denied fan actually has a flaw. No cap per shift |
 | `CONFESS_DENY_BONUS` | 3 | `game/upgrades-data.ts` | Replaces `DENY_BONUS` when Leo Mattioli made the fan confess |
 | `BRIBE_PAY` | 15 | `game/run.ts` | From day 3. Drag the banknote onto the desk to take it. Leaving it in the tray refuses it |
-| `CITATION_DOCK` | 5 | `game/run.ts` | Deducted from today's wages when a citation is docked |
+| `CITATION_DOCK` | 5 | `game/run.ts` | Deducted from today's wages when a citation is docked; from day 5 `citationDock(day, n)` escalates 5, 5, 10, 15 within the day |
 | `START_SAVINGS` | 5 | `game/run.ts` | Opening savings |
 
 Typical papers on a general fan, and so typical extra-doc pay:
@@ -37,7 +37,7 @@ A correct denial adds +5 (or +3 if confessed) on top of that pay, including duri
 
 ### What counts as a correct denial
 
-- **Shipped:** there is no reason picker. Stamping Denied on a flawed fan is the right reason (`game/scenes/Play.ts`, `game/config.ts` comment). Denying a valid fan is a citation and pays nothing. Admitting a flawed fan is a citation (the slip names the real rule). Admitting a fan who just confessed to Leo is a citation with **no warning**.
+- **Days 1-5:** there is no reason picker. Stamping Denied on a flawed fan is the right reason (`game/scenes/Play.ts`, `game/config.ts` comment). **From day 6** (`REASON_FROM_DAY`) a deny names the broken rule from a picker; a wrong reason is a wrong call: no pay, no +5 and a citation (see [rules-and-documents.md](rules-and-documents.md)). Denying a valid fan is a citation and pays nothing. Admitting a flawed fan is a citation (the slip names the real rule). Admitting a fan who just confessed to Leo is a citation with **no warning**.
 - Letting a **muchacho** through is a special case: no admit pay and no citation for the flaw itself, unless the caught roll hits (see [capo.md](capo.md)). Taking Gordo Mario's bribe still adds `BRIBE_PAY`. Denying a muchacho pays the normal correct-denial wages.
 
 `Sin paga` (a club-police consequence) makes the next shift's first 5 admits pay 0.
@@ -48,11 +48,12 @@ A correct denial adds +5 (or +3 if confessed) on top of that pay, including duri
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
-| `FREE_WARNINGS` | 2 | Each day's first citations only warn, unless an Inspection day sets warnings to 0 |
-| `DISMISS_LIMIT` | 5 | Docked citations across the **whole run** before dismissal |
-| `CITATION_DOCK` | 5 | Coins taken from today's wages when a citation is docked |
+| `FREE_WARNINGS` | 2 | Each day's first citations only warn, unless an Inspection day sets warnings to 0. **From day 5 one** (`freeWarningsOn` in `game/days.ts`, `DayInfo.freeWarnings`) |
+| `DISMISS_LIMIT` | 7 | Docked citations across the **whole run** before dismissal (5 before the difficulty ramp; `cheat ramp legacy` brings back 5 and no wipe) |
+| `PERFECT_SHIFT_FANS` | 8 | A **perfect shift** (at least 8 fans, no wrong call and no slip of any kind, warnings included) takes **one strike off** the run total at the night tally, never below 0 (`perfectShiftWipe` in `game/run.ts`) |
+| `CITATION_DOCK` | 5 | Coins taken from today's wages when a citation is docked. From day 5 (`DOCK_ESCALATES_FROM`) the day's docks cost `DOCK_STEPS` 5, 5, 10, 15 in turn (the last repeats), starting over each day |
 
-Vista gorda adds +1 free warning the next day. A caught muchacho, and admitting a confessed fan, skip the day's warnings (`noWarning`). Protección cancels the next citation. Expediente adds +1 docked citation (and counts on the run total) when that card lands at night. The ledger always shows `docked / 5`.
+Vista gorda adds +1 free warning the next day. A caught muchacho, and admitting a confessed fan, skip the day's warnings (`noWarning`). Protección cancels the next citation. Expediente adds +1 docked citation (and counts on the run total) when that card lands at night. The ledger always shows `docked / 7`; after a perfect shift it shows the count already wiped and a green line under it (`night.strikeWiped`). The wipe is checked when the wages are banked, before an Expediente lands that night.
 
 ## Night screen
 

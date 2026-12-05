@@ -14,7 +14,7 @@ import { capo } from '../capo.js';
 import { formatHudDate } from '../days.js';
 import { CUOTA_COST, CUOTAS, cuotaOpen, cuotaStatus, skipsLeft, tripOutcome, warnsLost } from '../trip.js';
 import { HEADLINE_VARIANTS, TAPA_H, TAPA_W, paintTapa, pickHeadline, shareTapa, tapaBlob, tapaShare, type HeadlineId, type Tapa } from '../frontPage.js';
-import { DAYS, DISMISS_LIMIT, EVICT_AFTER, applyNight, costs, denyBonusTotal, net, run, startDay } from '../run.js';
+import { DAYS, EVICT_AFTER, applyNight, costs, denyBonusTotal, dismissLimit, dismissedNow, net, perfectShiftWipe, run, startDay } from '../run.js';
 
 /**
  * The night screen (final-run-design.md v2), top to bottom: the night's front page ("la tapa", frontPage.ts) with
@@ -53,7 +53,8 @@ export const Ledger = {
         if (!today.banked) {
             today.banked = true;
             run.savings += net();
-            run.log.push({ day: run.day, fans: today.fans, correct: today.correct, wrong: today.wrong, correctDenials: today.correctDenials, income: net(), cost: c.rent, strikes: run.docked });
+            perfectShiftWipe();   // a perfect shift takes a strike off before the tally shows it
+            run.log.push({ day: run.day, fans: today.fans, correct: today.correct, wrong: today.wrong, correctDenials: today.correctDenials, income: net(), cost: c.rent, strikes: run.docked, wiped: today.wiped });
             if (run.log.length > 400) run.log.shift();
         }
         // El capo de la barra, after pay: what was due lands, tonight's rolls are made (once a day; see capo.ts)
@@ -64,8 +65,9 @@ export const Ledger = {
         t(tr('ledger.bribes'), 110, y0 + R, 18); t(`+${today.bribes}`, 620, y0 + R, 18, '#2a6a2a', 'right');
         t(tr('ledger.denials', { n: today.correctDenials }), 110, y0 + R * 2, 18); t(`+${denyBonusTotal()}`, 620, y0 + R * 2, 18, '#2a6a2a', 'right');
         t(tr('ledger.citations', { n: today.citations }), 110, y0 + R * 3, 18); t(`-${today.dock}`, 620, y0 + R * 3, 18, '#a02020', 'right');
-        t(tr('ledger.strikes', { max: DISMISS_LIMIT }), 110, y0 + R * 4, 18, run.docked >= DISMISS_LIMIT - 1 ? '#a02020' : ink);
-        t(`${run.docked}/${DISMISS_LIMIT}`, 620, y0 + R * 4, 18, run.docked >= DISMISS_LIMIT - 1 ? '#a02020' : ink, 'right');
+        const max = dismissLimit();
+        t(tr('ledger.strikes', { max }), 110, y0 + R * 4, 18, run.docked >= max - 1 ? '#a02020' : ink);
+        t(`${run.docked}/${max}`, 620, y0 + R * 4, 18, run.docked >= max - 1 ? '#a02020' : ink, 'right');
         t(tr('ledger.handled', { n: today.fans, ok: today.correct }), 110, y0 + R * 5 - 2, 14, '#5a4a38');
         t(tr('ledger.savings'), 110, y0 + R * 6 + 4, 20); const saveText = t(String(run.savings), 620, y0 + R * 6 + 4, 20, ink, 'right');
         let shown = 0;
@@ -145,7 +147,7 @@ export const Ledger = {
         const facts = () => ({
             night: run.day, requested: night?.requested ?? 0, letThrough: night?.letThrough ?? 0, denied: night?.denied ?? 0, caught: night?.caught ?? 0,
             admittedFlawed: today.admittedFlawed ?? 0, fans: today.fans, wrong: today.wrong, citations: today.citations, dock: today.dock,
-            correctDenials: today.correctDenials, bestDenialsBefore: bestBefore, docked: run.docked, dismissAt: DISMISS_LIMIT,
+            correctDenials: today.correctDenials, bestDenialsBefore: bestBefore, docked: run.docked, dismissAt: dismissLimit(),
             cuotasBefore: run.cuotas, payingTonight: paid.cuota,
         });
         const tapaNow = (): Tapa => ({
@@ -197,7 +199,10 @@ export const Ledger = {
         }
         if (night?.stamp) game.spawn({ id: 'capo-stamp', texture: paintClubStamp(night.stamp, tr(`capo.stamp.${night.stamp}` as 'capo.stamp.low')), x: 455, y: L.tally + 84, layer: 'world', z: 2, scale: 0.8 });
         const savedCard = night?.cards.find(c => c.saved);
-        const lineTexts = [...capoLines, ...run.lastNotes].slice(0, 3).map((n, i) => t(n, 110, L.notes + i * 21, fitSize(n, 540, 15, 10), i < capoLines.length ? '#2a3a6a' : '#8a2a1a'));
+        // a perfect shift wiped a strike (perfectShiftWipe at the tally; the strikes row already counts it): a green line after the barra's
+        const wipeLine = today.wiped ? [tr('night.strikeWiped', { n: run.docked, max })] : [];
+        const lineTexts = [...capoLines, ...wipeLine, ...run.lastNotes].slice(0, 3).map((n, i) => t(n, 110, L.notes + i * 21, fitSize(n, 540, 15, 10),
+            i < capoLines.length ? '#2a3a6a' : i < capoLines.length + wipeLine.length ? '#2a6a2a' : '#8a2a1a'));
         // the Estampita del Gauchito Gil cancelled a card: its card flies onto that card's name on the line, a flash, the line greys out, the stamp thuds in (perkProps.ts)
         let saveFx = false;
         if (savedCard && capoLines.length) {
@@ -236,7 +241,7 @@ export const Ledger = {
             gone = true;
             shopBridge.ctx = null;
             run.lastNotes = applyNight(paid);
-            if (run.docked >= DISMISS_LIMIT && !run.infiniteCitations) { run.outcome = 'dismissed'; game.scenes.go('end'); return; }   // an Expediente can be the last strike
+            if (dismissedNow()) { run.outcome = 'dismissed'; game.scenes.go('end'); return; }   // an Expediente can be the last strike
             if (run.rentMissed >= EVICT_AFTER) { run.outcome = 'evicted'; game.scenes.go('end'); return; }
             if (run.day >= DAYS) { run.outcome = tripOutcome(run.cuotas); game.scenes.go('end'); return; }   // Estuve ahí or La vi por la tele
             startDay(run.day + 1);

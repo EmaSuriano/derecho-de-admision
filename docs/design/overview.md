@@ -45,7 +45,7 @@ A run is only kept in memory. Leaving for the main menu loses the run.
 | --- | --- | --- |
 | Estuve ahí | `trip` | You finish the night of day 8 still employed and housed, with all 5 cuotas paid |
 | La vi por la tele | `tv` | You finish the night of day 8 still employed and housed, with fewer than 5 cuotas |
-| Dismissed | `dismissed` | 5 docked citations across the run (`DISMISS_LIMIT` in `game/run.ts`), including an Expediente that is the last strike |
+| Dismissed | `dismissed` | 7 docked citations across the run (`DISMISS_LIMIT` in `game/run.ts`), including an Expediente that is the last strike; a perfect shift wipes one |
 | Evicted | `evicted` | Rent unpaid 3 nights in a row (`EVICT_AFTER`) |
 
 ## What a club changes

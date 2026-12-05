@@ -1,7 +1,7 @@
 // The run: everything that carries from one match day to the next, in one object a debug control can set.
 import { game } from './engine.js';
 import { getChantOrder, pickChantForDay, resetChantOrder, setChantOrder } from './chants.js';
-import { dayInfo, drawFixtures, setHomeClub, type DayLists } from './days.js';
+import { dayInfo, drawFixtures, rampControl, setHomeClub, type DayLists } from './days.js';
 import { DENY_BONUS, REAL_CLUBS, homeNow } from './config.js';
 import { CAPACITY_TIERS, clubData, tierOf } from './clubs.js';
 import { CUOTA_COST, cuotaOpen } from './trip.js';
@@ -14,12 +14,23 @@ import { resetVariety } from './fanVariety.js';
 
 export const DAYS = 8;
 export const START_SAVINGS = 5;
-export const FREE_WARNINGS = 2;        // each day's first citations only warn
-export const DISMISS_LIMIT = 5;        // docked citations across the run before dismissal
+export const FREE_WARNINGS = 2;        // each day's first citations only warn; from day 5 one (days.ts freeWarningsOn, DayInfo.freeWarnings)
+export const DISMISS_LIMIT = 7;        // docked citations across the run before dismissal (5 before the ramp: `cheat ramp legacy`)
+export const LEGACY_DISMISS_LIMIT = 5;
+/** A perfect shift (no mistake, no slip of any kind, at least this many fans) wipes one strike off the run total, never below 0. */
+export const PERFECT_SHIFT_FANS = 8;
+/** The run's dismissal limit: DISMISS_LIMIT, or the old 5 under `cheat ramp legacy`. */
+export const dismissLimit = (): number => rampControl.legacy ? LEGACY_DISMISS_LIMIT : DISMISS_LIMIT;
 export const PAY_PER_FAN = 5;
 export { DENY_BONUS };
 export const RUSH_BONUS = 2;
 export const CITATION_DOCK = 5;
+/** From this day the dock grows within the shift (Papers, Please style): the day's docked citations cost DOCK_STEPS in turn, the last one repeating. */
+export const DOCK_ESCALATES_FROM = 5;
+export const DOCK_STEPS = [5, 5, 10, 15];
+/** What the day's `nth` docked citation (1, 2, ...) costs on day `day`: a flat CITATION_DOCK before DOCK_ESCALATES_FROM. */
+export const citationDock = (day: number, nth: number): number =>
+    (day < DOCK_ESCALATES_FROM || rampControl.legacy) ? CITATION_DOCK : DOCK_STEPS[Math.min(DOCK_STEPS.length, Math.max(1, nth)) - 1];
 export const PAY_PER_EXTRA_DOC = 1;    // tuning option: extra pay per paper beyond the two a fan always shows (off: the designer's flat +5)
 export const BRIBE_PAY = 15;
 export const RENT_COST = 25;
@@ -32,12 +43,13 @@ export type Upgrade = UpgradeId;   // faster-stamp, desk-lamp and the booth shop
 export type FanType = 'home' | 'rival' | 'vip' | 'press' | 'bribe';
 
 export type Today = {
-    pay: number; bribes: number; dock: number; citations: number;
+    pay: number; bribes: number; dock: number; citations: number; docks: number;   // docks: today's docked citations (the escalating dock's count)
     correct: number; wrong: number; correctDenials: number; confessedDenials: number; fans: number; missed: string[]; banked: boolean;   // confessedDenials: the correct denials of fans who confessed to Leo (they pay less)
+    wiped: boolean;           // tonight's perfect shift wiped a strike (perfectShiftWipe, shown on the night screen)
     admittedFlawed: number;   // fans with a flaw the clerk let in by mistake (a forged ticket, a banned fan...): the front page's "one got through"
 };
 
-export type DayLog = { day: number; fans: number; correct: number; wrong: number; correctDenials: number; income: number; cost: number; strikes: number };
+export type DayLog = { day: number; fans: number; correct: number; wrong: number; correctDenials: number; income: number; cost: number; strikes: number; wiped?: boolean };
 
 export type Run = {
     day: number;
@@ -62,11 +74,14 @@ export type Run = {
     nextFlawed: boolean | null; // debug: the next fan is valid (false) or carries a flaw (true); null leaves it to chance
     nextFlawKind: string | null; // debug: plant this flaw kind on the next fan
     autopilot: boolean;         // debug: a ~80%-accurate clerk plays the shift, for tuning
+    autoAccuracy: [number, number];
+    keepJob: boolean;           // debug: five docked strikes do not dismiss (tuning runs measure the money past it); dismissedOn notes the day they would have
+    dismissedOn: number | null;   // debug: the autopilot's accuracy on day 1 and day 8, straight line between (cheat autopilot-accuracy)
     log: DayLog[];              // fans handled and money made per shift, for tuning the economy
     chantOrder: string[];       // this run's shuffled crowd-chant playlist (day N plays chantOrder[N-1])
 };
 
-const newToday = (): Today => ({ pay: 0, bribes: 0, dock: 0, citations: 0, correct: 0, wrong: 0, correctDenials: 0, confessedDenials: 0, fans: 0, missed: [], banked: false, admittedFlawed: 0 });
+const newToday = (): Today => ({ pay: 0, bribes: 0, dock: 0, citations: 0, docks: 0, correct: 0, wrong: 0, correctDenials: 0, confessedDenials: 0, fans: 0, missed: [], banked: false, wiped: false, admittedFlawed: 0 });
 
 const fresh = (): Run => ({
     day: 1,
@@ -91,6 +106,9 @@ const fresh = (): Run => ({
     nextFlawed: null,
     nextFlawKind: null,
     autopilot: false,
+    autoAccuracy: [0.8, 0.8],
+    keepJob: false,
+    dismissedOn: null,
     log: [],
     chantOrder: [],
 });
@@ -111,7 +129,7 @@ export const savedClub = (): string => game.save.read<string>('club', 'boca');
 /** A new run from day one, supporting `club` (the saved or current one when none is given). The debug switches stay as the tester set them. */
 export function resetRun(tutorial: boolean, club?: string): void
 {
-    const keep = { infiniteCitations: run.infiniteCitations, unlimitedTime: run.unlimitedTime, freeNeeds: run.freeNeeds, autopilot: run.autopilot, log: run.log };
+    const keep = { infiniteCitations: run.infiniteCitations, unlimitedTime: run.unlimitedTime, freeNeeds: run.freeNeeds, autopilot: run.autopilot, autoAccuracy: run.autoAccuracy, keepJob: run.keepJob, log: run.log };
     const slug = club ?? run.club ?? homeNow.slug;
     Object.assign(run, fresh(), keep);
     resetChantOrder();   // a new run gets a new shuffled playlist
@@ -153,6 +171,26 @@ export function costs(): Costs
 {
     if (run.freeNeeds) return { rent: 0 };
     return { rent: REAL_CLUBS ? CAPACITY_TIERS[tierOf(clubData(homeNow.slug))].rent : RENT_COST };
+}
+
+/** A perfect shift: at least PERFECT_SHIFT_FANS fans, no wrong call and no slip of any kind (warnings, docks, a caught let-through, a squared one). */
+export const isPerfectShift = (t: Today = run.today): boolean => t.fans >= PERFECT_SHIFT_FANS && t.wrong === 0 && t.missed.length === 0;
+
+/** At the night tally (once a day): a perfect shift takes one strike off the run total, never below 0. Not under `cheat ramp legacy`. */
+export function perfectShiftWipe(): boolean
+{
+    if (rampControl.legacy || run.docked <= 0 || !isPerfectShift()) return false;
+    run.docked--;
+    run.today.wiped = true;
+    return true;
+}
+
+/** Has the run reached dismissal (dismissLimit() docked strikes)? With the keepJob debug switch it only notes the day. */
+export function dismissedNow(): boolean
+{
+    if (run.infiniteCitations || run.docked < dismissLimit()) return false;
+    run.dismissedOn ??= run.day;
+    return !run.keepJob;
 }
 
 /** What the day earned, after citation deductions. */
