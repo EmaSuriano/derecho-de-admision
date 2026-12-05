@@ -1690,9 +1690,9 @@ var KernelHooks = class {
   subs = /* @__PURE__ */ new Map();
   sorted = /* @__PURE__ */ new Map();
   anon = 0;
-  on(hook, fn, order = {}) {
+  on(hook, fn, order2 = {}) {
     const list2 = this.subs.get(hook) ?? [];
-    const sub = { name: order.as ?? `#${++this.anon}`, before: order.before, after: order.after, fn, cancelled: false };
+    const sub = { name: order2.as ?? `#${++this.anon}`, before: order2.before, after: order2.after, fn, cancelled: false };
     list2.push(sub);
     this.subs.set(hook, list2);
     this.sorted.delete(hook);
@@ -5607,8 +5607,8 @@ var Game = class {
         return g.surface;
       },
       frame: {
-        addPass: (name, order, run3) => {
-          g.passes.push({ name, before: order.before, after: order.after, run: run3 });
+        addPass: (name, order2, run3) => {
+          g.passes.push({ name, before: order2.before, after: order2.after, run: run3 });
           g.passOrder = null;
         },
         removePass: (name) => {
@@ -5620,8 +5620,8 @@ var Game = class {
         }
       },
       simulate: {
-        add: (name, order, step) => {
-          g.steps.push({ name, before: order.before, after: order.after, step });
+        add: (name, order2, step) => {
+          g.steps.push({ name, before: order2.before, after: order2.after, step });
           g.stepOrder = null;
         },
         remove: (name) => {
@@ -5788,8 +5788,8 @@ var Game = class {
     return this.packs.map((b) => b.pack.id);
   }
   /** Game code's step, scoped to the scene that registered it: it holds while that scene is suspended. `cancel` removes this step alone. */
-  step(name, fn, order = {}) {
-    const s = { name, before: order.before, after: order.after, step: fn, scope: this.scenes.current || void 0 };
+  step(name, fn, order2 = {}) {
+    const s = { name, before: order2.before, after: order2.after, step: fn, scope: this.scenes.current || void 0 };
     this.steps.push(s);
     this.stepOrder = null;
     let cancelled = false;
@@ -6421,7 +6421,7 @@ function createGame(opts) {
     assets: g.assets,
     after: g.after,
     every: g.every,
-    step: (name, fn, order) => g.step(name, fn, order),
+    step: (name, fn, order2) => g.step(name, fn, order2),
     frame: (name, fn) => g.frame(name, fn),
     start: () => g.start(),
     stop: () => g.stop(),
@@ -21755,23 +21755,23 @@ var RenderPlannerImpl = class {
     this.#dirtyListener?.();
   }
   /** @internal */
-  _updateTextOrder(state, order, orderScope, orderRank) {
+  _updateTextOrder(state, order2, orderScope, orderRank) {
     this.#assertMutable();
     if (state.disposed) throw new Error("text engine text has been disposed");
-    uint323(order, "text order");
+    uint323(order2, "text order");
     uint323(orderScope, "text order scope");
     if (!Number.isFinite(orderRank)) throw new RangeError("text order rank must be finite");
-    if (state.metrics.order === order && state.orderScope === orderScope && Object.is(state.orderRank, orderRank)) {
+    if (state.metrics.order === order2 && state.orderScope === orderScope && Object.is(state.orderRank, orderRank)) {
       return;
     }
     if (!state.dirty && this.#removed.size + this.#pendingParagraphCount + 1 > this.#limits.maxParagraphs * 2) {
       throw new RangeError("pending paragraph mutations exceed limits.maxParagraphs");
     }
     if (!state.dirty) this.#pendingParagraphCount += 1;
-    const lifecycleOrderChanged = state.metrics.order !== order;
+    const lifecycleOrderChanged = state.metrics.order !== order2;
     const scopedOrderChanged = state.orderScope !== orderScope || !Object.is(state.orderRank, orderRank);
     if (lifecycleOrderChanged) {
-      state.metrics = { ...state.metrics, order };
+      state.metrics = { ...state.metrics, order: order2 };
       this.#baseOrderValidationPending = true;
     }
     state.orderScope = orderScope;
@@ -22390,11 +22390,11 @@ var RenderPlannerImpl = class {
     const desiredOrders = /* @__PURE__ */ new Set();
     for (const state of this.#texts) {
       if (state.removed) continue;
-      const order = state.metrics.order;
-      if (desiredOrders.has(order)) {
-        throw new RangeError(`retained text order ${String(order)} is already in use`);
+      const order2 = state.metrics.order;
+      if (desiredOrders.has(order2)) {
+        throw new RangeError(`retained text order ${String(order2)} is already in use`);
       }
-      desiredOrders.add(order);
+      desiredOrders.add(order2);
     }
   }
   #adoptMeasuredBindings(state) {
@@ -22458,8 +22458,8 @@ var RetainedTextImpl = class {
   update(update) {
     this.#planner._updateText(this.#state, update);
   }
-  updateOrder(order, orderScope, orderRank) {
-    this.#planner._updateTextOrder(this.#state, order, orderScope, orderRank);
+  updateOrder(order2, orderScope, orderRank) {
+    this.#planner._updateTextOrder(this.#state, order2, orderScope, orderRank);
   }
   measure() {
     return this.#planner._layoutText(this.#state);
@@ -22744,8 +22744,8 @@ function validateTextScalarOptions(value) {
     throw new RangeError("text rasterPixelRatio must be positive and finite");
   }
 }
-function mergeRetainedTextOptions(previous, order, update) {
-  const merged = { ...previous, order, ...update };
+function mergeRetainedTextOptions(previous, order2, update) {
+  const merged = { ...previous, order: order2, ...update };
   return Object.freeze({
     font: merged.font,
     text: merged.text,
@@ -22775,11 +22775,11 @@ function updateChangesStyle(update, previous, desired) {
 function updateChangesGeometry(update) {
   return Object.hasOwn(update, "transform") || Object.hasOwn(update, "layout") || Object.hasOwn(update, "constraints") || Object.hasOwn(update, "flow") || Object.hasOwn(update, "inlineObjects");
 }
-function forkResolvedTextWithText(previous, text2, order) {
+function forkResolvedTextWithText(previous, text2, order2) {
   return shareResolvedText(
     {
       ...previous,
-      source: Object.freeze({ ...previous.source, text: text2, order }),
+      source: Object.freeze({ ...previous.source, text: text2, order: order2 }),
       text: text2
     },
     previous
@@ -26612,11 +26612,11 @@ var ConfiguredTextController = class {
     acceptTextPropertyInputs(this.#acceptedPropertyInputs, state);
     this.#disposeLeases(previous.leases);
   }
-  updateParagraphOrder(order, scope, rank) {
+  updateParagraphOrder(order2, scope, rank) {
     this.#assertActive();
     this.#services.assertTextCall();
     const orderRank = normalizeParagraphOrderRank(rank);
-    this.#text.updateOrder(order, this.#services.bindParagraphOrderScope(scope), orderRank);
+    this.#text.updateOrder(order2, this.#services.bindParagraphOrderScope(scope), orderRank);
   }
   measure() {
     this.#assertActive();
@@ -37259,7 +37259,7 @@ var Emitter = class _Emitter {
     const c = this.config, L7 = LIFE_KEYS.length, blend2 = deterministicMath.max(0, BLENDS2.indexOf(c.blend ?? "normal")), local = this.space === "local";
     const ox = local ? this.h.prev.x + (this.h.x - this.h.prev.x) * alpha : 0, oy = local ? this.h.prev.y + (this.h.y - this.h.prev.y) * alpha : 0;
     const n = this.n;
-    let order = null;
+    let order2 = null;
     if (this.order !== "index" && n > 1) {
       if (this.sortBuf.length < n) this.sortBuf = new Uint32Array(deterministicMath.max(n, this.sortBuf.length * 2));
       for (let i = 0; i < n; i++) this.sortBuf[i] = i;
@@ -37268,11 +37268,11 @@ var Emitter = class _Emitter {
       if (o === "oldest-front") arr.sort((a, b) => this.age[b] - this.age[a]);
       else if (o === "youngest-front") arr.sort((a, b) => this.age[a] - this.age[b]);
       else arr.sort((a, b) => this.y[a] - this.y[b]);
-      order = arr;
+      order2 = arr;
     }
     const tmp = this.pos, ramp2 = this.color.ramp, dt = this.sys.step;
     for (let q = 0; q < n; q++) {
-      const i = order ? order[q] : q;
+      const i = order2 ? order2[q] : q;
       if (this.delay[i] > 0) continue;
       const life = this.life[i], age = deterministicMath.min(this.age[i] + alpha * dt * this.timeScale, life), t2 = age / life;
       const x = this.px[i] + (this.x[i] - this.px[i]) * alpha + ox, y = this.py[i] + (this.y[i] - this.py[i]) * alpha + oy;
@@ -41531,6 +41531,50 @@ function ruleText(key, day, lists) {
 }
 var ruleShort = (key) => tk(`short.${key}`);
 
+// game/chantOrder.ts
+function fisherYates(items, rand2) {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rand2(i + 1);
+    const t2 = a[i];
+    a[i] = a[j];
+    a[j] = t2;
+  }
+  return a;
+}
+function nextCycle(chants, avoid, shuffle2) {
+  if (chants.length === 0) return [];
+  if (chants.length === 1) return [chants[0]];
+  const cycle = shuffle2([...chants]);
+  if (avoid && cycle[0] === avoid) {
+    const i = cycle.findIndex((c, k) => k > 0 && c !== avoid);
+    if (i > 0) {
+      const t2 = cycle[0];
+      cycle[0] = cycle[i];
+      cycle[i] = t2;
+    }
+  }
+  return cycle;
+}
+function reconcileOrder(order2, chants, shuffle2) {
+  const known = new Set(chants);
+  const kept = order2.filter((f2) => known.has(f2));
+  const have = new Set(kept);
+  const missing = chants.filter((f2) => !have.has(f2));
+  if (missing.length) kept.push(...shuffle2(missing));
+  return kept;
+}
+function chantAtDay(order2, chants, day, shuffle2) {
+  if (chants.length === 0 || day < 1) return { file: null, order: reconcileOrder(order2, chants, shuffle2) };
+  let next = reconcileOrder(order2, chants, shuffle2);
+  while (day > next.length) {
+    const before = next.length;
+    next = next.concat(nextCycle(chants, next.length ? next[next.length - 1] : null, shuffle2));
+    if (next.length === before) break;
+  }
+  return { file: next[day - 1] ?? null, order: next };
+}
+
 // game/chants.ts
 var CROWD_CHANTS = [
   "chant-01.mp3",
@@ -41561,40 +41605,49 @@ function findChant(name) {
   const lower = raw.toLowerCase().replace(/\.(m4a|ogg|mp3)$/i, "");
   return CROWD_CHANTS.find((f2) => chantIdOf(f2).toLowerCase() === lower) ?? null;
 }
-function chooseChant(ids2, previous, forced, pick2) {
-  if (forced && ids2.includes(forced)) return forced;
-  if (ids2.length === 0) return null;
-  if (ids2.length === 1) return ids2[0];
-  const pool = previous && ids2.includes(previous) ? ids2.filter((id2) => id2 !== previous) : [...ids2];
-  return pick2(pool);
-}
-var lastFile = null;
+var shuffleChants = (a) => fisherYates(a, (n) => game.rng.int(0, n - 1));
+var order = [];
 var currentFile = null;
 var forcedFile = null;
+var currentDay = 1;
 var currentChant = () => currentFile;
-function pickChantForDay() {
-  const next = chooseChant(CROWD_CHANTS, lastFile, forcedFile, (a) => game.rng.pick(a));
-  currentFile = next;
-  if (next) lastFile = next;
-  return next;
+var getChantOrder = () => order;
+function setChantOrder(next) {
+  order = [...next];
+}
+function resetChantOrder() {
+  order = [];
+  currentFile = null;
+  currentDay = 1;
+}
+function pickChantForDay(day = currentDay) {
+  currentDay = deterministicMath.max(1, day);
+  if (forcedFile && CROWD_CHANTS.includes(forcedFile)) {
+    currentFile = forcedFile;
+    return forcedFile;
+  }
+  const picked = chantAtDay(order, CROWD_CHANTS, currentDay, shuffleChants);
+  order = picked.order;
+  currentFile = picked.file;
+  return currentFile;
 }
 function setForcedChant(name) {
   if (!CROWD_CHANTS.length) return "no chants listed yet (drop a file in assets/audio/chants/ and add it to CROWD_CHANTS)";
   if (!name || name === "list") {
     const cur = currentFile ? chantIdOf(currentFile) : "none yet";
     const force = forcedFile ? `, forced ${chantIdOf(forcedFile)}` : "";
-    return `chants: ${CROWD_CHANTS.map(chantIdOf).join(", ")} (current ${cur}${force})`;
+    const playlist = order.length ? `; run ${order.map(chantIdOf).join(", ")}` : "";
+    return `chants: ${CROWD_CHANTS.map(chantIdOf).join(", ")} (current ${cur}${force}${playlist})`;
   }
   if (name === "random" || name === "clear") {
     forcedFile = null;
-    const picked = pickChantForDay();
+    const picked = pickChantForDay(currentDay);
     return picked ? `chant ${chantIdOf(picked)}` : "no chants listed";
   }
   const found = findChant(name);
   if (!found) return `unknown chant ${name}; have: ${CROWD_CHANTS.map(chantIdOf).join(", ")}`;
   forcedFile = found;
   currentFile = found;
-  lastFile = found;
   return `chant ${chantIdOf(found)}`;
 }
 
@@ -42628,7 +42681,8 @@ var fresh = () => ({
   nextFlawed: null,
   nextFlawKind: null,
   autopilot: false,
-  log: []
+  log: [],
+  chantOrder: []
 });
 var run = fresh();
 function chooseClub(slug2) {
@@ -42646,6 +42700,7 @@ function resetRun(tutorial, club) {
   const keep = { infiniteCitations: run.infiniteCitations, unlimitedTime: run.unlimitedTime, freeNeeds: run.freeNeeds, autopilot: run.autopilot, log: run.log };
   const slug2 = club ?? run.club ?? homeNow.slug;
   Object.assign(run, fresh(), keep);
+  resetChantOrder();
   resetCapo();
   resetUpgrades();
   chooseClub(slug2);
@@ -42675,7 +42730,9 @@ function startDay(n) {
   run.lists = { guests, press };
   void dayInfo(n);
   capoStartDay(n);
-  pickChantForDay();
+  if (run.chantOrder.length) setChantOrder(run.chantOrder);
+  pickChantForDay(n);
+  run.chantOrder = [...getChantOrder()];
 }
 var has = (u) => run.upgrades.includes(u);
 function familyState(m) {
@@ -46887,6 +46944,7 @@ function addDebugControls() {
     log: run.log.slice(-8),
     outcome: run.outcome,
     tutorial: run.tutorial,
+    chantOrder: run.chantOrder,
     shift: shift3 ? {
       bookTab: shift3.bookTab,
       phase: shift3.phase,
