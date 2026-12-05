@@ -108,4 +108,7 @@ export const PLACEHOLDER_T = {
     'hint.noticefirst': ['No ticket: put the papers on the desk, then the notice from the printer', 'Sin entrada: poné los papeles en el escritorio y después la constancia de la impresora'],
     'hint.noticestamped': ['The notice is already stamped. Slide the papers back', 'La constancia ya está sellada. Devolvé los papeles'],
     'hint.noticestampfirst': ['No ticket: stamp the notice before sliding the papers back', 'Sin entrada: sellá la constancia antes de devolver los papeles'],
+    // Subtler papers (PR 3): the rulebook spells out the edge-valid cases from day 3.
+    'rule.names.accents': ['Accents do not count.', 'Los acentos no cuentan.'],
+    'rule.id-expiry.today': ['Expiring today is fine.', 'Si vence hoy, vale.'],
 } as const satisfies Record<string, readonly [string, string]>;

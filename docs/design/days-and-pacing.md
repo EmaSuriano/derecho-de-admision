@@ -21,6 +21,8 @@ Shift length is before Termo y mate (+10 s per owned tier, max +20 s). Arrival i
 
 **Late papers** (`lateRate` in `dayInfo`): 0, 0, 0.10, 0.15, 0.20, 0.25, 0.30, 0.30 of fans hand one paper about 3 s late. Day 3 only clean fans; from day 7 a flawed fan's late paper is the flawed one. See [rules-and-documents.md](rules-and-documents.md#conditional-papers-late-papers-asking-for-a-paper).
 
+**Edge-valid fans** (`decoyRate`): 0, 0, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35 of clean fans. **Faint date fields** (`faintRate`): 0.25, 0.30, 0.35 of all fans on days 6-8. **Last-fecha tickets**: from day 7. See [rules-and-documents.md](rules-and-documents.md#subtler-flaws-edge-valid-fans-faint-date-fields).
+
 Days 1–2: away fans of today's opponent may enter (away-sector tickets). From day 3 they are barred. Other clubs' fans may still enter on days 3–7.
 
 Faded ink on days 7–8 makes names, dates and crests hard to read. The Desk Lamp prints them in full dark ink again, and makes a faint club badge visible without questioning.

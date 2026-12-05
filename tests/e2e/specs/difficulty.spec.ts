@@ -71,14 +71,15 @@ test.describe('hiding the tells', () => {
 
 test.describe('conditional and late papers, asking for a paper', () => {
   test('member pass only for NORTE/SUR from day 4, vax card only from age 50 from day 6, late papers by day', async ({ game }) => {
-    const out = await game.cheat('audit-papers 300');
+    const out = await game.cheat('audit-papers 800');
     console.log(out);
     expect(out).toMatch(/^papers bad 0 /);
     const day = (n: number) => new RegExp(`d${n} late (\\d+)% \\(flawed (\\d+), on flaw (\\d+)\\) exempt member (\\d+)% vax (\\d+)%`).exec(out)!.slice(1).map(Number);
     const [late1, , , m1, v1] = day(1), [late2] = day(2);
     expect([late1, late2, m1, v1]).toEqual([0, 0, 0, 0]);
     const [late3, flawed3, , m3, v3] = day(3);
-    expect(late3).toBeGreaterThan(4); expect(late3).toBeLessThan(18);
+    // ~10% of the clean fans, and fewer than half the day-3 fans are clean (rival bans, bribes): about 2-8%
+    expect(late3).toBeGreaterThan(1); expect(late3).toBeLessThan(12);
     expect(flawed3, 'day 3 late papers come from clean fans only').toBe(0);
     expect([m3, v3]).toEqual([0, 0]);
     const [, , , m4, v4] = day(4);
@@ -178,5 +179,101 @@ test.describe('conditional and late papers, asking for a paper', () => {
     await game.cheat('late-paper ticket');
     await game.fanAtWindow('home', 'valid');
     expect(await game.cheat('ask-paper ticket')).toBe('ask ticket: cannot ask');
+  });
+});
+
+test.describe('subtler flaws, edge-valid fans, faint date fields', () => {
+  test('decoys stay valid, flaws still break a rule, subtle dates sit 1-3 days off, faint ink is no tell', async ({ game }) => {
+    const out = await game.cheat('audit-flaws 300');
+    console.log(out);
+    expect(out).toMatch(/^flaws bad 0 \|/);
+    const row = (d: number): string => out.split(' | ').find(r => r.startsWith(`d${d} `))!;
+    const num = (r: string, re: RegExp): number => Number(r.match(re)![1]);
+    for (const d of [1, 2]) expect(num(row(d), /decoy (\d+)%/), `no decoys on day ${d}`).toBe(0);
+    expect(num(row(3), /decoy (\d+)%/)).toBeGreaterThan(3);
+    expect(num(row(8), /decoy (\d+)%/)).toBeGreaterThan(24);
+    for (const d of [1, 2, 3, 4, 5]) expect(num(row(d), /faint clean (\d+)%/), `no faint fields on day ${d}`).toBe(0);
+    const fc = num(row(8), /faint clean (\d+)%/), ff = num(row(8), /faint clean \d+% flawed (\d+)%/);
+    expect(fc).toBeGreaterThan(20);
+    expect(Math.abs(fc - ff), 'faint fields as common on clean fans as on flawed ones').toBeLessThan(14);
+    expect(num(row(8), /dates near (\d+)%/), 'most late-game date flaws are 1-3 days off').toBeGreaterThan(60);
+    expect(num(row(8), /last-fecha (\d+)/), 'tickets for the last fecha from day 7').toBeGreaterThan(0);
+    expect(num(row(1), /dates near (\d+)%/), 'day-1 date flaws are plain').toBe(0);
+  });
+
+  test('every edge-valid paper is admitted as correct', async ({ game }) => {
+    await game.startDay('boca', 6);
+    // each kind needs a fan it fits (a member pass for renewal-today, a vaccination card for vax-cutoff): a few tries each
+    const kinds = ['expiry-today', 'renewal-today', 'new-gate', 'vax-cutoff', 'age-cutoff'];
+    for (const k of kinds) {
+      let met = false;
+      for (let i = 0; i < 10 && !met; i++) {
+        await game.cheat('late-paper none');
+        await game.cheat(`decoy ${k}`);
+        await game.fanAtWindow('home', 'valid');
+        met = ((await game.state()).shift!.fan as any).decoy === k;
+        await game.stampByHand('approve');
+        await game.untilFanGone();
+      }
+      expect(met, `met a fan for the ${k} decoy`).toBe(true);
+    }
+    // an accented name on the DNI only: the same person
+    let accent = false;
+    for (let i = 0; i < 14 && !accent; i++) {
+      await game.cheat('late-paper none');
+      await game.cheat('decoy accent');
+      await game.fanAtWindow('home', 'valid');
+      const fan = (await game.state()).shift!.fan as any;
+      if (fan.decoy === 'accent') {
+        accent = true;
+        const papers = JSON.parse(fan.papers);
+        expect(papers.id.name).not.toBe(papers.ticket.name);
+        expect(papers.id.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')).toBe(papers.ticket.name);
+      }
+      await game.stampByHand('approve');
+      await game.untilFanGone();
+    }
+    expect(accent, 'met a fan with an accentable name in 14 tries').toBe(true);
+    const s = await game.state();
+    expect(s.today.wrong, 'no edge-valid fan counted as a wrong admit').toBe(0);
+  });
+
+  test('a faint date field reads once the player picks it', async ({ game }) => {
+    await game.startDay('boca', 6);
+    await game.cheat('late-paper none');
+    await game.cheat('faint ticket:date');
+    await game.fanAtWindow('home', 'valid');
+    let fan = (await game.state()).shift!.fan as any;
+    expect(fan.faint).toBe('ticket:date');
+    expect(fan.squinted).toBe(false);
+    for (const d of await game.docs()) if (!d.onDesk) await game.tap(d.x, d.y);
+    await game.advance(0.6);
+    const at = (await game.cheat('field-at ticket:date')).split(',').map(Number);
+    expect(at.length).toBe(2);
+    await game.tap(at[0], at[1]);
+    fan = (await game.state()).shift!.fan as any;
+    expect(fan.squinted, 'picking the faint field makes it read').toBe(true);
+  });
+
+  test('subtle forms: a closed gate next to an open one, the nearest-coloured crest, a one-letter name slip', async ({ game }) => {
+    await game.startDay('boca', 7);   // gates B, D open: A and C are both next to an open one
+    for (const kind of ['gate', 'ticket-crest', 'name']) {
+      await game.cheat('late-paper none');
+      await game.cheat('subtle on');
+      await game.fanAtWindow('home', kind);
+      const fan = (await game.state()).shift!.fan as any;
+      const p = JSON.parse(fan.papers);
+      if (kind === 'gate') expect(['A', 'C']).toContain(p.ticket.gate);
+      if (kind === 'ticket-crest') expect(p.ticket.crest).not.toBe('home');
+      if (kind === 'name') {
+        const names = [p.ticket.name, p.member?.name, p.vax?.name].filter((n: string) => n !== p.id.name);
+        expect(names.length).toBe(1);
+        const a = names[0] as string, b = p.id.name as string;
+        expect(Math.abs(a.length - b.length)).toBeLessThanOrEqual(1);
+      }
+      await game.stampByHand('deny');
+      await game.untilFanGone();
+    }
+    expect((await game.state()).today.wrong).toBe(0);
   });
 });

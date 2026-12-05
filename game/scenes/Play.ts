@@ -77,6 +77,7 @@ export const booth = {
     queueShout: (_kind?: TerraceKind): void => {},
     stamp: (_which: 'approve' | 'deny'): void => {},
     ask: (_kind: DocKind): string => '',
+    fieldAt: (_key: string): { x: number; y: number } | null => null,   // debug: where a paper field (e.g. 'ticket:date') sits on screen, if that paper is out
     ruleAt: (_key: string): { x: number; y: number } | null => null,   // debug: open the book at the rule's tab, and where its line sits on screen   // debug: ask the fan at the window for this paper, as a rule + empty-tray tap would
     lastBubble: null as { text: string; lines: string[]; size: number; fits: boolean; where: 'fan' | 'queue' } | null,
 };
@@ -611,6 +612,8 @@ export const Play = {
         const pick = (m: Mark | null): void => {
             if (!m || !s.fan || s.phase !== 'inspect') return;
             if (s.selected?.key === m.key) { s.selected = null; return; }
+            // picking a faint date field makes the clerk squint at it: it reads from now on
+            if (s.fan.faint === m.key && !s.fan.squinted) { s.fan.squinted = true; repaintDocs(); }
             if (!s.selected) { s.selected = m; game.sound.play('select'); return; }
             const a = s.selected;
             s.selected = null;
@@ -651,6 +654,10 @@ export const Play = {
             if (rr) pick(ruleMark(rr.key));
         };
 
+        booth.fieldAt = key => {
+            const r = markOf(key)?.at();
+            return r ? { x: Math.round(r.x + r.w / 2), y: Math.round(r.y + r.h / 2) } : null;
+        };
         booth.ruleAt = key => {
             const i = TABS.findIndex(tb => (tb.rules as string[]).includes(key));
             if (i < 0 || i >= tabs.length) return null;

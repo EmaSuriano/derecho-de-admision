@@ -22,6 +22,29 @@
 
 There is **no deny-reason picker**. Stamping **Denied** on a fan who has a real flaw is a correct denial. Questioning two fields can catch a flaw (and reveal a hidden badge); it does not choose a reject reason. See [tuning-notes.md](../tuning-notes.md).
 
+## Subtler flaws, edge-valid fans, faint date fields
+
+*Difficulty ramp, Ema's decisions of 5 Dec 2026. Code: `FLAWS`, `DECOYS`, `faintFor`, `paperBreaks`, `auditFlaws` in `game/fans.ts`; `DECOY_RATE`, `FAINT_RATE` in `game/days.ts`; `faintness` in `game/papers.ts`.*
+
+- **Subtler flaws.** When a flaw rolls subtle (`day.subtle`):
+  - **Dates** are 1-3 days off: an ID that expired yesterday (or 2-3 days ago), a ticket a day or three off, a membership renewal or a vaccination dose 1-3 days past the line. From **day 7** (`LAST_FECHA_FROM`), half the subtle ticket dates are the **last fecha's** (today minus `DAY_GAP`, 4 days).
+  - **Name**: one letter off in the first name or the surname, or two letters swapped (`subtleName`). It always stays a name of the same sex.
+  - **Gate**: a closed gate whose letter sits next to an open one (B when A and C are open).
+  - **Ticket crest**: the club whose two colours are nearest the home club's. **Member crest**: the club nearest the holder's own.
+  - **Photo**: the same face with another hairdo, as before. Photos don't draw glasses, so there is no glasses-only variant.
+  - Plain (not subtle) forms are unchanged.
+- **Edge-valid fans (decoys).** `decoyRate` of clean fans (by day: 0, 0, .10, .15, .20, .25, .30, .35) carry one paper right on the line, and they are **valid**:
+  - `expiry-today`: the DNI expires today.
+  - `accent`: the DNI spells the name with accents (NICOLÁS GÓMEZ against NICOLAS GOMEZ).
+  - `renewal-today`: the membership renews today.
+  - `new-gate`: a gate that opened today and was shut the day before.
+  - `vax-cutoff` (day 4+): the dose is exactly today minus 365 days.
+  - `age-cutoff` (day 6+): the fan turns 50 today and carries the card, or turns 50 tomorrow and needs none.
+  - From day 3 the rulebook spells out the two that aren't on the line by wording alone: `rule.names.accents` and `rule.id-expiry.today`. A blind deny now loses coins.
+- **Faint date fields.** From **day 6**, `faintRate` of fans (.25, .30, .35 on days 6-8) have one date field printed faint (`Fan.faint`). It's the same share for clean and flawed fans, so faint ink is no tell. It reads at 16% opacity, or 50% under the Desk Lamp. Picking the field (the first tap of a question) makes the clerk squint, and it reads fully from then on (`Fan.squinted`). This sits on top of the day 7-8 faded ink.
+- **One flaw per fan** stays. The two-flaw fans of the proposal (10-15% on days 7-8) are not built: Pope's point is that extra errors make the game easier.
+- Check with `cheat audit-flaws`: decoys never break a check, checked flaws always do, subtle date shares, faint shares. Debug: `decoy <kind>`, `faint <field|none>`, `subtle on|off`, `field-at <field>`.
+
 ## Document types
 
 Every fan always has a DNI. General fans also show a match ticket. VIP and press show their own pass instead of a ticket. Later days add a membership pass and a vaccination card, each asked only of some fans from days 4 and 6 (see above).
@@ -68,8 +91,8 @@ Day 8's `flares` rule is El Turco's derby job (see [capo.md](capo.md)).
 | --- | --- | --- |
 | `basic-docs` | 1 | Every fan shows a DNI and a match ticket. VIP and press show their own pass instead of a ticket. |
 | `ticket-date` | 1 | Tickets must be for today's match (`{date}`). |
-| `id-expiry` | 1 | ID cards must not be expired. |
-| `names` | 1 | The name must match on every paper. |
+| `id-expiry` | 1 | ID cards must not be expired. From day 3: an ID that expires today is still valid (`rule.id-expiry.today`). |
+| `names` | 1 | The name must match on every paper. From day 3: accents don't count (`rule.names.accents`). |
 | `photo` | 1 | The ID photo must match the fan's face. |
 | `gates` | 2 | Gates open today: `{gates}`. Other gates are closed. |
 | `ticket-crest` | 2 | Every ticket carries the home crest. A ticket with another club's crest is forged. |
@@ -88,19 +111,19 @@ Each maker is in the `FLAWS` table in `game/fans.ts`, except rival flaws (`rival
 
 | Flaw kind | From | Breaks rule | What is wrong | Citation short (`short.*`) |
 | --- | --- | --- | --- | --- |
-| `expired-id` | 1 | `id-expiry` | DNI expiry is before today | Expired ID card |
-| `ticket-date` | 1 | `ticket-date` | Ticket date is not today | Ticket not for today |
-| `name` | 1 | `names` | Name on one non-ID paper does not match the DNI (a misspelling when subtle, otherwise another full name of the same sex) | Names did not match |
+| `expired-id` | 1 | `id-expiry` | DNI expiry is before today (subtle: 1-3 days) | Expired ID card |
+| `ticket-date` | 1 | `ticket-date` | Ticket date is not today (subtle: 1-3 days off; from day 7 also the last fecha's) | Ticket not for today |
+| `name` | 1 | `names` | Name on one non-ID paper does not match the DNI (when subtle: one letter off in the first name or surname, or two letters swapped; otherwise another full name of the same sex) | Names did not match |
 | `photo` | 1 | `photo` | ID photo is another face of the same sex | Photo did not match |
 | `no-ticket` | 1 | `basic-docs` | The ticket is missing (not used on bribe fans) | Missing a required paper |
-| `gate` | 2 | `gates` | Ticket gate is one of today's closed gates | Gate closed today |
-| `ticket-crest` | 2 | `ticket-crest` | Ticket crest is another club's, not the home crest | Forged ticket crest |
+| `gate` | 2 | `gates` | Ticket gate is one of today's closed gates (subtle: next to an open one) | Gate closed today |
+| `ticket-crest` | 2 | `ticket-crest` | Ticket crest is another club's, not the home crest (subtle: the nearest-coloured club) | Forged ticket crest |
 | `rival` | 3 | `rival-ban` | Visible away fan of today's opponent (jersey, badge) | Barred away fan |
 | `rival-hidden` | 3 | `rival-ban` | Same, but the fan wears a home jersey and the ID badge is faint (Desk Lamp or questioning reveals it). On a **shared-ground derby**, the ticket is also marked as a home-sector ticket, so only the ticket's club line and the faint badge give them away | Barred away fan |
-| `member-old` | 3 | `member` | Membership renewal is before today | Membership not valid |
-| `member-crest` | 3 | `member` | Pass crest is not the holder's club | Membership not valid |
+| `member-old` | 3 | `member` | Membership renewal is before today (subtle: 1-3 days) | Membership not valid |
+| `member-crest` | 3 | `member` | Pass crest is not the holder's club (subtle: the nearest-coloured club) | Membership not valid |
 | `no-member` | 3 | `member` | The membership pass is missing | Membership not valid |
-| `vax-old` | 4 | `vax` | Dose date is before today minus 365 days | Vaccination not valid |
+| `vax-old` | 4 | `vax` | Dose date is before today minus 365 days (subtle: 1-3 days) | Vaccination not valid |
 | `no-vax` | 4 | `vax` | The vaccination card is missing | Vaccination not valid |
 | `unlisted` | 5 | `guest-list` | VIP name is not on today's guest list (same sex) | VIP not on guest list |
 | `press-outlet` | 6 | `press-list` | Outlet is not on today's accredited list | Press credential not valid |
