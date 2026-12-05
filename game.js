@@ -42637,6 +42637,98 @@ function logNight2(r) {
   console.log(`[capo] pending: ${r.pending.map((p) => `${p.id}@${p.due}`).join(", ") || "none"}; next day: ${JSON.stringify(capo.next)}`);
 }
 
+// game/fanVariety.ts
+var MAX_SEX_STREAK = 3;
+var RECENT = 12;
+var variety = {
+  legacy: false,
+  // true = the old independent picks (the audit's "before")
+  seen: [],
+  // the last RECENT fans at the window, newest last
+  faces: /* @__PURE__ */ new Set(),
+  // every full face shown this run
+  names: /* @__PURE__ */ new Set(),
+  // every full name shown this run
+  codes: /* @__PURE__ */ new Set(),
+  // ticket codes and membership numbers handed out this run
+  bags: /* @__PURE__ */ new Map(),
+  log: []
+  // every fan shown this run, in order (fans-dump, the e2e spec)
+};
+function resetVariety() {
+  variety.seen = [];
+  variety.log = [];
+  variety.faces.clear();
+  variety.names.clear();
+  variety.codes.clear();
+  variety.bags.clear();
+}
+function bagDraw(key, pool, avoid = /* @__PURE__ */ new Set()) {
+  if (variety.legacy) return game.rng.pick(pool);
+  let bag = variety.bags.get(key);
+  if (!bag || !bag.length) {
+    bag = game.rng.shuffle([...pool]);
+    variety.bags.set(key, bag);
+  }
+  let i = bag.findIndex((x) => !avoid.has(x));
+  if (i < 0) {
+    const fresh2 = pool.filter((x) => !avoid.has(x));
+    if (fresh2.length) return game.rng.pick(fresh2);
+    i = 0;
+  }
+  return bag.splice(i, 1)[0];
+}
+var recent = (n, sex) => variety.seen.filter((s) => !sex || s.sex === sex).slice(-n);
+function nextSex() {
+  if (variety.legacy) return game.rng.chance(0.5) ? "F" : "M";
+  const last = variety.seen.slice(-MAX_SEX_STREAK);
+  if (last.length === MAX_SEX_STREAK && last.every((s) => s.sex === last[0].sex)) return last[0].sex === "F" ? "M" : "F";
+  const ten = variety.seen.slice(-10);
+  const lean = ten.filter((s) => s.sex === "M").length - ten.filter((s) => s.sex === "F").length;
+  const pF = deterministicMath.max(0.3, deterministicMath.min(0.7, 0.5 + lean * 0.05));
+  return game.rng.chance(pF) ? "F" : "M";
+}
+function uniqueCode(make) {
+  let c = make();
+  for (let i = 0; i < 20 && !variety.legacy && variety.codes.has(c); i++) c = make();
+  variety.codes.add(c);
+  return c;
+}
+function commitShown(f2) {
+  const [first = "", ...rest] = f2.name.split(" ");
+  const faceKey = faceKeyOf(f2.face);
+  variety.faces.add(faceKey);
+  variety.names.add(f2.name);
+  const seen = { sex: f2.sex, head: f2.face.head ?? "", hairdo: f2.face.hairdo ?? "", faceKey, name: f2.name, first, last: rest.join(" ") };
+  variety.seen.push(seen);
+  variety.log.push({ ...seen, type: f2.type ?? "home" });
+  if (variety.seen.length > RECENT) variety.seen.shift();
+}
+var faceKeyOf = (f2) => `${f2.head}|${f2.hairdo}|${f2.hair}|${f2.glasses ? 1 : 0}`;
+function varietyStats(log3) {
+  const faces = /* @__PURE__ */ new Set(), names = /* @__PURE__ */ new Set();
+  const st = { fans: log3.length, dupFace: 0, dupName: 0, b2bHead: 0, headIn5: 0, b2bFirst: 0, b2bLast: 0, maxSexStreak: 0, sexStreaksOver3: 0, women: 0 };
+  let streak = 0;
+  log3.forEach((f2, i) => {
+    const prev = log3[i - 1];
+    if (faces.has(f2.faceKey)) st.dupFace++;
+    faces.add(f2.faceKey);
+    if (f2.type !== "vip") {
+      if (names.has(f2.name)) st.dupName++;
+      names.add(f2.name);
+    }
+    if (prev && prev.sex === f2.sex && prev.head === f2.head) st.b2bHead++;
+    if (log3.slice(deterministicMath.max(0, i - 4), i).some((p) => p.sex === f2.sex && p.head === f2.head)) st.headIn5++;
+    if (prev && f2.type !== "vip" && prev.type !== "vip" && prev.first === f2.first) st.b2bFirst++;
+    if (prev && f2.type !== "vip" && prev.type !== "vip" && prev.last === f2.last) st.b2bLast++;
+    streak = prev && prev.sex === f2.sex ? streak + 1 : 1;
+    if (streak > MAX_SEX_STREAK && f2.type !== "vip") st.sexStreaksOver3++;
+    st.maxSexStreak = deterministicMath.max(st.maxSexStreak, streak);
+    if (f2.sex === "F") st.women++;
+  });
+  return st;
+}
+
 // game/run.ts
 var DAYS = 8;
 var START_SAVINGS = 5;
@@ -42703,6 +42795,7 @@ function resetRun(tutorial, club) {
   resetChantOrder();
   resetCapo();
   resetUpgrades();
+  resetVariety();
   chooseClub(slug2);
   run.fixtures = [...drawFixtures((a) => game.rng.shuffle([...a]))];
   run.tutorial = tutorial;
@@ -42863,6 +42956,43 @@ var pickOther = (pool, id2) => {
   return pick(options.length ? options : pool);
 };
 var fullName = (sex) => `${pick(sex === "F" ? FIRST_F : FIRST_M)} ${pick(LAST)}`;
+function freshName(sex) {
+  const firsts = sex === "F" ? FIRST_F : FIRST_M;
+  const avoidFirst = new Set(recent(4, sex).map((s) => s.first));
+  const avoidLast = new Set(recent(6).map((s) => s.last));
+  let name = "";
+  for (let i = 0; i < 12; i++) {
+    name = `${bagDraw(`first-${sex}`, firsts, avoidFirst)} ${bagDraw("last", LAST, avoidLast)}`;
+    if (variety.legacy || !variety.names.has(name)) break;
+  }
+  return name;
+}
+function freshFace(sex, vip = false) {
+  if (variety.legacy) return randomFace(sex);
+  const heads = facesFor(sex), hairs = hairsFor(sex);
+  const avoidHead = new Set(recent(deterministicMath.min(3, heads.length - 1), sex).map((s) => s.head));
+  const avoidHair = new Set(recent(deterministicMath.min(2, hairs.length - 1), sex).map((s) => s.hairdo));
+  let face = randomFace(sex);
+  for (let i = 0; i < 12; i++) {
+    const headId = bagDraw(`head-${sex}`, heads.map((h) => h.id), avoidHead);
+    const hairId = bagDraw(`hair-${sex}`, hairs.map((h) => h.id), avoidHair);
+    const head = heads.find((h) => h.id === headId), hairdo = hairs.find((h) => h.id === hairId);
+    face = {
+      sex,
+      head: head.id,
+      hairdo: hairdo.id,
+      skin: head.skinIdx,
+      style: hairdo.styleIdx,
+      hair: rng2().int(0, HAIRS.length - 1),
+      mustache: head.facialHair,
+      glasses: vip || rng2().chance(0.2)
+    };
+    if (!variety.faces.has(faceKeyOf(face))) break;
+  }
+  for (let k = 0; k < HAIRS.length * 2 && variety.faces.has(faceKeyOf(face)); k++)
+    face = { ...face, hair: (face.hair + 1) % HAIRS.length, glasses: !vip && k % HAIRS.length === HAIRS.length - 1 ? !face.glasses : face.glasses };
+  return face;
+}
 var randomFace = (sex = "M") => {
   const head = pick(facesFor(sex)), hairdo = pick(hairsFor(sex));
   return {
@@ -43019,10 +43149,10 @@ function makeFan(day, type, flawed, flawKind) {
     name = pick(guests);
     sex = sexOfName(name) ?? "M";
   } else {
-    sex = rng2().chance(0.5) ? "F" : "M";
-    name = fullName(sex);
+    sex = nextSex();
+    name = freshName(sex);
   }
-  const face = randomFace(sex);
+  const face = freshFace(sex, kind === "vip");
   if (kind === "vip") face.glasses = true;
   const okCities = CITIES.filter((c) => n < 7 || c !== "CORDOBA");
   const papers = {
@@ -43036,8 +43166,8 @@ function makeFan(day, type, flawed, flawKind) {
       photo: { ...face },
       faint: false
     },
-    ticket: { name, date: day.today, gate: pick(day.gates), section: pick(day.sections), code: code(), crest: "home", club, away: kind === "rival" },
-    member: { name, number: `CEL-${rng2().int(1e4, 99999)}`, renewal: day.today + rng2().int(20, 400), crest: club },
+    ticket: { name, date: day.today, gate: pick(day.gates), section: pick(day.sections), code: uniqueCode(code), crest: "home", club, away: kind === "rival" },
+    member: { name, number: uniqueCode(() => `CEL-${rng2().int(1e4, 99999)}`), renewal: day.today + rng2().int(20, 400), crest: club },
     // the club this pass belongs to (home, or an away fan's own club)
     vip: { name, tier: pick(TIERS), host: "J. Riquelme" },
     press: { name, outlet: pick(run.lists.press.length ? run.lists.press : OUTLETS), date: day.today, photo: { ...face } },
@@ -43150,6 +43280,23 @@ function auditFanParts(count = 2e4) {
   const head = `${count} randomFace rolls (${women} women, ${men} men) + subtle/stranger photos + ${fans} photo-flaw fans`;
   return bad.length ? `${bad.length} violations: ${bad.slice(0, 8).join(" | ")} (${head})` : `${head}, 0 violations`;
 }
+function auditFanVariety(runs = 20, perDay = 20, legacy = false) {
+  const keep = { seen: variety.seen, log: variety.log, faces: new Set(variety.faces), names: new Set(variety.names), codes: new Set(variety.codes), bags: new Map(variety.bags), legacy: variety.legacy };
+  const total = {};
+  let worst = 0;
+  variety.legacy = legacy;
+  for (let r = 0; r < runs; r++) {
+    resetVariety();
+    for (let d = 1; d <= 8; d++) for (let i = 0; i < perDay; i++) commitShown(makeFan(dayInfo(d)));
+    const st = varietyStats(variety.log);
+    for (const [k, v] of Object.entries(st)) total[k] = (total[k] ?? 0) + v;
+    worst = deterministicMath.max(worst, st.maxSexStreak);
+  }
+  Object.assign(variety, keep);
+  const avg = (k) => (total[k] / runs).toFixed(1);
+  return `${legacy ? "legacy" : "smart"} ${runs} runs x ${8 * perDay} fans, per run: dupFace ${avg("dupFace")}, dupName ${avg("dupName")}, b2bHead ${avg("b2bHead")}, headIn5 ${avg("headIn5")}, b2bFirst ${avg("b2bFirst")}, b2bLast ${avg("b2bLast")}, sexStreaksOver3 ${avg("sexStreaksOver3")}, maxSexStreak ${worst}, women ${(100 * total.women / total.fans).toFixed(0)}%`;
+}
+var fansLog = () => variety.log;
 
 // game/kits.ts
 var rgb4 = (hex4) => [
@@ -45530,6 +45677,7 @@ var Play = {
       run.nextFlawKind = null;
       const planted = s.tut < 0 && (capo.forceNext || !type && !run.nextFan && wantFlawed === void 0 && wantKind === void 0) ? capoFan(day) : null;
       const fan = planted ?? makeFan(day, type ?? run.nextFan, wantFlawed, wantKind);
+      commitShown(fan);
       capo.today.arrivals++;
       run.nextFan = null;
       pairCaught = false;
@@ -46879,6 +47027,8 @@ function addDebugControls() {
   } });
   game.cheats.add({ name: "audit-names", does: "Generate n fans and report name, face and DNI sex mismatches", args: "n (default 200)", run: (n) => auditFanGenders(Number(n) || 200) });
   game.cheats.add({ name: "audit-parts", does: "Roll n faces and report women with bald or facial-hair parts, plus photo-mismatch checks", args: "n (default 20000)", run: (n) => auditFanParts(Number(n) || 2e4) });
+  game.cheats.add({ name: "fans-audit", does: "Simulate whole runs of fans and report repeated faces, names and same-sex streaks (smart random vs the old picks)", args: "runs (default 20), fans per day (default 20), legacy", run: (runs, perDay, mode) => auditFanVariety(Number(runs) || 20, Number(perDay) || 20, mode === "legacy") });
+  game.cheats.add({ name: "fans-dump", does: "The fans shown at the window this run and their repeat stats (JSON)", run: () => JSON.stringify({ stats: varietyStats(fansLog()), fans: fansLog() }) });
   game.cheats.add({ name: "kickoff-rush", does: "Start the Kickoff Rush now", run: () => {
     toPlay();
     booth.rush();
