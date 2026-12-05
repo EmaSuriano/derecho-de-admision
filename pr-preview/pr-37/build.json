@@ -1,6 +1,6 @@
 {
   "name": "Derecho de Admisión",
-  "sourceIdentity": "ed00c61cff385b88c68782e11dcaa1636e2104f344a539f32668148ffc688b17",
+  "sourceIdentity": "3206535465d9e780e2022ccadc852c249a48de7c6c66bbdc4c6c3d0e3aae12bc",
   "sources": {
     "game/art.ts": "4c3b4790f4c1c09bce4a0e572e22244930f41bedc9bee71e164f2c6a12806f50",
     "game/artsrc.ts": "ac48e0afb21136dae49db7ab151cd1673a81bbd9a87b456cb608c9dd3b647a06",
@@ -63,7 +63,7 @@
     "game/node_modules/@phaser-ae/world-side/dist/index.js": "4d2fd7990987741ce81448523fff235fa502f66072eb6166f727ab1e38676375",
     "game/papers.ts": "2594768b052ce53f9b9c7077f7eecf0add2a0af7eab33a56176e41b127a4266e",
     "game/perkProps.ts": "3dec66a98e646c2804df890ecbd2c4e1b0c3016074094793203e4ee815879189",
-    "game/placeholderLines.ts": "38ea7e214a113edff3e980c1b01ea81f8765797881e079c81490dc2303340d82",
+    "game/placeholderLines.ts": "07eced455793000024c67d159dc2d672be0248a0050e765210c5719b884b0961",
     "game/run.ts": "e9362af15dc6c5d0754316aae15e85440b06a65e462466842ed5130bea1d9d77",
     "game/saveMigration.ts": "6134c4bc020eed53e220d6ab7257f677f689235169f89fb3852d76529ba530fc",
     "game/scenes/End.ts": "c5a6880fb01517da67e7880616b8eceeab413d2e5d66a33c264b94fef2a94a8a",
@@ -378,7 +378,7 @@
     "assets/audio/thud.m4a": "ea73bb30b9e03bce07746705141563a306ca41c3bc05f16d1cf6c222e9606087",
     "assets/audio/tick.m4a": "68099b263ad138eae46dc89b5957f16e454207ef9c75b752ba0eeac4ad4f2279",
     "assets/audio/whistle.m4a": "394638797a1e4a916e342887b88136b121776438180b943ed7f4aafe4992bfd7",
-    "game.js": "42ce8bea2e25a14dbcebfb100401dfde7cab1e97d97eb9423b3fde750962f2bb",
+    "game.js": "86a9bbe40e1df44697c93ae83d9450fbc5404d81d0a383606b4422dc9b5d5833",
     "index.html": "de2f55c7d7415a0e80820ce75f4e51d586f5caa46c3ea65bf269e9eb4a9074fa",
     "text-shaper.wasm": "67cf5be0116894e5b38038ddbd4fc9b0bf979317b3ecdbd0ece2d67edc960f7d"
   },

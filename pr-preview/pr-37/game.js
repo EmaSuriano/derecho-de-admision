@@ -41034,39 +41034,39 @@ var PLACEHOLDER_LISTS = {
   // Neutral: an ordinary hello that says nothing about the papers.
   "greet.neutral": [
     [
-      "Afternoon. Here you go.",
-      "Hi, boss. My papers.",
-      "Here, all yours.",
-      "Evening. What a queue, eh?",
+      "Afternoon, boss. Here you go.",
+      "Hi. I won't keep you.",
+      "Evening. Hell of a queue, eh?",
       "There you go, chief.",
-      "Hello. Is it moving today?"
+      "Hey. You can already hear them inside from here.",
+      "Hello. Is this moving today, or are we here till half-time?"
     ],
     [
-      "Buenas. Ac\xE1 ten\xE9s.",
-      "Hola, jefe. Mis papeles.",
-      "Tom\xE1, todo tuyo.",
+      "Buenas, jefe. Ac\xE1 ten\xE9s.",
+      "Hola. Tom\xE1, no te voy a entretener.",
       "Buenas. Qu\xE9 fila, \xBFeh?",
       "Ah\xED ten\xE9s, maestro.",
-      "Hola. \xBFHoy avanza esto?"
+      "Che, buenas. Se escucha de ac\xE1 adentro.",
+      "Hola. \xBFHoy se mueve esto o nos quedamos hasta el segundo tiempo?"
     ]
   ],
   // Nervous: fidgety, in a hurry or uneasy, but never about one paper or one flaw (clean fans say these too).
   "greet.nervous": [
     [
-      "Uh... hi. Here. Is this all of it?",
-      "Sorry, sorry, my hands are shaking. Cold out.",
-      "Quick, please, they are already singing inside.",
-      "Hi... I always get nervous at these booths.",
-      "Here. Er... take your time. Or don't.",
-      "Is it always this slow? Here, here."
+      "Uh... hi. Sorry, I'm a bit wound up.",
+      "Sorry, sorry, my hands are shaking. Freezing out here.",
+      "Quick, please, they're already singing inside.",
+      "Hi... I always get like this at these booths.",
+      "Here. Er... take your time. Or don't. I don't know.",
+      "Is it always this slow? Here, here, my heart's going."
     ],
     [
-      "Eh... hola. Tom\xE1. \xBFEst\xE1 todo?",
-      "Perd\xF3n, perd\xF3n, me tiemblan las manos. Hace fr\xEDo.",
+      "Eh... buenas. Disculp\xE1, estoy un toque nervioso.",
+      "Perd\xF3n, perd\xF3n, me tiemblan las manos. Hace un fr\xEDo de locos.",
       "R\xE1pido, porfa, que adentro ya est\xE1n cantando.",
       "Hola... siempre me pongo nervioso en estas boleter\xEDas.",
-      "Tom\xE1. Eh... tomate tu tiempo. O no.",
-      "\xBFSiempre es tan lento esto? Tom\xE1, tom\xE1."
+      "Tom\xE1. Eh... tomate tu tiempo. O no, no s\xE9.",
+      "\xBFSiempre es tan lento esto? Tom\xE1, tom\xE1, que se me va el pulso."
     ]
   ]
 };
