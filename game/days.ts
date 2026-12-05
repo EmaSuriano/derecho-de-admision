@@ -146,6 +146,8 @@ export const MEMBER_SECTIONS = ['NORTE', 'SUR'];
 /** From this day the vaccination card is asked only of fans aged VAX_AGE or more (read the DNI birth date). */
 export const VAX_AGE_FROM = 6;
 export const VAX_AGE = 50;
+/** From this day a deny needs a reason: the rule the fan broke, picked from today's rules (Ema, 5 Dec 2026). */
+export const REASON_FROM_DAY = 6;
 /** From this day the player can ask a fan for a paper: a rule in the book, then the empty pass tray. */
 export const ASK_FROM_DAY = 5;
 /** The day's late-paper rate: none on days 1-2, then a little more each day (docs/design/rules-and-documents.md). */

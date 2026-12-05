@@ -1,6 +1,6 @@
 import { game, type Sprite } from '../engine.js';
 import { DENY_BONUS, REAL_CLUBS, stadiumLine, stadiumName } from '../config.js';
-import { ASK_FROM_DAY, BAN_FROM_DAY, CLUBS, dayInfo, formatHudDate, ruleShort, ruleText, tabTitle, TABS, type DayInfo } from '../days.js';
+import { ASK_FROM_DAY, BAN_FROM_DAY, CLUBS, REASON_FROM_DAY, dayInfo, formatHudDate, ruleShort, rulesOnDay, ruleText, tabTitle, TABS, type DayInfo, type RuleKey } from '../days.js';
 import { fitSize, radioTerrace, t, terraceLine, tl, type TerraceKind } from '../i18n.js';
 import { MUSIC_LEVEL, playBoothMusic, endBoothMusic, setMusicLevel } from '../sounds.js';
 import { RULE_PAPER, answer, askFor, makeFan, type DocKind, type Fan } from '../fans.js';
@@ -11,7 +11,7 @@ import { BRIBE_PAY, CITATION_DOCK, DISMISS_LIMIT, FREE_WARNINGS, PAY_PER_EXTRA_D
 import { cursorEnter, padStart, padTab, readCursor } from '../desk/cursor.js';
 import { capo, capoFan, capoLine, capoWarnings, denyMuchacho, isSoplo, letThrough, lineFaster, makeTurco, muchachoOf, unpaidAdmit, upcoming, useProtection } from '../capo.js';
 import { paintNoteIcon, queueTell } from '../capoArt.js';
-import { noteOpen, showNotes, type NoteSpec } from '../capoNote.js';
+import { closeTopNote, noteOpen, showChoice, showNotes, type NoteSpec } from '../capoNote.js';
 import { briefOpen, closeBrief, confirmBrief, refreshBrief, setBriefVisible, showDayBrief } from '../dayBrief.js';
 import { CONFESS_DENY_BONUS } from '../upgrades-data.js';
 import { spawnPerks, type Perks } from '../perkProps.js';
@@ -58,6 +58,7 @@ export type Shift = {
     bribe: Sprite | null; bribeTaken: boolean; clock: number; total: number; rush: boolean; closing: boolean; queue: number;
     nextArrive: number; queueTimer: number; selected: Mark | null; pair: Mark[]; pairLeft: number; bookOpen: boolean;
     bookTab: number; tut: number; held: Held | null; started: boolean;
+    reason: RuleKey | null;   // the deny reason picked (from day 6), printed on the rejection notice
     lateLeft: number; lateSlot: number;   // the fan's late paper (fans.ts Fan.late): seconds until it turns up (0: none pending), and its tray place
 };
 
@@ -78,7 +79,8 @@ export const booth = {
     stamp: (_which: 'approve' | 'deny'): void => {},
     ask: (_kind: DocKind): string => '',
     fieldAt: (_key: string): { x: number; y: number } | null => null,   // debug: where a paper field (e.g. 'ticket:date') sits on screen, if that paper is out
-    ruleAt: (_key: string): { x: number; y: number } | null => null,   // debug: open the book at the rule's tab, and where its line sits on screen   // debug: ask the fan at the window for this paper, as a rule + empty-tray tap would
+    ruleAt: (_key: string): { x: number; y: number } | null => null,
+    reason: (_key: string): string => '',   // debug: pick the deny reason (a rule key, or auto: the fan's real one) and close the picker   // debug: open the book at the rule's tab, and where its line sits on screen   // debug: ask the fan at the window for this paper, as a rule + empty-tray tap would
     lastBubble: null as { text: string; lines: string[]; size: number; fits: boolean; where: 'fan' | 'queue' } | null,
 };
 
@@ -101,7 +103,7 @@ export const Play = {
 
             rush: false, closing: false, queue: 0, nextArrive: 1.6, queueTimer: 0, selected: null, pair: [], pairLeft: 0,
             bookOpen: false, bookTab: run.day - 1, tut: run.day === 1 && run.tutorial ? 0 : -1, held: null, started: false,
-            lateLeft: 0, lateSlot: 0,
+            reason: null, lateLeft: 0, lateSlot: 0,
         };
         shift = s;
         logShiftStart(day.n);
@@ -290,7 +292,8 @@ export const Play = {
         const stampKind = (): StampKind => (s.fan?.docs.includes('ticket') ? 'ticket' : 'notice');
         const stampDoc = (): Doc | undefined => s.docs.find(d => d.kind === stampKind());
         const look = (): DocLook =>
-            ({ faded: day.faded, lamp: has('desk-lamp'), stamp: s.stamp, stampOn: stampKind(), revealed: s.fan?.revealed ?? false, today: day.today });
+            ({ faded: day.faded, lamp: has('desk-lamp'), stamp: s.stamp, stampOn: stampKind(), revealed: s.fan?.revealed ?? false, today: day.today,
+                reason: s.stamp === 'denied' && s.reason ? ruleShort(s.reason) : null });
         const repaintDocs = (): void => { if (s.fan) for (const d of s.docs) paintDoc(d.kind, s.fan, look()); };
         const fieldMark = (d: Doc, key: string): Mark | null => {
             const fl = FIELDS[d.kind].find(f => f.key === key);
@@ -428,7 +431,7 @@ export const Play = {
             pairCaught = false;
             clearTag();
             thinkLeft = -1;
-            s.fan = fan; s.stamp = null; s.bribeTaken = false; s.selected = null; s.pair = [];
+            s.fan = fan; s.stamp = null; s.reason = null; s.bribeTaken = false; s.selected = null; s.pair = [];
             s.queue = Math.max(0, s.queue - 1);
             paintFan(fan);
             fanSprite.visible = true; fanSprite.alpha = 0; fanSprite.x = FAN_POS.x + 160; fanSprite.y = FAN_POS.y + 30;
@@ -551,13 +554,20 @@ export const Play = {
                 capoReaction = { line: capoLine(`muchacho.${muchacho.id}.denied`), tone: 'caught' };
             }
             const right = (s.stamp === 'approved') === (fan.flaw === null);
+            // from day 6 a deny of a flawed fan must name the rule they broke: a wrong reason is a mistake, with no pay and no +5
+            if (right && s.stamp === 'denied' && fan.flaw && needReason() && s.reason !== fan.flaw.rule) {
+                run.today.wrong++;
+                citation(t('slip.wrongReason', { rule: ruleShort(fan.flaw.rule), picked: s.reason ? ruleShort(s.reason) : '-' }));
+                refreshHud();
+                return;
+            }
             if (right) {
                 const unpaid = s.stamp === 'approved' && unpaidAdmit();   // Sin paga: the shift's first admits pay nothing
                 const pay = unpaid ? 0 : PAY_PER_FAN + PAY_PER_EXTRA_DOC * Math.max(0, fan.docs.length - 2) + (s.rush ? RUSH_BONUS : 0);
                 run.today.pay += pay; run.today.correct++;
                 game.sound.play('coin'); game.sound.play('correct');
                 floatText(`+${pay}`, 70, 120, '#ffd34d');
-                // No reason-picker: denying a fan who actually has a flaw is the right reason.
+                // Days 1-5 have no reason picker: denying a fan who actually has a flaw is the right reason (from day 6 it is checked above).
                 if (s.stamp === 'denied' && fan.flaw) {
                     run.today.correctDenials++;
                     const owed = hasConfessed(fan);   // Leo gets the credit: a confessed denial pays CONFESS_DENY_BONUS instead
@@ -598,13 +608,35 @@ export const Play = {
                     game.tween.to(sp, { x: home.x, y: home.y }, { duration: dur, ease: 'easeOutQuad' });
                     s.phase = 'inspect';
                     checkTutorial();
+                    if (which === 'deny' && needReason()) { pickReason(); return; }   // from day 6 a deny names its reason; Faster Stamp waits for it
                     if (has('faster-stamp') && s.tut < 0) game.after(0.3, () => { if (s.phase === 'inspect' && s.stamp) leave(); });
                 } });
             } });
         };
+        // ---------------------------------------------------------------- the deny reason (from day 6)
+        const needReason = (): boolean => day.n >= REASON_FROM_DAY && s.tut < 0;
+        /** The reason picker: today's rules by their short names. The pick prints on the rejection notice; Faster Stamp slides back after it. */
+        const pickReason = (): void => {
+            if (noteOpen() || !s.fan) return;
+            showChoice({ title: t('reason.title'), options: rulesOnDay(day.n).map(r => ({ text: ruleShort(r.key), onPick: () => {
+                if (!s.fan || s.stamp !== 'denied') return;
+                s.reason = r.key;
+                repaintDocs();
+                if (has('faster-stamp') && s.tut < 0) game.after(0.3, () => { if (s.phase === 'inspect' && s.stamp && s.reason) leave(); });
+            } })) });
+        };
+        booth.reason = key => {
+            if (!s.fan || s.stamp !== 'denied') return 'no deny';
+            const want = key === 'auto' ? (s.fan.flaw?.rule ?? 'basic-docs') : key as RuleKey;
+            if (!rulesOnDay(day.n).some(r => r.key === want)) return `not today: ${want}`;
+            while (noteOpen() && closeTopNote()) { /* close the picker */ }
+            s.reason = want; repaintDocs();
+            return `reason ${want}`;
+        };
         const slideBack = (): void => {
             if (s.phase !== 'inspect') return;
             if (!s.stamp) { hint(t(stampKind() === 'ticket' ? 'hint.ticketstampfirst' : 'hint.noticestampfirst')); return; }
+            if (s.stamp === 'denied' && needReason() && !s.reason) { pickReason(); return; }
             leave();
         };
 
@@ -967,6 +999,8 @@ export const Play = {
                         thinkLeft = -1;
                         const right = game.rng.chance(AUTO_ACCURACY);
                         s.stamp = (s.fan.flaw === null) === right ? 'approved' : 'denied';
+                        // from day 6: a right call names the right rule; a wrong deny of a clean fan names any rule
+                        if (s.stamp === 'denied' && needReason()) s.reason = s.fan.flaw?.rule ?? game.rng.pick(rulesOnDay(day.n)).key;
                         repaintDocs();
                         leave();
                     }

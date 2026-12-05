@@ -277,3 +277,48 @@ test.describe('subtler flaws, edge-valid fans, faint date fields', () => {
     expect((await game.state()).today.wrong).toBe(0);
   });
 });
+
+test.describe('the deny reason, from day 6', () => {
+  /** Stamp DENIED by hand and wait for the reason picker. */
+  async function denyToPicker(game: any): Promise<void> {
+    for (const d of await game.docs()) if (!d.onDesk) await game.tap(d.x, d.y);
+    await game.advance(0.6);
+    for (const d of await game.docs()) if (!d.onDesk) await game.tap(d.x, d.y);
+    await game.tap(610, 1182);
+    await game.until('deny stamp lands', (st: any) => st.shift?.stamp === 'denied', { within: 5, step: 0.1 });
+    await game.advance(0.3);
+  }
+
+  test('the right reason pays the deny bonus and prints on the rejection notice', async ({ game }) => {
+    await game.startDay('boca', 6);
+    await game.cheat('late-paper none');
+    await game.fanAtWindow('home', 'no-ticket');
+    await denyToPicker(game);
+    await game.click('Faltaba un papel obligatorio');   // the picker's button for basic-docs (es-AR)
+    expect((await game.shift() as any).reason).toBe('basic-docs');
+    await game.tapTray();
+    const s = await game.untilFanGone();
+    expect(s.today).toMatchObject({ correct: 1, wrong: 0, correctDenials: 1, citations: 0 });
+  });
+
+  test('a wrong reason is a mistake: a citation (a warning first) and no pay or bonus', async ({ game }) => {
+    await game.startDay('boca', 6);
+    await game.cheat('late-paper none');
+    await game.fanAtWindow('home', 'expired-id');
+    await denyToPicker(game);
+    await game.click('La foto no coincide');
+    await game.tapTray();
+    const s = await game.untilFanGone();
+    expect(s.today).toMatchObject({ correct: 0, wrong: 1, correctDenials: 0, citations: 1, pay: 0 });
+  });
+
+  test('before day 6 a deny needs no reason', async ({ game }) => {
+    await game.startDay('boca', 5);
+    await game.cheat('late-paper none');
+    await game.fanAtWindow('home', 'expired-id');
+    await game.stampByHand('deny');
+    const s = await game.untilFanGone();
+    expect(s.today).toMatchObject({ correct: 1, wrong: 0, correctDenials: 1 });
+    expect(((await game.state()).shift as any).reason ?? null).toBeNull();
+  });
+});

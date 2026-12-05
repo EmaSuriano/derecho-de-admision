@@ -16,7 +16,7 @@ type Place = 'sunny' | 'dusk' | 'rain';
 
 export const DOC_SIZE: Record<DocKind, { w: number; h: number }> = {
     id: { w: 320, h: 200 }, ticket: { w: 320, h: 150 }, member: { w: 300, h: 170 },
-    vip: { w: 300, h: 170 }, press: { w: 300, h: 190 }, vax: { w: 300, h: 160 }, notice: { w: 260, h: 150 },
+    vip: { w: 300, h: 170 }, press: { w: 300, h: 190 }, vax: { w: 300, h: 160 }, notice: { w: 260, h: 184 },
 };
 
 const f = (key: string, x: number, y: number, w: number, h: number): Field => ({ key, x, y, w, h });
@@ -41,7 +41,7 @@ export const FIELDS: Record<DocKind, Field[]> = {
 export type StampKind = 'ticket' | 'notice';
 export const STAMP_SPOT: Record<StampKind, { x: number; y: number; w: number; h: number }> = {
     ticket: { x: 190, y: 106, w: 130, h: 30 },
-    notice: { x: 130, y: 122, w: 150, h: 30 },
+    notice: { x: 130, y: 160, w: 150, h: 30 },
 };
 
 /** The words at the top of each kind of paper, in the current language. */
@@ -119,7 +119,7 @@ export function drawBadge(ctx: Ctx, x: number, y: number, w: number, h: number, 
 
 // ------------------------------------------------------------------ the papers
 
-export type DocLook = { faded: boolean; lamp: boolean; stamp: 'approved' | 'denied' | null; stampOn: StampKind; revealed: boolean; today?: number };   // today: the date the rejection notice prints
+export type DocLook = { faded: boolean; lamp: boolean; stamp: 'approved' | 'denied' | null; stampOn: StampKind; revealed: boolean; today?: number; reason?: string | null };   // today: the date the rejection notice prints; reason: the deny reason it prints (day 6+)
 
 /** The Artist's face and hair parts for a face: `head` and `hairdo` are the part ids, with the old skin/style indexes as a fallback. */
 const headOf = (face: Face): { head: string; hair: string } => ({
@@ -266,6 +266,10 @@ export function paintDoc(kind: DocKind, fan: Fan, look: DocLook): void
             cap(ctx, t('notice.date'), 14, 82, '#40404a');
             put(ctx, look.today != null ? formatDate(look.today) : '', 14, 100, w - 28, 14, ink, 8);
             ctx.fillStyle = '#40505a'; ctx.fillRect(12, 104, w - 24, 1);
+            // the deny reason, from day 6: printed once the player picks it
+            cap(ctx, t('notice.reason'), 14, 120, '#40404a');
+            put(ctx, look.reason ? look.reason.toUpperCase() : '', 14, 138, w - 28, 12, '#8a1010', 7);
+            ctx.fillStyle = '#40505a'; ctx.fillRect(12, 142, w - 24, 1);
             stampMark();
         } else if (kind === 'vip') {
             put(ctx, docTitle('vip'), 16, 31, 108, 13, '#f0c850', 8);

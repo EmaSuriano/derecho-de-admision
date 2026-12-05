@@ -115,6 +115,7 @@ export function addDebugControls(): void
         const at = booth.fieldAt(k ?? 'id:expiry');
         return at ? `${at.x},${at.y}` : 'none';
     } });
+    game.cheats.add({ name: 'reason', does: 'Pick the deny reason for the fan at the window (from day 6) and close the picker', args: 'rule key, or auto (the fan\'s real one)', run: k => booth.reason(k ?? 'auto') });
     game.cheats.add({ name: 'audit-flaws', does: 'Make n fans a day for eight days: decoys stay valid, flaws still break a rule, subtle dates 1-3 days off, faint fields no tell', args: 'fans per day (default 300)', run: n => auditFlaws(Number(n) || 300) });
     game.cheats.add({ name: 'audit-papers', does: 'Make n fans a day for eight days: who carries the member and vax papers, exemptions, late papers', args: 'fans per day (default 300)', run: n => auditPapers(Number(n) || 300) });
     game.cheats.add({ name: 'last-bubble', does: 'The last speech bubble painted (text, wrap, whether it fits)', run: () => {
@@ -175,6 +176,6 @@ export function addDebugControls(): void
                 decoy: shift.fan.decoy, faint: shift.fan.faint, squinted: shift.fan.squinted, papers: JSON.stringify(shift.fan.papers) } : null,
             lateLeft: Math.round(shift.lateLeft * 10) / 10,
             docs: shift.docs.map(d => ({ kind: d.kind, onDesk: d.onDesk, x: Math.round(d.sprite.x), y: Math.round(d.sprite.y) })),
-            bookOpen: shift.bookOpen, tutorialStep: shift.tut, selected: shift.selected?.key ?? null } : null,
+            bookOpen: shift.bookOpen, tutorialStep: shift.tut, reason: shift.reason, selected: shift.selected?.key ?? null } : null,
     }));
 }

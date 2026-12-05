@@ -111,4 +111,9 @@ export const PLACEHOLDER_T = {
     // Subtler papers (PR 3): the rulebook spells out the edge-valid cases from day 3.
     'rule.names.accents': ['Accents do not count.', 'Los acentos no cuentan.'],
     'rule.id-expiry.today': ['Expiring today is fine.', 'Si vence hoy, vale.'],
+    // The deny reason (PR 4, from day 6): the picker's title, the line on the rejection notice, the citation for a wrong reason.
+    'reason.title': ['Why is this fan denied?', '¿Por qué lo rechazás?'],
+    'notice.reason': ['REASON', 'MOTIVO'],
+    'slip.wrongReason': ['Wrong reason: it was "{rule}", not "{picked}"', 'Motivo equivocado: era "{rule}", no "{picked}"'],
+    'brief.reason': ['From today a deny needs its reason: pick the rule the fan broke. A wrong reason is a mistake.', 'Desde hoy cada rechazo lleva motivo: elegí la regla que rompió. Un motivo equivocado es un error.'],
 } as const satisfies Record<string, readonly [string, string]>;

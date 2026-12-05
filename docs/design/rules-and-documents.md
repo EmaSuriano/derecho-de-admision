@@ -20,7 +20,12 @@
 - Debug: `late-paper <kind|none>` (the next fan's late paper), `ask-paper <kind>`, `rule-at <rule>` (opens the book there, for tests), `audit-papers [n]`. `inspect` shows the fan's `late`, `docList`, `exempt`, ticket `section`, `birth`, and the shift's `lateLeft`.
 - All new lines are placeholders in `game/placeholderLines.ts` until Hooligan writes them.
 
-There is **no deny-reason picker**. Stamping **Denied** on a fan who has a real flaw is a correct denial. Questioning two fields can catch a flaw (and reveal a hidden badge); it does not choose a reject reason. See [tuning-notes.md](../tuning-notes.md).
+**Deny reason (from day 6, `REASON_FROM_DAY`).** Days 1-5: stamping **Denied** on a fan who has a real flaw is a correct denial, with no reason asked. From **day 6**, once DENIED lands a picker lists today's rules by their short names (`ruleShort`, the same words as the Citation Slip). The pick must be the rule the fan broke (`Fan.flaw.rule`):
+- **Right reason:** pay plus the +5 deny bonus, as before.
+- **Wrong reason:** a mistake. No pay, no +5, and a citation `slip.wrongReason` (through the day's free warnings first).
+- **Clean fan denied:** a wrong deny, whatever the reason.
+
+The picker is a modal, so the shift clock waits while it is up. Sliding the papers back without a reason reopens it. Faster Stamp slides back after the pick. The reason prints on the **rejection notice** (`notice.reason` line, under the date) when the fan has no ticket. Questioning two fields still catches a flaw but doesn't pick the reason. Debug: `cheat reason <rule|auto>`.
 
 ## Subtler flaws, edge-valid fans, faint date fields
 
@@ -53,7 +58,7 @@ Every fan always has a DNI. General fans also show a match ticket. VIP and press
 | --- | --- | --- | --- | --- |
 | `id` | National ID card (DNI) | Everyone | name, sex, birth, city, expiry, club badge, photo | No |
 | `ticket` | Match ticket | Home, rival and bribe fans (unless the `no-ticket` flaw removes it) | name, date, gate, section, code, crest, club line, away-sector flag | **Yes** |
-| `notice` | Rejection notice (booth printer) | Any fan with no ticket, once their papers are on the desk | name, today's date (nothing to question) | **Yes**, when there is no ticket |
+| `notice` | Rejection notice (booth printer) | Any fan with no ticket, once their papers are on the desk | name, today's date, the deny reason from day 6 (nothing to question) | **Yes**, when there is no ticket |
 | `member` | Club membership pass | Home, rival and bribe fans from **day 3**; from **day 4** only those with a NORTE or SUR ticket | name, number, renewal, crest | No |
 | `vax` | Vaccination card | Everyone from **day 4**; from **day 6** only fans aged 50 or more | name, clinic, date | No |
 | `vip` | VIP guest pass | VIP fans from **day 5** (no ticket) | name, tier (`GOLD` / `PLATINUM` / `PALCO`), host | No |
