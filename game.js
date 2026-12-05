@@ -39576,6 +39576,86 @@ var assets_default = {
         w: 102,
         h: 120,
         cols: 6
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m5",
+        url: "assets/art/fan/fan-face-m5.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m6",
+        url: "assets/art/fan/fan-face-m6.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m7",
+        url: "assets/art/fan/fan-face-m7.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m8",
+        url: "assets/art/fan/fan-face-m8.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m9",
+        url: "assets/art/fan/fan-face-m9.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m10",
+        url: "assets/art/fan/fan-face-m10.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m11",
+        url: "assets/art/fan/fan-face-m11.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-m12",
+        url: "assets/art/fan/fan-face-m12.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f9",
+        url: "assets/art/fan/fan-face-f9.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f10",
+        url: "assets/art/fan/fan-face-f10.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f11",
+        url: "assets/art/fan/fan-face-f11.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-face-f12",
+        url: "assets/art/fan/fan-face-f12.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-m5",
+        url: "assets/art/fan/fan-hair-m5.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-m6",
+        url: "assets/art/fan/fan-hair-m6.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-m7",
+        url: "assets/art/fan/fan-hair-m7.png"
+      },
+      {
+        kind: "binary",
+        key: "src-fan-hair-m8",
+        url: "assets/art/fan/fan-hair-m8.png"
       }
     ]
   }
@@ -41668,7 +41748,19 @@ var FACE_PARTS = [
   { id: "m1", sex: "M", skinIdx: 1, facialHair: true },
   { id: "m2", sex: "M", skinIdx: 2, facialHair: false },
   { id: "m3", sex: "M", skinIdx: 0, facialHair: true },
-  { id: "m4", sex: "M", skinIdx: 0, facialHair: false }
+  { id: "m4", sex: "M", skinIdx: 0, facialHair: false },
+  { id: "m5", sex: "M", skinIdx: 1, facialHair: false },
+  { id: "m6", sex: "M", skinIdx: 0, facialHair: true },
+  { id: "m7", sex: "M", skinIdx: 1, facialHair: true },
+  { id: "m8", sex: "M", skinIdx: 2, facialHair: true },
+  { id: "m9", sex: "M", skinIdx: 1, facialHair: false },
+  { id: "m10", sex: "M", skinIdx: 1, facialHair: true },
+  { id: "m11", sex: "M", skinIdx: 3, facialHair: true },
+  { id: "m12", sex: "M", skinIdx: 0, facialHair: false },
+  { id: "f9", sex: "F", skinIdx: 1, facialHair: false },
+  { id: "f10", sex: "F", skinIdx: 1, facialHair: false },
+  { id: "f11", sex: "F", skinIdx: 2, facialHair: false },
+  { id: "f12", sex: "F", skinIdx: 0, facialHair: false }
 ];
 var HAIR_PARTS = [
   { id: "1", sex: "any", styleIdx: 0, bald: false, cap: false, long: false },
@@ -41686,7 +41778,11 @@ var HAIR_PARTS = [
   { id: "m1", sex: "M", styleIdx: 0, bald: false, cap: false, long: false },
   { id: "m2", sex: "M", styleIdx: 0, bald: false, cap: false, long: false },
   { id: "m3", sex: "any", styleIdx: 0, bald: false, cap: true, long: false },
-  { id: "m4", sex: "M", styleIdx: 0, bald: false, cap: false, long: false }
+  { id: "m4", sex: "M", styleIdx: 0, bald: false, cap: false, long: false },
+  { id: "m5", sex: "any", styleIdx: 2, bald: false, cap: false, long: false },
+  { id: "m6", sex: "M", styleIdx: 0, bald: false, cap: false, long: false },
+  { id: "m7", sex: "any", styleIdx: 0, bald: false, cap: true, long: false },
+  { id: "m8", sex: "M", styleIdx: 0, bald: false, cap: false, long: false }
 ];
 var ok = (p, sex) => p.sex === sex || p.sex === "any";
 var facesFor = (sex) => FACE_PARTS.filter((p) => ok(p, sex));
