@@ -1,6 +1,8 @@
 import { game } from './engine.js';
 import { FAMILY_STATES, MEMBERS, has, resetRun, run, setFamilyState, startDay, type FamilyState, type FanType, type Member, type Upgrade } from './run.js';
 import { booth, shift } from './scenes/Play.js';
+import { setForcedChant } from './chants.js';
+import { playBoothMusic } from './sounds.js';
 import { briefOpen, confirmBrief } from './dayBrief.js';
 import { lang, setLang, type TerraceKind } from './i18n.js';
 import { EXCUSE_KINDS } from './fanLines.js';
@@ -72,6 +74,12 @@ export function addDebugControls(): void
         else booth.spawnFan(type, flawed, kind);
         return `next fan ${type}${kind ? ` ${kind}` : flawed === true ? ' flawed' : flawed === false ? ' valid' : ''}`;
     } });
+    game.cheats.add({ name: 'chant', does: 'Force the crowd chant for this shift, pick a random one, or list them', args: 'id, random, or none to list', run: (id) => {
+        const listing = !id || id === 'list';
+        const msg = setForcedChant(id);
+        if (!listing && inPlay()) playBoothMusic();
+        return msg;
+    } });
     game.cheats.add({ name: 'queue-shout', does: 'Make a queue fan shout now', args: 'kind: auto, queue, chant, taunt or flavor (optional)', run: (k) => {
         const kind = (['auto', 'queue', 'chant', 'taunt', 'flavor'].includes(k ?? '') ? k : 'auto') as TerraceKind;
         if (!inPlay()) { run.tutorial = false; game.scenes.go('play'); }
@@ -128,6 +136,7 @@ export function addDebugControls(): void
         capo: { respeto: capo.respeto, confianza: capo.confianza, plan: capo.today.plan, pending: capo.pending, protection: capo.protection },
         day: run.day, savings: run.savings, upgrades: run.upgrades, docked: run.docked, totalCitations: run.totalCitations,
         today: run.today, family: run.family, rentMissed: run.rentMissed, log: run.log.slice(-8), outcome: run.outcome, tutorial: run.tutorial,
+        chantOrder: run.chantOrder,
         shift: shift ? { bookTab: shift.bookTab, phase: shift.phase, clock: Math.round(shift.clock), rush: shift.rush, queue: shift.queue, stamp: shift.stamp,
             started: shift.started, briefing: briefOpen(),
             fan: shift.fan ? { type: shift.fan.type, name: shift.fan.name, sex: shift.fan.sex, head: shift.fan.face.head, hairdo: shift.fan.face.hairdo, flaw: shift.fan.flaw?.kind ?? null, docs: shift.fan.docs } : null,

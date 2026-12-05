@@ -1,4 +1,5 @@
 import { game } from './engine.js';
+import { chantKey, currentChant, pickChantForDay } from './chants.js';
 
 /**
  * Every sound by name, from the Song composer's files (assets/audio/*.m4a, listed in manifest.json). A URL sound by name
@@ -54,3 +55,33 @@ export function playTheme(level: number = MUSIC_LEVEL.title): void
 /** Move the music bus (the theme keeps playing). */
 export function setMusicLevel(level: number): void { try { game.sound.volume('music', level); } catch { /* ignore */ } }
 export function stopTheme(): void { themeOn = false; try { game.sound.stopMusic({ fadeOut: 0.4 }); } catch { /* ignore */ } }
+
+let chantOn = false;
+
+/** Play the day's crowd chant as the booth music, or the theme if no chant is listed. */
+export function playBoothMusic(): void
+{
+    const file = currentChant() ?? pickChantForDay();
+    if (!file) {
+        chantOn = false;
+        playTheme(MUSIC_LEVEL.booth);
+        return;
+    }
+    stopTheme();
+    try {
+        game.sound.volume('music', MUSIC_LEVEL.booth);
+        game.sound.music(chantKey(file), { loop: true, volume: 1, fadeIn: 0.6 });
+        chantOn = true;
+    } catch {
+        chantOn = false;
+        playTheme(MUSIC_LEVEL.booth);   // a missing chant must not leave the booth silent of music
+    }
+}
+
+/** Stop a day's chant so the next screen can start the theme again. No-op when the theme was left playing. */
+export function endBoothMusic(): void
+{
+    if (!chantOn) return;
+    chantOn = false;
+    try { game.sound.stopMusic({ fadeOut: 0.4 }); } catch { /* ignore */ }
+}
