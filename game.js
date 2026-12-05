@@ -41028,6 +41028,59 @@ var CLUB_CHANTS = {
   }
 };
 
+// game/placeholderLines.ts
+var PLACEHOLDER_LISTS = {
+  // Every fan's first words at the window, clean or flawed, at the same rates (fans.ts greeting, NERVOUS_RATE).
+  // Neutral: an ordinary hello that says nothing about the papers.
+  "greet.neutral": [
+    [
+      "Afternoon, boss. Here you go.",
+      "Hi. I won't keep you.",
+      "Evening. Hell of a queue, eh?",
+      "There you go, chief.",
+      "Hey. You can already hear them inside from here.",
+      "Hello. Is this moving today, or are we here till half-time?"
+    ],
+    [
+      "Buenas, jefe. Ac\xE1 ten\xE9s.",
+      "Hola. Tom\xE1, no te voy a entretener.",
+      "Buenas. Qu\xE9 fila, \xBFeh?",
+      "Ah\xED ten\xE9s, maestro.",
+      "Che, buenas. Se escucha de ac\xE1 adentro.",
+      "Hola. \xBFHoy se mueve esto o nos quedamos hasta el segundo tiempo?"
+    ]
+  ],
+  // Nervous: fidgety, in a hurry or uneasy, but never about one paper or one flaw (clean fans say these too).
+  "greet.nervous": [
+    [
+      "Uh... hi. Sorry, I'm a bit wound up.",
+      "Sorry, sorry, my hands are shaking. Freezing out here.",
+      "Quick, please, they're already singing inside.",
+      "Hi... I always get like this at these booths.",
+      "Here. Er... take your time. Or don't. I don't know.",
+      "Is it always this slow? Here, here, my heart's going."
+    ],
+    [
+      "Eh... buenas. Disculp\xE1, estoy un toque nervioso.",
+      "Perd\xF3n, perd\xF3n, me tiemblan las manos. Hace un fr\xEDo de locos.",
+      "R\xE1pido, porfa, que adentro ya est\xE1n cantando.",
+      "Hola... siempre me pongo nervioso en estas boleter\xEDas.",
+      "Tom\xE1. Eh... tomate tu tiempo. O no, no s\xE9.",
+      "\xBFSiempre es tan lento esto? Tom\xE1, tom\xE1, que se me va el pulso."
+    ]
+  ]
+};
+var PLACEHOLDER_T = {
+  // The rejection notice (Papers, Please style): a fan with no ticket gets a blank slip from the booth printer once their
+  // papers are on the desk, and the stamp lands on it. Title, the two captions, and the prompts about it.
+  "doc.notice": ["REJECTION NOTICE", "CONSTANCIA DE RECHAZO"],
+  "notice.name": ["NAME", "NOMBRE"],
+  "notice.date": ["DATE", "FECHA"],
+  "hint.noticefirst": ["No ticket: put the papers on the desk, then the notice from the printer", "Sin entrada: pon\xE9 los papeles en el escritorio y despu\xE9s la constancia de la impresora"],
+  "hint.noticestamped": ["The notice is already stamped. Slide the papers back", "La constancia ya est\xE1 sellada. Devolv\xE9 los papeles"],
+  "hint.noticestampfirst": ["No ticket: stamp the notice before sliding the papers back", "Sin entrada: sell\xE1 la constancia antes de devolver los papeles"]
+};
+
 // game/i18n.ts
 var current = "es";
 var lang = () => current;
@@ -41042,6 +41095,8 @@ function setLang(l) {
 }
 var toggleLang = () => setLang(current === "es" ? "en" : "es");
 var T2 = {
+  ...PLACEHOLDER_T,
+  // the difficulty ramp's stand-in lines until Hooligan writes them (placeholderLines.ts)
   // title and menus
   "title.full": ["Right of Admission", "Derecho de Admisi\xF3n"],
   "title.1": ["RIGHT OF", "DERECHO DE"],
@@ -41215,9 +41270,6 @@ var T2 = {
   "hint.ticketfirst": ["Put the ticket on the desk first", "Primero pon\xE9 la entrada en el escritorio"],
   "hint.ticketstamped": ["The ticket is already stamped. Slide the papers back", "La entrada ya est\xE1 sellada. Devolv\xE9 los papeles"],
   "hint.ticketstampfirst": ["Stamp the ticket before sliding the papers back", "Sell\xE1 la entrada antes de devolver los papeles"],
-  "hint.idfirst": ["No ticket: put the ID card on the desk first", "Sin entrada: primero pon\xE9 el DNI en el escritorio"],
-  "hint.stamped": ["The ID is stamped. Slide the papers back", "El DNI est\xE1 sellado. Devolv\xE9 los papeles"],
-  "hint.stampfirst": ["No ticket: stamp the ID card before sliding the papers back", "Sin entrada: sell\xE1 el DNI antes de devolver los papeles"],
   "hint.bribe": ["Drag the banknote onto the desk to take it", "Arrastr\xE1 el billete al escritorio para qued\xE1rtelo"],
   "hint.last": ["Last fan! Finish them and the gate closes", "\xA1\xDAltimo hincha! Atendelo y se cierran las puertas"],
   "float.bribe": ["+{n} BRIBE", "+{n} COIMA"],
@@ -41380,6 +41432,8 @@ function t(key, vars) {
 var tk = (key, vars) => key in T2 ? t(key, vars) : key;
 var L = {
   ...FAN_LISTS,
+  ...PLACEHOLDER_LISTS,
+  // stand-in pools until Hooligan writes them (placeholderLines.ts)
   "chatter": [
     [
       "RADIO: ...and the stands are filling up nicely...",
@@ -41400,7 +41454,6 @@ var L = {
   ]
 };
 var tl = (key) => L[key][idx()].map(brand);
-var hasList = (key) => key in L;
 function chantTagOf(slug2) {
   const c = CLUB_CHANTS[slug2];
   return c ? c.chantTag[idx()] : slug2 === homeNow.slug ? homeName() : slug2;
@@ -42995,13 +43048,11 @@ var LAST = [
 var CITIES = ["BUENOS AIRES", "ROSARIO", "LA PLATA", "MENDOZA", "SALTA", "TUCUMAN", "MAR DEL PLATA", "CORDOBA"];
 var CLINICS = ["CLINICA SAN JOSE", "HOSPITAL ITALIANO", "SANATORIO GUEMES", "POLICLINICO SUR"];
 var TIERS = ["GOLD", "PLATINUM", "PALCO"];
+var NERVOUS_RATE = 0.3;
 function greeting(fan) {
-  if (fan.flaw) {
-    const key = `excuse.${fan.flaw.kind}`;
-    if (hasList(key)) return pick(tl(key));
-  }
-  if (fan.type === "home") return pick([...tl("arrival.valid"), ...tl("hello.home")]);
-  return pick(tl(`hello.${fan.type}`));
+  if (rng2().chance(NERVOUS_RATE)) return pick(tl("greet.nervous"));
+  const own = tl(`hello.${fan.type}`);
+  return pick([...tl("greet.neutral"), ...own]);
 }
 var rng2 = () => game.rng;
 var pick = (a) => rng2().pick(a);
@@ -43368,6 +43419,23 @@ function auditFanVariety(runs = 20, perDay = 20, legacy = false) {
   return `${legacy ? "legacy" : "smart"} ${runs} runs x ${8 * perDay} fans, per run: dupFace ${avg("dupFace")}, dupName ${avg("dupName")}, b2bHead ${avg("b2bHead")}, headIn5 ${avg("headIn5")}, b2bFirst ${avg("b2bFirst")}, b2bLast ${avg("b2bLast")}, sexStreaksOver3 ${avg("sexStreaksOver3")}, maxSexStreak ${worst}, women ${(100 * total.women / total.fans).toFixed(0)}%`;
 }
 var fansLog = () => variety.log;
+function auditGreetings(perDay = 200) {
+  const nervous = new Set(tl("greet.nervous"));
+  const tells = /* @__PURE__ */ new Set([...tl("arrival.valid")]);
+  for (const k of Object.keys(FAN_LISTS)) if (k.startsWith("excuse.")) for (const l of tl(k)) tells.add(l);
+  const keep = { seen: variety.seen, log: variety.log, faces: new Set(variety.faces), names: new Set(variety.names), codes: new Set(variety.codes), bags: new Map(variety.bags), legacy: variety.legacy };
+  const n = { clean: 0, flawed: 0, cleanNervous: 0, flawedNervous: 0, tells: 0 };
+  for (let d = 1; d <= 8; d++) for (let i = 0; i < perDay; i++) {
+    const fan = makeFan(dayInfo(d));
+    const side2 = fan.flaw ? "flawed" : "clean";
+    n[side2]++;
+    if (nervous.has(fan.hello)) n[side2 === "clean" ? "cleanNervous" : "flawedNervous"]++;
+    if (tells.has(fan.hello)) n.tells++;
+  }
+  Object.assign(variety, keep);
+  const pc = (a, b) => b ? (100 * a / b).toFixed(1) : "0";
+  return `greetings ${n.clean + n.flawed} fans: clean ${n.clean} nervous ${pc(n.cleanNervous, n.clean)}%, flawed ${n.flawed} nervous ${pc(n.flawedNervous, n.flawed)}%, tells ${n.tells}`;
+}
 
 // game/kits.ts
 var rgb4 = (hex4) => [
@@ -43603,7 +43671,8 @@ var DOC_SIZE = {
   member: { w: 300, h: 170 },
   vip: { w: 300, h: 170 },
   press: { w: 300, h: 190 },
-  vax: { w: 300, h: 160 }
+  vax: { w: 300, h: 160 },
+  notice: { w: 260, h: 150 }
 };
 var f = (key, x, y, w, h) => ({ key, x, y, w, h });
 var FIELDS = {
@@ -43637,14 +43706,16 @@ var FIELDS = {
     f("press:outlet", 120, 82, 166, 26),
     f("press:date", 120, 112, 166, 26)
   ],
-  vax: [f("vax:name", 172, 10, 118, 22), f("vax:clinic", 22, 100, 200, 22), f("vax:date", 22, 124, 200, 22)]
+  vax: [f("vax:name", 172, 10, 118, 22), f("vax:clinic", 22, 100, 200, 22), f("vax:date", 22, 124, 200, 22)],
+  notice: []
+  // the booth's own slip: nothing on it to question
 };
 var STAMP_SPOT = {
   ticket: { x: 190, y: 106, w: 130, h: 30 },
-  id: { x: 248, y: 163, w: 112, h: 28 }
+  notice: { x: 130, y: 122, w: 150, h: 30 }
 };
 var docTitle = (kind) => tk(`doc.${kind}`);
-var PAPER = { id: "#deebfa", ticket: "#fbf1db", member: "#1754da", vip: "#f6d95c", press: "#f8f6f0", vax: "#d1eed2" };
+var PAPER = { id: "#deebfa", ticket: "#fbf1db", member: "#1754da", vip: "#f6d95c", press: "#f8f6f0", vax: "#d1eed2", notice: "#f4f1e8" };
 var CAP_H = 11;
 var isLight2 = (hex4) => {
   const n = parseInt(hex4.slice(1), 16);
@@ -43886,6 +43957,21 @@ function paintDoc(kind, fan, look) {
         drawBadge(ctx, 201, 57, 40, 48, p.member.crest, 1);
         put(ctx, memberClub(p.member.crest).name, 221, 114, 58, 8, memberLight ? "#101018" : "#ffffff", 6, "center");
       }
+    } else if (kind === "notice") {
+      ctx.fillStyle = "#3a3a44";
+      ctx.fillRect(0, 0, w, 26);
+      ctx.fillStyle = "#00000030";
+      for (let x = 4; x < w; x += 10) ctx.fillRect(x, h - 3, 5, 2);
+      put(ctx, docTitle("notice"), w / 2, 18, w - 16, 13, "#ffffff", 8, "center");
+      cap(ctx, t("notice.name"), 14, 44, "#40404a");
+      put(ctx, fan.name.toUpperCase(), 14, 62, w - 28, 14, ink, 8);
+      ctx.fillStyle = "#40505a";
+      ctx.fillRect(12, 66, w - 24, 1);
+      cap(ctx, t("notice.date"), 14, 82, "#40404a");
+      put(ctx, look.today != null ? formatDate(look.today) : "", 14, 100, w - 28, 14, ink, 8);
+      ctx.fillStyle = "#40505a";
+      ctx.fillRect(12, 104, w - 24, 1);
+      stampMark();
     } else if (kind === "vip") {
       put(ctx, docTitle("vip"), 16, 31, 108, 13, "#f0c850", 8);
       photo(ctx, fan.face, 32, 62, 56, 62);
@@ -45281,6 +45367,8 @@ var QUEUE_SHOUT_EVERY = 16;
 var QUEUE_BUBBLE_POS = { x: 168, y: 262 };
 var MARK_SECONDS = 2.6;
 var SLIP_SECONDS = 3.4;
+var TRAY_SLOTS = [180, 280, 380, 480, 580];
+var NOTICE_X = 280;
 var AUTO_ACCURACY = 0.8;
 var AUTO_BASE = 2.5;
 var AUTO_PER_DOC = 1.8;
@@ -45580,11 +45668,11 @@ var Play = {
       return { x: d.sprite.x - w * sc / 2, y: d.sprite.y - h * sc / 2, w: w * sc, h: h * sc };
     };
     const inside = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-    const stampDoc = () => s.docs.find((d) => d.kind === "ticket") ?? s.docs.find((d) => d.kind === "id");
-    const stampKind = () => s.fan?.docs.includes("ticket") ? "ticket" : "id";
-    const look = () => ({ faded: day.faded, lamp: has("desk-lamp"), stamp: s.stamp, stampOn: stampKind(), revealed: s.fan?.revealed ?? false });
+    const stampKind = () => s.fan?.docs.includes("ticket") ? "ticket" : "notice";
+    const stampDoc = () => s.docs.find((d) => d.kind === stampKind());
+    const look = () => ({ faded: day.faded, lamp: has("desk-lamp"), stamp: s.stamp, stampOn: stampKind(), revealed: s.fan?.revealed ?? false, today: day.today });
     const repaintDocs = () => {
-      if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look());
+      if (s.fan) for (const d of s.docs) paintDoc(d.kind, s.fan, look());
     };
     const fieldMark = (d, key) => {
       const fl = FIELDS[d.kind].find((f2) => f2.key === key);
@@ -45637,9 +45725,18 @@ var Play = {
     };
     const toTray = (d) => {
       d.onDesk = false;
-      const i = s.docs.indexOf(d);
       game.sound.play("slide");
-      game.tween.to(d.sprite, { x: 180 + i * 100, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, ease: "easeOutQuad" });
+      game.tween.to(d.sprite, { x: d.slot, y: TRAY_Y, scale: TRAY_SCALE }, { duration: 0.18, ease: "easeOutQuad" });
+    };
+    const printNotice = (now = false) => {
+      const fan = s.fan;
+      if (!fan || s.phase !== "inspect" || stampKind() !== "notice" || s.docs.some((d) => d.kind === "notice")) return;
+      if (!now && (!s.docs.length || !s.docs.every((d) => d.onDesk))) return;
+      paintDoc("notice", fan, look());
+      const sp = game.spawn({ id: "doc-notice", texture: "paper-notice", x: PRINTER_POS.x, y: PRINTER_POS.y, layer: "world", z: ++zTop, scale: TRAY_SCALE * 0.6, alpha: 0 });
+      game.tween.to(sp, { x: NOTICE_X, y: TRAY_Y, scale: TRAY_SCALE, alpha: 1 }, { duration: 0.35, ease: "easeOutQuad" });
+      game.sound.play("print");
+      s.docs.push({ kind: "notice", sprite: sp, onDesk: false, tx: 0, ty: 0, slot: NOTICE_X });
     };
     let fanTag = null;
     const tag2 = (text2, color2) => {
@@ -45710,10 +45807,13 @@ var Play = {
       fanSprite.y = FAN_POS.y + 30;
       game.tween.to(fanSprite, { x: FAN_POS.x, y: FAN_POS.y, alpha: 1 }, { duration: 0.45, ease: "easeOutBack" });
       for (const kind2 of fan.docs) paintDoc(kind2, fan, look());
-      s.docs = fan.docs.map((kind2, i) => {
-        const sp = game.spawn({ id: `doc-${kind2}`, texture: `paper-${kind2}`, x: 180 + i * 100, y: TRAY_Y - 30, layer: "world", z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
+      const order2 = game.rng.shuffle([...fan.docs]);
+      const places = game.rng.shuffle(TRAY_SLOTS.slice(0, fan.bribe ? 4 : 5)).slice(0, order2.length).sort((a, b) => a - b);
+      s.docs = order2.map((kind2, i) => {
+        const x = places[i] ?? TRAY_SLOTS[i];
+        const sp = game.spawn({ id: `doc-${kind2}`, texture: `paper-${kind2}`, x, y: TRAY_Y - 30, layer: "world", z: ++zTop, scale: TRAY_SCALE, alpha: 0 });
         game.tween.to(sp, { y: TRAY_Y, alpha: 1 }, { duration: 0.25, delay: 0.35 + i * 0.08, ease: "easeOutQuad" });
-        return { kind: kind2, sprite: sp, onDesk: false, tx: 0, ty: 0 };
+        return { kind: kind2, sprite: sp, onDesk: false, tx: 0, ty: 0, slot: x };
       });
       if (s.tut < 0) {
         const confession = rollConfession(fan);
@@ -45883,12 +45983,12 @@ var Play = {
       }
       const id2 = stampDoc(), sk = stampKind();
       if (!id2 || !id2.onDesk) {
-        hint(t(sk === "ticket" ? "hint.ticketfirst" : "hint.idfirst"));
+        hint(t(sk === "ticket" ? "hint.ticketfirst" : "hint.noticefirst"));
         game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 });
         return;
       }
       if (s.stamp) {
-        hint(t(sk === "ticket" ? "hint.ticketstamped" : "hint.stamped"));
+        hint(t(sk === "ticket" ? "hint.ticketstamped" : "hint.noticestamped"));
         game.tween.to(sp, { x: home.x, y: home.y }, { duration: 0.15 });
         return;
       }
@@ -45928,7 +46028,7 @@ var Play = {
     const slideBack = () => {
       if (s.phase !== "inspect") return;
       if (!s.stamp) {
-        hint(t(stampKind() === "ticket" ? "hint.ticketstampfirst" : "hint.stampfirst"));
+        hint(t(stampKind() === "ticket" ? "hint.ticketstampfirst" : "hint.noticestampfirst"));
         return;
       }
       leave();
@@ -46022,6 +46122,7 @@ var Play = {
     };
     booth.stamp = (which) => {
       if (s.phase !== "inspect" || !s.fan) return;
+      if (stampKind() === "notice" && !stampDoc()) printNotice(true);
       const id2 = stampDoc();
       if (id2 && !id2.onDesk) {
         id2.onDesk = true;
@@ -46201,7 +46302,7 @@ var Play = {
       if (s.tut >= 0 && s.started) setPrompt(TUTORIAL()[deterministicMath.min(s.tut, TUTORIAL_STEPS - 1)]);
       paintPage();
       if (briefOpen()) refreshBrief();
-      if (s.fan) for (const kind of s.fan.docs) paintDoc(kind, s.fan, look());
+      repaintDocs();
     };
     const press = (x, y) => {
       const under = [];
@@ -46264,7 +46365,7 @@ var Play = {
           slideBack();
           return;
         }
-        if (!s.stamp && d.onDesk) hint(t(stampKind() === "ticket" ? "hint.ticketstampfirst" : "hint.stampfirst"));
+        if (!s.stamp && d.onDesk) hint(t(stampKind() === "ticket" ? "hint.ticketstampfirst" : "hint.noticestampfirst"));
         toTray(d);
         return;
       }
@@ -46361,6 +46462,7 @@ var Play = {
           }
         }
       }
+      if (s.fan && s.phase === "inspect" && !s.stamp) printNotice();
       if (s.phase !== "closed") {
         const timed = s.tut < 0 && !run.unlimitedTime;
         if (timed && !s.closing) {
@@ -47551,6 +47653,7 @@ function addDebugControls() {
   game.cheats.add({ name: "audit-names", does: "Generate n fans and report name, face and DNI sex mismatches", args: "n (default 200)", run: (n) => auditFanGenders(Number(n) || 200) });
   game.cheats.add({ name: "audit-parts", does: "Roll n faces and report women with bald or facial-hair parts, plus photo-mismatch checks", args: "n (default 20000)", run: (n) => auditFanParts(Number(n) || 2e4) });
   game.cheats.add({ name: "fans-audit", does: "Simulate whole runs of fans and report repeated faces, names and same-sex streaks (smart random vs the old picks)", args: "runs (default 20), fans per day (default 20), legacy", run: (runs, perDay, mode) => auditFanVariety(Number(runs) || 20, Number(perDay) || 20, mode === "legacy") });
+  game.cheats.add({ name: "audit-greetings", does: "Greet n fans a day for eight days: nervous share of clean vs flawed fans, and any hello from the old excuse pools", args: "fans per day (default 200)", run: (n) => auditGreetings(Number(n) || 200) });
   game.cheats.add({ name: "fans-dump", does: "The fans shown at the window this run and their repeat stats (JSON)", run: () => JSON.stringify({ stats: varietyStats(fansLog()), fans: fansLog() }) });
   game.cheats.add({ name: "kickoff-rush", does: "Start the Kickoff Rush now", run: () => {
     toPlay();
@@ -47629,7 +47732,7 @@ function addDebugControls() {
       stamp: shift3.stamp,
       started: shift3.started,
       briefing: briefOpen(),
-      fan: shift3.fan ? { type: shift3.fan.type, name: shift3.fan.name, sex: shift3.fan.sex, head: shift3.fan.face.head, hairdo: shift3.fan.face.hairdo, flaw: shift3.fan.flaw?.kind ?? null, docs: shift3.fan.docs } : null,
+      fan: shift3.fan ? { type: shift3.fan.type, name: shift3.fan.name, sex: shift3.fan.sex, head: shift3.fan.face.head, hairdo: shift3.fan.face.hairdo, flaw: shift3.fan.flaw?.kind ?? null, docs: shift3.fan.docs, hello: shift3.fan.hello } : null,
       docs: shift3.docs.map((d) => ({ kind: d.kind, onDesk: d.onDesk, x: deterministicMath.round(d.sprite.x), y: deterministicMath.round(d.sprite.y) })),
       bookOpen: shift3.bookOpen,
       tutorialStep: shift3.tut,
